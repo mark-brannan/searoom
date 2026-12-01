@@ -7,7 +7,7 @@
 // lights a learner builds are unlawful, and why.
 
 import type { DisplayLight, Display, FactRecord } from './types';
-import { evaluateDisplayIn } from './evaluate';
+import { evaluateSignalsIn } from './evaluate';
 import {
   IN_LINE,
   THETA_STEP,
@@ -123,7 +123,7 @@ export function lawfulViews(jurisdiction: string): LawfulViews {
   const layouts = new Set<string>();
   const tokens = new Set<string>();
   for (const facts of candidatePool(jurisdiction)) {
-    for (const display of evaluateDisplayIn(jurisdiction, facts).displays) {
+    for (const display of evaluateSignalsIn(jurisdiction, facts).displays) {
       if (display.lights.length === 0) continue;
       const visibleAt = placedVisibility(facts, display);
       for (let theta = 0; theta < 360; theta += THETA_STEP) {
