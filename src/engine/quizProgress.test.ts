@@ -40,6 +40,15 @@ describe('quiz progress', () => {
     );
   });
 
+  it('the mixed direction is independent of the drill draw, and holds for large seeds', () => {
+    const drawTop = (after: number) => ((after * 2654435761) >>> 0) >>> 31 === 1;
+    const cells = { 'false,false': 0, 'false,true': 0, 'true,false': 0, 'true,true': 0 };
+    for (let s = 1; s <= 4000; s++) cells[`${isReverseAt(s, 'mixed')},${drawTop(s)}`]++;
+    for (const n of Object.values(cells)) expect(n).toBeGreaterThan(800);
+    const big = Array.from({ length: 40 }, (_, i) => 20000000000000000 + i * 3);
+    expect(new Set(big.map((s) => isReverseAt(s, 'mixed')))).toEqual(new Set([true, false]));
+  });
+
   it('round-trips an export and drops malformed entries from an import', () => {
     const p = { a: { right: 1, wrong: 2 } };
     expect(parseProgress(JSON.parse(exportProgress(p)))).toEqual(p);

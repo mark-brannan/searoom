@@ -99,9 +99,17 @@ export function weight(p: Progress, scenario: string): number {
  *  mixed run still reopens from its URL. */
 export type QuizWay = boolean | 'mixed';
 
-// the hash's top bit, not the seed's parity: consecutive seeds must not alternate
+// A 32-bit integer hash's top bit, not the seed's parity: consecutive seeds must
+// not alternate. Its constants differ from nextDrillSeed's draw so the two stay
+// uncorrelated; Math.imul keeps it exact for any URL seed.
+const mixBit = (seed: number): boolean => {
+  let h = Math.imul(seed, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  return h >>> 31 === 1;
+};
 export const isReverseAt = (seed: number, way: QuizWay): boolean =>
-  way === 'mixed' ? ((seed * 2654435761) >>> 0) >>> 31 === 1 : way;
+  way === 'mixed' ? mixBit(seed) : way;
 
 export function questionFor(
   seed: number,
