@@ -72,4 +72,20 @@ describe('mode components', () => {
       JSON.stringify(facts, null, 1).replace(/"/g, '&quot;'),
     );
   });
+
+  it('DataDrawer footer fills the engine and nav-wright versions', () => {
+    const out = html(
+      <DataDrawer
+        evaln={evaln}
+        facts={facts}
+        jurisdiction={jurisdiction}
+        open
+        onOpen={() => {}}
+      />,
+    );
+    expect(out).toMatch(/colregs-engine v[\d.]+/);
+    expect(out).toMatch(/nav-wright v[\d.]+/);
+    expect(out).not.toContain('{engine}');
+    expect(out).not.toContain('{navWright}');
+  });
 });
