@@ -223,8 +223,10 @@ let presetPicked = false;
 let presetError = '';
 if (presetCount > 1) {
   const target = presetCards.nth(1);
-  await target.click();
-  const pressed = await attempt(target.getAttribute('aria-pressed'));
+  const clicked = await attempt(target.click({ timeout: 5000 }));
+  const pressed = clicked.error
+    ? clicked
+    : await attempt(target.getAttribute('aria-pressed'));
   presetPicked = pressed.value === 'true';
   presetError = pressed.error;
 }
