@@ -63,13 +63,9 @@ The rule column is this research's reading, not the RYA's.
 
 ## Sources
 
-- Classic Sailing, "RYA Day Skipper Theory Syllabus":
-  https://classic-sailing.co.uk/article/rya-day-skipper-theory-syllabus
-- RYA Coastal Skipper / Yachtmaster Offshore theory syllabus (copy, 2024-04-16):
-  https://www.pelagic.co.uk/pdfs/2024_04_16_RYACoastSkip_YMOffshore_Theory_Syllabus.pdf
-- RYA TG10-14, Guidance Notes for ICC Test Centres (rev. May 2021):
-  https://www.rya.org.uk/media/vtonfddu/tg10-14_icc_test_centres_guidance_revised_may2021.pdf
-- UNECE Resolution No. 40, ECE/TRANS/SC.3/147/Rev.4 (copy published by the Czech State Navigation Administration):
-  https://sps.gov.cz/downloads/doklady-osob/Rezoluce_40_en_new2.pdf
-- NMC exam ONC07 module list: https://www.dco.uscg.mil/nmc/exams/ONC07-Q100-Q172/
-- NMC Q100 sample exam: https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q100_ror_inland-international.pdf
+- [Classic Sailing, "RYA Day Skipper Theory Syllabus"](https://classic-sailing.co.uk/article/rya-day-skipper-theory-syllabus)
+- [RYA Coastal Skipper / Yachtmaster Offshore theory syllabus (copy, 2024-04-16)](https://www.pelagic.co.uk/pdfs/2024_04_16_RYACoastSkip_YMOffshore_Theory_Syllabus.pdf)
+- [RYA TG10-14, Guidance Notes for ICC Test Centres (rev. May 2021)](https://www.rya.org.uk/media/vtonfddu/tg10-14_icc_test_centres_guidance_revised_may2021.pdf)
+- [UNECE Resolution No. 40, ECE/TRANS/SC.3/147/Rev.4 (Czech State Navigation Administration copy)](https://sps.gov.cz/downloads/doklady-osob/Rezoluce_40_en_new2.pdf)
+- [NMC exam ONC07 module list](https://www.dco.uscg.mil/nmc/exams/ONC07-Q100-Q172/)
+- [NMC Q100 sample exam](https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q100_ror_inland-international.pdf)
