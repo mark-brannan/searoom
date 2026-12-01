@@ -34,6 +34,9 @@ const states = [
   ['pseudo-rules', '#/rules?loc=en-XA'],
   ['pseudo-sound', '#/sound?loc=en-XA'],
 ];
+// Width check only, no shot: the 3D view is not deterministic (no pixel
+// golden), but its translated chrome can still push the page sideways.
+const checkOnly = [['pseudo-vessels', '#/vessels?loc=en-XA']];
 const widths = [
   [1280, 900],
   [360, 740],
@@ -120,6 +123,19 @@ let failed = 0;
 let clipped = 0;
 for (const [w, h] of widths) {
   await page.setViewportSize({ width: w, height: h });
+  for (const [name, hash] of checkOnly) {
+    await page.goto(base + hash, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(600);
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (over > 0) {
+      console.log(
+        `CLIPPED ${name}-${w}: page is ${over}px wider than the viewport`,
+      );
+      clipped++;
+    }
+  }
   for (const [name, hash] of states) {
     const file = `${name}-${w}.png`;
     await page.goto(base + hash, { waitUntil: 'networkidle' });
