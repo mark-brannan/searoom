@@ -71,6 +71,37 @@ const ASPECTS: Aspect[] = [
   'port-bow',
 ];
 
+// A small checkbox beside the real controls; greyed when the 3D view is off.
+function SceneToggle({
+  id,
+  messageId,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  messageId: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label
+      className={`benchy-toggle${disabled ? ' disabled' : ''}`}
+      htmlFor={id}
+    >
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <FormattedMessage id={messageId} />
+    </label>
+  );
+}
+
 function SceneSlider({
   id,
   label,
@@ -310,9 +341,19 @@ export function Scene(props: SceneProps) {
   const { facts, lights, settings, onChange, views = ALL_VIEWS, hull } = props;
   if (props.presentation === 'mini')
     return settings.view === 'model' ? (
-      <MiniBearing facts={facts} lights={lights} theta={settings.theta} hull={hull} />
+      <MiniBearing
+        facts={facts}
+        lights={lights}
+        theta={settings.theta}
+        hull={hull}
+      />
     ) : (
-      <MiniProfile facts={facts} lights={lights} theta={settings.theta} hull={hull} />
+      <MiniProfile
+        facts={facts}
+        lights={lights}
+        theta={settings.theta}
+        hull={hull}
+      />
     );
   return (
     <FullScene
@@ -500,11 +541,7 @@ function FullScene({
         )}
         {view === 'model' && (
           <BearingModelView
-            modelUrl={
-              settings.benchy
-                ? BENCHY_MODEL_URL
-                : meshUrl
-            }
+            modelUrl={settings.benchy ? BENCHY_MODEL_URL : meshUrl}
             mesh={settings.benchy ? undefined : meshVariant?.record}
             hull={hull}
             placed={placed}
@@ -550,19 +587,13 @@ function FullScene({
             />
           </>
         )}
-        <label
-          className={`benchy-toggle${view === 'model' ? '' : ' disabled'}`}
-          htmlFor="lights-only"
-        >
-          <input
-            id="lights-only"
-            type="checkbox"
-            checked={settings.lightsOnly}
-            disabled={view !== 'model'}
-            onChange={(e) => onChange({ lightsOnly: e.target.checked })}
-          />
-          <FormattedMessage id="scene.lightsOnly" />
-        </label>
+        <SceneToggle
+          id="lights-only"
+          messageId="scene.lightsOnly"
+          checked={settings.lightsOnly}
+          disabled={view !== 'model'}
+          onChange={(on) => onChange({ lightsOnly: on })}
+        />
         <SceneSlider
           id="hull-hint"
           label={intl.formatMessage({ id: 'scene.hullHint' })}
@@ -639,24 +670,20 @@ function FullScene({
             type="button"
             disabled={meshOff}
             aria-label={intl.formatMessage({ id: 'scene.mesh.next' })}
-            onClick={() => onChange({ mesh: stepMesh(facts, settings.mesh, 1) })}
+            onClick={() =>
+              onChange({ mesh: stepMesh(facts, settings.mesh, 1) })
+            }
           >
             {'›'}
           </button>
         </label>
-        <label
-          className={`benchy-toggle${view === 'model' ? '' : ' disabled'}`}
-          htmlFor="benchy"
-        >
-          <input
-            id="benchy"
-            type="checkbox"
-            checked={settings.benchy}
-            disabled={view !== 'model'}
-            onChange={(e) => onChange({ benchy: e.target.checked })}
-          />
-          <FormattedMessage id="scene.benchy.toggle" />
-        </label>
+        <SceneToggle
+          id="benchy"
+          messageId="scene.benchy.toggle"
+          checked={settings.benchy}
+          disabled={view !== 'model'}
+          onChange={(on) => onChange({ benchy: on })}
+        />
       </div>
     </div>
   );
