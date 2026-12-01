@@ -193,12 +193,6 @@ const emptyAlternative: Reported = {
 const REPORTED: Record<string, Reported> = {
   '[..]: no entries': emptyAlternative,
   '[..]: shows nothing': emptyAlternative,
-  '[..]: N sternlights': {
-    // rule:25d_ii is gated on propulsion:oars alone, so it co-fires with every
-    // activity and 26(c)'s imported Rule 23 lights add a second sternlight.
-    issue: 'mark-brannan/colregs#224',
-    covers: (f) => f['fact:propulsion'] === 'propulsion:oars',
-  },
 };
 
 describe('property sweep over the fact space (#123)', () => {
