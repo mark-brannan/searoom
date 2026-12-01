@@ -194,7 +194,9 @@ check(
 // below with its error in the detail.
 const quoteOf = async (url) => {
   await page.goto(url, { waitUntil: 'networkidle' });
-  const ruleText = page.locator('[data-path="27(a)(i)"] .rule-text').first();
+  const ruleText = page
+    .locator('[data-path="27(a)(i)"] .rule-text:not(.fallback) > div')
+    .first();
   const read = await attempt(
     ruleText.waitFor({ timeout: 5000 }).then(() => ruleText.textContent()),
   );
