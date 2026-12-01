@@ -3,7 +3,8 @@
 // Fails on parity and missing ids; unused keys only print, because ids built
 // by helpers cannot all be seen statically. Finnish coverage of the package
 // vocabulary (colregs ships fi for only part of it) is a ratchet against
-// src/i18n/fi-coverage.json: it may rise, never fall.
+// src/i18n/fi-coverage.json: a fall fails, and so does a rise, until the
+// baseline is set to the new count.
 //
 //   node scripts/i18n-check.mjs
 
