@@ -271,7 +271,9 @@ function layoutMends(
 /**
  * Lights Identify was told are one vertical line that no lawful vessel
  * shows in that order, though some does with two of them swapped: the
- * swaps that mend it, each with a vessel that shows the mended line.
+ * swaps that mend it, each with a vessel that shows the mended line. The
+ * caller has already found no candidate for `seen` as given; an empty list
+ * means no single swap mends it.
  */
 export function explainOrder(
   seen: SeenLight[],
@@ -279,7 +281,6 @@ export function explainOrder(
   arrangement: Arrangement,
 ): UnlawfulExplanation[] {
   if (arrangement !== 'vertical' || seen.length < 2) return [];
-  if (identifyCandidates(seen, jurisdiction, arrangement).length > 0) return [];
   const out: UnlawfulExplanation[] = [];
   seen.forEach((a, i) =>
     seen.slice(i + 1).forEach((b, d) => {

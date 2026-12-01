@@ -62,11 +62,14 @@ function UnlawfulReveal({
   facts,
   display,
   theta,
+  whyAsked,
 }: {
   unlawful: UnlawfulDisplay;
   facts: FactRecord;
   display: Display;
   theta: number;
+  /** the learner reached the "why" step, so other right kinds are news */
+  whyAsked: boolean;
 }) {
   const intl = useIntl();
   const others = unlawful.mends.filter((k) => k !== unlawful.reason.kind);
@@ -74,7 +77,7 @@ function UnlawfulReveal({
     <div>
       <p>
         {reasonText(intl, unlawful.reason)}
-        {others.length > 0 && (
+        {whyAsked && others.length > 0 && (
           <>
             {' '}
             <FormattedMessage
@@ -636,6 +639,7 @@ export function Quiz() {
             facts={question.facts}
             display={question.display}
             theta={question.theta}
+            whyAsked={judgement === false}
           />
         )}
         {showQuestion && answered && mode !== 'exam' && !unlawful && judgement === false && (

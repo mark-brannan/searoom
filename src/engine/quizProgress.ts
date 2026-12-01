@@ -103,15 +103,31 @@ export function weight(p: Progress, scenario: string): number {
   return Math.max(0.25, 1 + 2 * t.wrong - 0.5 * t.right);
 }
 
+/**
+ * The question before any judging: `judged` only swaps the display, never the
+ * cite or fixture, so drill scans that read those use this and skip the
+ * unlawful-variant build.
+ */
+function baseQuestionFor(
+  seed: number,
+  reverse: boolean,
+  jurisdiction: string,
+  difficulty: QuizDifficulty,
+): QuizQuestion {
+  return reverse
+    ? makeReverse(seed, jurisdiction, difficulty)
+    : makeForward(seed, jurisdiction, difficulty);
+}
+
 export function questionFor(
   seed: number,
   reverse: boolean,
   jurisdiction: string,
   difficulty: QuizDifficulty = 'extreme',
 ): QuizQuestion {
-  if (!reverse) return makeForward(seed, jurisdiction, difficulty);
+  const q = baseQuestionFor(seed, reverse, jurisdiction, difficulty);
+  if (q.kind !== 'reverse') return q;
   // a reverse question is judged first, lawful or not; some show an unlawful display
-  const q = makeReverse(seed, jurisdiction, difficulty);
   return judged(q, seed, jurisdiction, DIFFICULTY_LEVELS[q.difficulty].thetas);
 }
 
@@ -178,7 +194,7 @@ export function nextDrillSeed(
   for (let s = after + 1; s <= after + MAX_SCAN && cands.length < CANDIDATES; s++) {
     let q: QuizQuestion;
     try {
-      q = questionFor(s, reverse, jurisdiction, difficulty);
+      q = baseQuestionFor(s, reverse, jurisdiction, difficulty);
     } catch {
       continue;
     }
@@ -212,7 +228,7 @@ export function drillSeedAt(
 ): number {
   if (!rule) return seed;
   try {
-    if (rulesOfCite(questionFor(seed, reverse, jurisdiction, difficulty).cite).includes(rule))
+    if (rulesOfCite(baseQuestionFor(seed, reverse, jurisdiction, difficulty).cite).includes(rule))
       return seed;
   } catch {
     // no question at this seed: pick another

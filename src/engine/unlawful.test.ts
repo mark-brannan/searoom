@@ -119,6 +119,12 @@ describe('explainOrder', () => {
     expect(explainOrder([r, g], J, 'vertical')).toEqual([]);
     expect(explainOrder([g, r], J, 'free')).toEqual([]);
   });
+
+  it('offers no swap when more than one light is out of place', () => {
+    const line = [g, r, g, r];
+    expect(identifyCandidates(line, J, 'vertical')).toEqual([]);
+    expect(explainOrder(line, J, 'vertical')).toEqual([]);
+  });
 });
 
 describe('explainUnlawful', () => {

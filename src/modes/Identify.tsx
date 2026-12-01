@@ -30,14 +30,20 @@ export function Identify() {
     [seen, jurisdiction, arrangement],
   );
 
-  // the bare colours first; then, for a vertical line, the order
+  // A vertical line is matched as a run of a vessel's centreline stack, but
+  // the colour fixes read the whole view, so they are shown for "any order"
+  // only; a vertical line gets the order check alone.
   const lawfulColours = isLawfulView(seen, jurisdiction);
   const unlawful = useMemo(() => {
     // a candidate is an explanation, so no unlawful verdict beside one
     if (candidates.length > 0) return null;
-    if (!lawfulColours) return explainUnlawful(seen, jurisdiction);
-    const order = explainOrder(seen, jurisdiction, arrangement);
-    return order.length > 0 ? order : null;
+    if (arrangement === 'vertical') {
+      // [] here means no single swap mends the order
+      return lawfulColours && seen.length >= 2
+        ? explainOrder(seen, jurisdiction, arrangement)
+        : null;
+    }
+    return lawfulColours ? null : explainUnlawful(seen, jurisdiction);
   }, [seen, jurisdiction, arrangement, lawfulColours, candidates]);
 
   const aspectsOf = (thetas: number[]): string => {
