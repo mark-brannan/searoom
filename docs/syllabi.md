@@ -27,7 +27,7 @@ The rule column is this research's reading, not the RYA's.
 | Sample question (paraphrased) | Rules |
 |---|---|
 | Keep a lookout at all times | 5 |
-| Speed in fog or through a fleet | 6 |
+| Speed in fog or through a fleet | 6, 19 |
 | A steady compass bearing means risk of collision | 7 |
 | Give-way and stand-on, including when the stand-on vessel acts | 12–17 (16, 17 named) |
 | Small craft in a narrow channel; crossing one | 9 |
