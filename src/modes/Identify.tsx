@@ -39,7 +39,7 @@ export function Identify() {
     if (candidates.length > 0) return null;
     if (arrangement === 'vertical') {
       // [] here means no single swap mends the order
-      return lawfulColours && seen.length >= 2
+      return seen.length >= 2
         ? explainOrder(seen, jurisdiction, arrangement)
         : null;
     }
@@ -187,12 +187,22 @@ export function Identify() {
             <div role="status">
               <p>
                 <FormattedMessage
-                  id={lawfulColours ? 'identify.unlawful.titleOrder' : 'identify.unlawful.title'}
+                  id={
+                    arrangement === 'vertical'
+                      ? 'identify.unlawful.titleOrder'
+                      : 'identify.unlawful.title'
+                  }
                 />
               </p>
               {unlawful.length === 0 ? (
                 <p className="elim">
-                  <FormattedMessage id="identify.unlawful.none" />
+                  <FormattedMessage
+                    id={
+                      arrangement === 'vertical'
+                        ? 'identify.unlawful.noneOrder'
+                        : 'identify.unlawful.none'
+                    }
+                  />
                 </p>
               ) : (
                 <>

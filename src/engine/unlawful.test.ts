@@ -125,6 +125,19 @@ describe('explainOrder', () => {
     expect(identifyCandidates(line, J, 'vertical')).toEqual([]);
     expect(explainOrder(line, J, 'vertical')).toEqual([]);
   });
+
+  it('explains a swap even when the colours are not a lawful whole view', () => {
+    const y: SeenLight = { color: 'yellow', flashing: false };
+    const fixes = explainOrder([y, r], J, 'vertical');
+    expect(fixes).toHaveLength(1);
+    expect(fixes[0].kind).toBe('place');
+  });
+
+  it('gives no swap for a line one dropped light would mend, so Identify says swap-only', () => {
+    const line = [g, r, g];
+    expect(identifyCandidates(line, J, 'vertical')).toEqual([]);
+    expect(explainOrder(line, J, 'vertical')).toEqual([]);
+  });
 });
 
 describe('explainUnlawful', () => {
