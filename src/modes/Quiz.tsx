@@ -273,10 +273,11 @@ export function Quiz() {
     if (question.kind === 'reverse' && judgement === null) return;
     setPicked(i);
     if (question.kind === 'forward') return finish(i === question.answerIndex);
-    // the why: any kind of one-light change that mends the scene is right
-    const right = unlawful
-      ? unlawful.mends.includes(UNLAWFUL_KINDS[i])
-      : i === question.answerIndex;
+    // the judgement chose which buttons were shown; the why: any kind of
+    // one-light change that mends the scene is right
+    const right = judgement
+      ? !unlawful && i === question.answerIndex
+      : !!unlawful?.mends.includes(UNLAWFUL_KINDS[i]);
     finish(judgedRight && right);
   };
 

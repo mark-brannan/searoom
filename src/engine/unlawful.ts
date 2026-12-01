@@ -15,7 +15,7 @@ import {
   identifyCandidates,
 } from './identify';
 import type { Arrangement, SeenLight } from './identify';
-import { mulberry32, placedVisibility } from './quiz';
+import { mulberry32, placedVisibility, shuffle } from './quiz';
 import type { ReverseQuestion, VisibleLight } from './quiz';
 
 /** What one change did to the lights seen from the bearing. */
@@ -441,16 +441,9 @@ export function unlawfulVariant(
   rng: () => number,
 ): UnlawfulDisplay | null {
   const before = placedVisibility(facts, display)(theta);
-  const shuffle = <T>(xs: T[]): T[] => {
-    for (let i = xs.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [xs[i], xs[j]] = [xs[j], xs[i]];
-    }
-    return xs;
-  };
   // each kind as likely to be tried first, however many changes it offers
   const byKind = mutations(display);
-  const cands = shuffle([...UNLAWFUL_KINDS]).flatMap((k) => shuffle(byKind[k]));
+  const cands = shuffle([...UNLAWFUL_KINDS], rng).flatMap((k) => shuffle(byKind[k], rng));
   for (const shown of cands) {
     const after = placedVisibility(facts, shown)(theta);
     if (after.length === 0) continue;
@@ -483,6 +476,8 @@ function placeVariant(
   for (let c = 0; c < now.length; c++) {
     const k = now[c].findIndex((t, i) => t !== was[c][i]);
     if (k < 0) continue;
+    // a light that moved fore or aft into this column was never "above" anything
+    if ([...was[c]].sort().join() !== [...now[c]].sort().join()) return null;
     const kinds = layoutMends(after, jurisdiction);
     if (!kinds.has('place')) return null;
     return {

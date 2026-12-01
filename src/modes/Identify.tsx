@@ -33,10 +33,12 @@ export function Identify() {
   // the bare colours first; then, for a vertical line, the order
   const lawfulColours = isLawfulView(seen, jurisdiction);
   const unlawful = useMemo(() => {
+    // a candidate is an explanation, so no unlawful verdict beside one
+    if (candidates.length > 0) return null;
     if (!lawfulColours) return explainUnlawful(seen, jurisdiction);
     const order = explainOrder(seen, jurisdiction, arrangement);
     return order.length > 0 ? order : null;
-  }, [seen, jurisdiction, arrangement, lawfulColours]);
+  }, [seen, jurisdiction, arrangement, lawfulColours, candidates]);
 
   const aspectsOf = (thetas: number[]): string => {
     const labels = [...new Set(thetas.map(bearingLabel))];

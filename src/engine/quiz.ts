@@ -421,6 +421,15 @@ export const DIFFICULTY_LEVELS: Record<QuizDifficulty, Level> = {
   },
 };
 
+/** Fisher-Yates in place, drawing from rng: a seed keeps its order. */
+export function shuffle<T>(xs: T[], rng: () => number): T[] {
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [xs[i], xs[j]] = [xs[j], xs[i]];
+  }
+  return xs;
+}
+
 /** The near misses a level draws distractors from, in the order it tries them. */
 function missesAt(
   facts: FactRecord,
@@ -428,12 +437,7 @@ function missesAt(
   rng: () => number,
 ): { kind: NearMissKind; facts: FactRecord }[] {
   const out = taggedNearMisses(facts).filter((m) => level.kinds.has(m.kind));
-  if (level.shuffleMisses) {
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [out[i], out[j]] = [out[j], out[i]];
-    }
-  }
+  if (level.shuffleMisses) shuffle(out, rng);
   if (Number.isFinite(level.maxUnusual)) {
     return [
       ...out.filter((m) => isRecreational(m.facts)),

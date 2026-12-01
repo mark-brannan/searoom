@@ -76,6 +76,18 @@ describe('judged questions', () => {
     },
   );
 
+  // Lawful scenes already overlap in projection (sidelights from ahead), so
+  // the change must add no overlap of its own, or a light is drawn unseen.
+  it.each(named(unlawful))('%s: the change puts no light on top of another', (_, q) => {
+    const overlaps = (vs: { across: number; z: number }[]) => {
+      const spots = vs.map((v) => `${v.across.toFixed(3)},${v.z.toFixed(3)}`);
+      return spots.length - new Set(spots).size;
+    };
+    const before = visibleLights(q.facts, q.display, q.theta);
+    const after = visibleLights(q.facts, q.unlawful!.shown, q.theta);
+    expect(overlaps(after)).toBeLessThanOrEqual(overlaps(before));
+  });
+
   it('some questions move a light rather than change one', () => {
     expect(byPlace.length).toBeGreaterThan(0);
   });
