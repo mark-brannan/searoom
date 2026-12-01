@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
 import { Sandbox } from './Sandbox';
+import { skyColor } from 'nav-wright';
 import { catalogs } from '../i18n';
 import { DEFAULT_STATE, stateWith } from '../state/urlState';
 import { useApp } from '../state/store';
@@ -72,18 +73,34 @@ describe('Sandbox views', () => {
 
   it('a control that does not apply to the view is disabled, not hidden', () => {
     const model = render('model');
-    for (const id of ['lights-only', 'benchy', 'mesh', 'range', 'sky', 'hull-hint'])
+    for (const id of [
+      'lights-only',
+      'benchy',
+      'mesh',
+      'range',
+      'sky',
+      'hull-hint',
+    ])
       expect(disabled(model, id), id).toBe(false);
     expect(disabled(render('model', { benchy: true }), 'mesh')).toBe(true);
     withArcsHidden(() => {
       const plan = render('plan');
-      for (const id of ['tilt', 'lights-only', 'benchy', 'mesh', 'range', 'sky', 'hull-hint'])
+      for (const id of [
+        'tilt',
+        'lights-only',
+        'benchy',
+        'mesh',
+        'range',
+        'sky',
+        'hull-hint',
+      ])
         expect(disabled(plan, id), id).toBe(true);
     });
   });
 
   it('opens on the seascape; lights only parks the sea controls and keeps the rest', () => {
-    const checked = (html: string) => /id="lights-only"[^>]*checked=""/.test(html);
+    const checked = (html: string) =>
+      /id="lights-only"[^>]*checked=""/.test(html);
     expect(checked(render('model'))).toBe(false);
     const exam = render('model', { lightsOnly: true });
     expect(checked(exam)).toBe(true);
@@ -102,6 +119,17 @@ describe('Sandbox views', () => {
     const hidden = panel(render('model', { bearingAside: false }));
     expect(hidden).not.toContain('<svg');
     expect(hidden).toContain('aria-expanded="false"');
+  });
+
+  it('the side panel follows the exam view: lights only drops its sky', () => {
+    const panel = (html: string) =>
+      html.slice(html.indexOf('bearing-panel'), html.indexOf('arcs-panel'));
+    expect(panel(render('model', { sky: 40 }))).toContain(
+      `fill="${skyColor(0.4)}"`,
+    );
+    expect(panel(render('model', { sky: 40, lightsOnly: true }))).toContain(
+      'fill="#000"',
+    );
   });
 
   it('a stale profile view still lands on the 3D view, never the side profile', () => {

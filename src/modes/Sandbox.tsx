@@ -157,7 +157,7 @@ export function Sandbox() {
           lights={lights}
           theta={sb.theta}
           onTheta={(theta) => patch({ theta })}
-          sky={sb.sky}
+          sky={sb.lightsOnly ? 0 : sb.sky}
         />
       )}
     </section>
