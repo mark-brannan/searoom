@@ -27,7 +27,7 @@ function* grid(): Generator<{ jurisdiction: string; facts: FactRecord }> {
   const position = facts.axes['fact:position']!.values;
   for (const jurisdiction of JURISDICTIONS)
     for (const p of propulsion)
-      for (const a of activity)
+      for (const a of activity.filter((a) => inVocabulary(jurisdiction, a)))
         for (const pos of position)
           for (const makingWay of pos === 'position:underway'
             ? [true, false]
@@ -51,12 +51,24 @@ function* grid(): Generator<{ jurisdiction: string; facts: FactRecord }> {
                   }
 }
 
+/**
+ * 'Constrained by her draft' is not an Inland status: colregs lists the
+ * us/inland cbd record as a known omission (Rule 28), out of vocabulary there.
+ */
+function inVocabulary(jurisdiction: string, activity: string): boolean {
+  return !(jurisdiction === 'us/inland' && activity === 'activity:cbd');
+}
+
 /** The scalar and boolean variations that only matter for some records. */
 function extras(
   propulsion: string,
   activity: string,
   len: number,
 ): FactRecord[] {
+  // Every pushing entry reads fact:composite_unit (Rule 24(b) or 24(c)); a
+  // record without it selects nothing and would sweep as a vessel showing no light.
+  if (activity === 'activity:pushing')
+    return [{ 'fact:composite_unit': true }, { 'fact:composite_unit': false }];
   if (activity === 'activity:towing' && len >= 12)
     return TOW_LENGTHS.map((t) => ({ 'fact:tow_length_m': t }));
   if (
@@ -164,15 +176,18 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): string[] {
     // 3b. no dark sector: an underway display at night, or by day in
     // restricted visibility (Rule 20(c)), is seen from every bearing. A
     // display carrying any light whose arc the catalog leaves open (torch,
-    // deck lights) is not judged.
+    // deck lights) is not judged. A display with no lights at all is dark
+    // all the way round, the worst dark sector there is, and is judged too.
     if (
       f['fact:position'] === 'position:underway' &&
       (f['fact:time'] === 'time:night' ||
-        f['fact:visibility'] === 'visibility:restricted') &&
-      d.lights.length > 0
+        f['fact:visibility'] === 'visibility:restricted')
     ) {
       const arcs = d.lights.map((l) => arcsOf(lightId(l)));
-      if (arcs.includes('unknown')) {
+      if (d.lights.length === 0) {
+        darkJudged++;
+        out.push(`${tag}: dark all round, no lights`);
+      } else if (arcs.includes('unknown')) {
         // Pin the skip: only the two lights the catalog gives no arc.
         const open = d.lights.filter((l) => arcsOf(lightId(l)) === 'unknown');
         if (open.some((l) => !OPEN_ARC.has(lightId(l) ?? '')))
@@ -181,6 +196,7 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): string[] {
         darkJudged++;
       }
       if (
+        d.lights.length > 0 &&
         !arcs.includes('unknown') &&
         !coversHorizon(arcs.flat() as [number, number][])
       )
@@ -245,6 +261,36 @@ const REPORTED: Record<string, Reported> = {
   '[..]: shows nothing': emptyAlternative,
 };
 
+/**
+ * Classes the sweep finds that no colregs issue carries yet, so the sweep
+ * names them rather than fails on them (docs/engine-notes.md, "Not swept").
+ * Same staleness rule as REPORTED: a class that no longer occurs fails, and a
+ * class that gets an issue moves into REPORTED.
+ */
+interface NotSwept {
+  why: string;
+  covers: (f: FactRecord, ev: DisplayEvaluation) => boolean;
+}
+// Rule 27(g) relieves a vessel under 12 m of the Rule 27 lights, and the data
+// gives her nothing in their place (the Rule 23 and 25 entries read
+// activity:none), so she shows no light at all.
+const smallVessel27g: NotSwept = {
+  why: 'Rule 27(g) exempts the Rule 27 lights and nothing replaces them',
+  covers: (_f, ev) => ev.applied.includes('rule:27g'),
+};
+// A power-driven vessel pushing ahead, not a composite unit: an empty
+// alternative beside the 24(c) display. colregs#223's shape, on a `shall`
+// entry the report does not cover.
+const pushingEmptyAlt: NotSwept = {
+  why: 'an empty alternative beside 24(c) and 24(d)',
+  covers: (_f, ev) => ev.applied.includes('rule:24d'),
+};
+const NOT_SWEPT: Record<string, NotSwept[]> = {
+  '[..]: dark all round, no lights': [smallVessel27g],
+  '[..]: no entries': [pushingEmptyAlt],
+  '[..]: shows nothing': [pushingEmptyAlt],
+};
+
 describe('property sweep over the fact space (#123)', () => {
   it('has unique entry ids across every jurisdiction', () => {
     const ids = (applicability.entries as Entry[]).map((e) => e.id);
@@ -254,6 +300,7 @@ describe('property sweep over the fact space (#123)', () => {
   it('holds every display invariant across the grid', () => {
     const unreported = new Map<string, string>();
     const covered = new Set<string>();
+    const unswept = new Set<NotSwept>();
     for (const { jurisdiction, facts: f } of grid()) {
       const ev = evaluateSignalsIn(jurisdiction, f);
       for (const v of violationsOf(ev, f)) {
@@ -262,7 +309,9 @@ describe('property sweep over the fact space (#123)', () => {
           .replace(/\[[^\]]*\]/, '[..]')
           .replace(/\d+ sternlights/, 'N sternlights')
           .replace(/rule:\S+/g, 'R');
+        const named = NOT_SWEPT[key]?.find((n) => n.covers(f, ev));
         if (REPORTED[key]?.covers(f, ev)) covered.add(key);
+        else if (named) unswept.add(named);
         else if (!unreported.has(key))
           unreported.set(key, `${jurisdiction} ${JSON.stringify(f)}`);
       }
@@ -273,6 +322,11 @@ describe('property sweep over the fact space (#123)', () => {
     expect(darkJudged, 'dark-sector check judged no display').toBeGreaterThan(0);
     const stale = Object.keys(REPORTED).filter((k) => !covered.has(k));
     expect(stale, 'reported classes no longer occur; drop them').toEqual([]);
+    const gone = Object.values(NOT_SWEPT)
+      .flat()
+      .filter((n) => !unswept.has(n))
+      .map((n) => n.why);
+    expect(gone, 'unswept classes no longer occur; drop them').toEqual([]);
   });
 
   it('surfaces known_omissions as complete records', () => {

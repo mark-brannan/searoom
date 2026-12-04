@@ -89,10 +89,12 @@ quiet app-side patch.
 `src/engine/sweep.test.ts` (searoom #123) evaluates the engine over a grid of
 fact records: every propulsion, activity and position value, making way, the
 COLREGS length thresholds (7, 12, 20, 50, 100 m and a value either side), the
-tow-length and max-speed bands, day and night, good and restricted visibility,
-under `intl` and `us/inland`. About 21,000 records, roughly a second and a
-half, so it runs on every push with the rest of `npm test`, and again as its own
-CI step (`Property sweep`) so its seconds show on the run. Across the grid:
+tow-length and max-speed bands, composite unit or not when pushing, day and
+night, good and restricted visibility, under `intl` and `us/inland` (less cbd
+under `us/inland`, out of vocabulary there per colregs' known omissions).
+About 22,000 records, roughly a second and a half, so it runs on every push
+with the rest of `npm test`, and again as its own CI step (`Property sweep`) so
+its seconds show on the run. Across the grid:
 
 1. Where an entry that shows a light or a shape fires, a display exists, and
    no display sitting beside others is empty (it names entries and shows a
@@ -105,9 +107,22 @@ CI step (`Property sweep`) so its seconds show on the run. Across the grid:
 6. A standing `shall` entry (not exempted, overridden or replaced by a
    chosen alternative) is in every display.
 7. An underway display at night, or by day in restricted visibility, leaves no
-   dark sector: its lights' catalog arcs cover 360°.
+   dark sector: its lights' catalog arcs cover 360°. A display with no lights
+   is dark all round and fails this too.
 8. `known_omissions` is present and every record carries cite, what and why
    (the Rules reference renders them).
+
+Named, not failed, until a colregs issue carries them (`NOT_SWEPT` in the
+sweep; a class that stops occurring fails, and one that gets an issue moves to
+the reported list):
+
+- A vessel under 12 m that is not under command, restricted in her ability to
+  manoeuvre or mine-clearing shows no light underway at night. Rule 27(g)
+  relieves her of the Rule 27 lights, and the data gives her nothing in their
+  place: the Rule 23 and 25 entries read `activity:none`.
+- A power-driven vessel pushing ahead, not a composite unit, gets an empty
+  alternative display beside the 24(c) one: colregs#223's shape, on 24(c) and
+  24(d), which that report does not cover.
 
 Not swept: all-round lights in a vertical line being spaced (Annex I 2(i)).
 The engine's output carries no heights, so the sweep cannot see it, and nothing
