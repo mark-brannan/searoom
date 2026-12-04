@@ -131,7 +131,7 @@
   "quiz.mixed.name": "Mixed",
   "quiz.intro.ways": "Two ways round. “What must she show?” names a vessel and asks for her lights; “What is she?” shows the lights and asks who is out there. Mixed deals both.",
   "quiz.intro.scoring.practice": "The tally up top counts this watch only. Every miss is kept in this browser, and Drill brings it back until it sticks.",
-  "quiz.intro.scoring.drill": "Drill deals the scenarios you have missed most, and keeps dealing them until you get them right. Misses are kept in this browser only.",
+  "quiz.intro.scoring.drill": "Drill deals the scenarios you have missed most, and keeps bringing them back until they stick. Misses are kept in this browser only.",
   "quiz.direction.label": "Direction",
   "quiz.forward.prompt": "{scenario} — which display is lawful for her?",
   "quiz.reverse.prompt": "You see these lights, {aspect}. What is she?",

@@ -56,10 +56,10 @@ export interface SandboxView {
   drawer: boolean;
 }
 
-/** The Quiz's view state. */
 export const QUIZ_DIRECTIONS = ['forward', 'reverse', 'mixed'] as const;
 export type QuizDirection = (typeof QUIZ_DIRECTIONS)[number];
 
+/** The Quiz's view state. */
 export interface QuizView {
   /** Run seed; question n asks seed + n - 1, so a URL reopens it. */
   seed: number;
