@@ -194,13 +194,9 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): string[] {
           out.push(`${tag}: light with no catalog arc outside the known two`);
       } else {
         darkJudged++;
+        if (!coversHorizon(arcs.flat() as [number, number][]))
+          out.push(`${tag}: dark sector in the horizontal plane`);
       }
-      if (
-        d.lights.length > 0 &&
-        !arcs.includes('unknown') &&
-        !coversHorizon(arcs.flat() as [number, number][])
-      )
-        out.push(`${tag}: dark sector in the horizontal plane`);
     }
 
     // 4. alternatives a relation excludes are never co-shown

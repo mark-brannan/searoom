@@ -106,22 +106,15 @@ its seconds show on the run. Across the grid:
 5. Entries a `rel:excludes` relation separates are never in one display.
 6. A standing `shall` entry (not exempted, overridden or replaced by a
    chosen alternative) is in every display.
-7. An underway display at night, or by day in restricted visibility, leaves no
-   dark sector: its lights' catalog arcs cover 360°. A display with no lights
-   is dark all round and fails this too.
+7. An underway display at night or in restricted visibility leaves no dark sector: its lights' arcs cover 360°.
 8. `known_omissions` is present and every record carries cite, what and why
    (the Rules reference renders them).
 
 Named, not failed, until a colregs issue carries them (`NOT_SWEPT` in the
 sweep; a class that stops occurring fails, and one that gets an issue moves to
 the reported list):
-
-- A vessel under 12 m that is not under command, restricted in her ability to
-  manoeuvre or mine-clearing shows no light underway at night. Rule 27(g)
-  relieves her of the Rule 27 lights, and the data gives her nothing in their
-  place: the Rule 23 and 25 entries read `activity:none`.
-- A power-driven vessel pushing ahead, not a composite unit, gets an empty
-  alternative display beside the 24(c) one: colregs#223's shape, on 24(c) and
+- A vessel under 12 m relieved by Rule 27(g) shows no light underway; nothing replaces the Rule 27 lights.
+- A non-composite pushing vessel gets an empty alternative beside its 24(c) display, colregs#223's shape.
   24(d), which that report does not cover.
 
 Not swept: all-round lights in a vertical line being spaced (Annex I 2(i)).
