@@ -95,13 +95,29 @@ export function weight(p: Progress, scenario: string): number {
   return Math.max(0.25, 1 + 2 * t.wrong - 0.5 * t.right);
 }
 
+/** Which way round a question asks; 'mixed' takes it from the seed, so a
+ *  mixed run still reopens from its URL. */
+export type QuizWay = boolean | 'mixed';
+
+// A 32-bit integer hash's top bit, not the seed's parity: consecutive seeds must
+// not alternate. Its constants differ from nextDrillSeed's draw so the two stay
+// uncorrelated; Math.imul keeps it exact for any URL seed.
+const mixBit = (seed: number): boolean => {
+  let h = Math.imul(seed, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  return h >>> 31 === 1;
+};
+export const isReverseAt = (seed: number, way: QuizWay): boolean =>
+  way === 'mixed' ? mixBit(seed) : way;
+
 export function questionFor(
   seed: number,
-  reverse: boolean,
+  reverse: QuizWay,
   jurisdiction: string,
   difficulty: QuizDifficulty = 'extreme',
 ): QuizQuestion {
-  return reverse
+  return isReverseAt(seed, reverse)
     ? makeReverse(seed, jurisdiction, difficulty)
     : makeForward(seed, jurisdiction, difficulty);
 }
@@ -159,7 +175,7 @@ const MAX_SCAN = 200;
  */
 export function nextDrillSeed(
   after: number,
-  reverse: boolean,
+  reverse: QuizWay,
   jurisdiction: string,
   progress: Progress,
   rule: string,
@@ -195,7 +211,7 @@ export function nextDrillSeed(
  */
 export function drillSeedAt(
   seed: number,
-  reverse: boolean,
+  reverse: QuizWay,
   jurisdiction: string,
   progress: Progress,
   rule: string,
