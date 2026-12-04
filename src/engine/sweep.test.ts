@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import factsJson from 'colregs/data/facts.json';
 import { applicability, lights as lightCatalog } from '../data/colregs';
-import { evaluateDisplayIn } from './evaluate';
+import { evaluateSignalsIn } from './evaluate';
 import type { Display, DisplayEvaluation, Entry, FactRecord } from './types';
 
 const facts = factsJson as unknown as {
@@ -243,12 +243,6 @@ const emptyAlternative: Reported = {
 const REPORTED: Record<string, Reported> = {
   '[..]: no entries': emptyAlternative,
   '[..]: shows nothing': emptyAlternative,
-  '[..]: N sternlights': {
-    // rule:25d_ii is gated on propulsion:oars alone, so it co-fires with every
-    // activity and 26(c)'s imported Rule 23 lights add a second sternlight.
-    issue: 'mark-brannan/colregs#224',
-    covers: (f) => f['fact:propulsion'] === 'propulsion:oars',
-  },
 };
 
 describe('property sweep over the fact space (#123)', () => {
@@ -261,7 +255,7 @@ describe('property sweep over the fact space (#123)', () => {
     const unreported = new Map<string, string>();
     const covered = new Set<string>();
     for (const { jurisdiction, facts: f } of grid()) {
-      const ev = evaluateDisplayIn(jurisdiction, f);
+      const ev = evaluateSignalsIn(jurisdiction, f);
       for (const v of violationsOf(ev, f)) {
         const key = v
           .replace(/display \d+ /, '')

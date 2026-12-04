@@ -347,6 +347,6 @@ export function textCount(c: Corpus): number {
  */
 export function expectedTextCount(jurisdiction: string): number {
   return jurisdiction === BASE_JURISDICTION
-    ? Object.keys(rules.paragraphs).length
+    ? Object.keys(rules.skeletons[BASE_JURISDICTION].paragraphs).length
     : restatedPathsFor(jurisdiction).length;
 }
