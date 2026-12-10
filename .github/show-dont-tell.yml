@@ -8,7 +8,6 @@ paths:
   - "src/components/**"
   - "index.html"
   - "public/**"       # icons, og image
-  - "screenshots/goldens/**"  # the Playwright goldens
 checkout: ~/searoom                                 # the user's local clone
 install: npm ci
 serve: npm run dev -- --strictPort --port {port}    # {port} = 10000 + PR number

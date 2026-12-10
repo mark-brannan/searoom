@@ -141,22 +141,11 @@ describe('identify: forward versus aft', () => {
         Number(c.facts['fact:length_m']) >= 50,
     );
 
-  it('a masthead light forward and one aft, on the beam, is a power vessel over 50 m', () => {
-    const cs = identifyCandidates([
-      { ...mast, seat: 'forward' },
-      { ...mast, seat: 'aft' },
-      g,
-    ]);
+  it('two masthead lights on the beam, nothing said of fore and aft, is a power vessel over 50 m', () => {
+    // the observer sees only colour, flashing and placement; the app infers
+    // which of the two is forward
+    const cs = identifyCandidates([mast, mast, g]);
     expect(power60(cs)).toBe(true);
-  });
-
-  it('two masthead lights both aft are not her', () => {
-    const cs = identifyCandidates([
-      { ...mast, seat: 'aft' },
-      { ...mast, seat: 'aft' },
-      g,
-    ]);
-    expect(power60(cs)).toBe(false);
   });
 });
 

@@ -14,6 +14,8 @@ import {
   identifyByAnswers,
   identifyCandidates,
 } from '../engine/identify';
+import { explainOrder, explainUnlawful, isLawfulView } from '../engine/unlawful';
+import { reasonText } from '../components/unlawfulText';
 import type { Answers, Arrangement, SeenLight } from '../engine/identify';
 import { bearingLabel, lightFill } from 'nav-wright';
 import { Scene } from '../components/Scene';
@@ -95,12 +97,6 @@ function SeenList({
               <FormattedMessage id={`identify.kind.${l.kind}`} />
             </>
           )}
-          {l.seat && (
-            <>
-              {' '}
-              <FormattedMessage id={`identify.seat.${l.seat}`} />
-            </>
-          )}
           {l.flashing && (
             <>
               {' '}
@@ -142,7 +138,6 @@ export function Identify() {
   const [answers, setAnswers] = useState<Answers>(NO_ANSWERS);
   const [flashing, setFlashing] = useState(false);
   const [kind, setKind] = useState<SeenLight['kind']>(undefined);
-  const [seat, setSeat] = useState<SeenLight['seat']>(undefined);
   const [arrangement, setArrangement] = useState<Arrangement>('free');
 
   const candidates = useMemo(
@@ -154,6 +149,22 @@ export function Identify() {
   );
   const groups = useMemo(() => ambiguities(candidates), [candidates]);
   const started = flow === 'build' ? seen.length > 0 : answered(answers);
+
+  // A vertical line is matched as a run of a vessel's centreline stack, but
+  // the colour fixes read the whole view, so they are shown for "any order"
+  // only; a vertical line gets the order check alone.
+  const lawfulColours = isLawfulView(seen, jurisdiction);
+  const unlawful = useMemo(() => {
+    // a candidate is an explanation, so no unlawful verdict beside one
+    if (flow !== 'build' || candidates.length > 0) return null;
+    if (arrangement === 'vertical') {
+      // [] here means no single swap mends the order
+      return seen.length >= 2
+        ? explainOrder(seen, jurisdiction, arrangement)
+        : null;
+    }
+    return lawfulColours ? null : explainUnlawful(seen, jurisdiction);
+  }, [flow, seen, jurisdiction, arrangement, lawfulColours, candidates]);
 
   const aspectsOf = (thetas: number[]): string => {
     const labels = [...new Set(thetas.map(bearingLabel))];
@@ -207,7 +218,7 @@ export function Identify() {
               </span>
               <ColorPicker
                 flashing={flashing}
-                onAdd={(l) => setSeen((s) => [...s, { ...l, kind, seat }])}
+                onAdd={(l) => setSeen((s) => [...s, { ...l, kind }])}
               />
               <FlashingBox flashing={flashing} setFlashing={setFlashing} />
             </div>
@@ -228,25 +239,6 @@ export function Identify() {
                   </option>
                   <option value="all_round">
                     {intl.formatMessage({ id: 'identify.kind.all_round' })}
-                  </option>
-                </select>
-              </label>
-              <label className="check-row" style={{ margin: 0 }}>
-                <FormattedMessage id="identify.seat.label" />{' '}
-                <select
-                  value={seat ?? ''}
-                  onChange={(e) =>
-                    setSeat((e.target.value || undefined) as SeenLight['seat'])
-                  }
-                >
-                  <option value="">
-                    {intl.formatMessage({ id: 'identify.kind.any' })}
-                  </option>
-                  <option value="forward">
-                    {intl.formatMessage({ id: 'identify.seat.forward' })}
-                  </option>
-                  <option value="aft">
-                    {intl.formatMessage({ id: 'identify.seat.aft' })}
                   </option>
                 </select>
               </label>
@@ -368,10 +360,56 @@ export function Identify() {
               values={{ count: candidates.length }}
             />
           </h2>
-          {candidates.length === 0 && (
+          {candidates.length === 0 && !unlawful && (
             <p className="elim">
               <FormattedMessage id="identify.candidates.explainNone" />
             </p>
+          )}
+          {unlawful && (
+            <div role="status">
+              <p>
+                <FormattedMessage
+                  id={
+                    arrangement === 'vertical'
+                      ? 'identify.unlawful.titleOrder'
+                      : 'identify.unlawful.title'
+                  }
+                />
+              </p>
+              {unlawful.length === 0 ? (
+                <p className="elim">
+                  <FormattedMessage
+                    id={
+                      arrangement === 'vertical'
+                        ? 'identify.unlawful.noneOrder'
+                        : 'identify.unlawful.none'
+                    }
+                  />
+                </p>
+              ) : (
+                <>
+                  <p className="elim">
+                    <FormattedMessage id="identify.unlawful.reasons" />
+                  </p>
+                  <ul>
+                    {unlawful.slice(0, 6).map((e, i) => (
+                      <li key={i}>
+                        <FormattedMessage
+                          id="identify.unlawful.reason"
+                          values={{
+                            reason: reasonText(intl, e),
+                            facts: describeFacts(intl, e.example.facts),
+                            aspect: intl.formatMessage({
+                              id: `aspect.${bearingLabel(e.example.theta)}`,
+                            }),
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           )}
           {candidates.length === 1 && (
             <p className="elim">
