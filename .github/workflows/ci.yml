@@ -83,6 +83,9 @@ jobs:
       - name: Default Sandbox canvas shows a dim vessel
         if: always()
         run: node scripts/lit-canvas.mjs
+      - name: Live spot-checks (verify-live)
+        if: always()
+        run: node scripts/verify-live.mjs
       - if: always()
         uses: actions/upload-artifact@v7
         with:
