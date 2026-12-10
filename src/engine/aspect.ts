@@ -5,7 +5,7 @@
 // looking up at her: 0 heading away from you, 90 crossing to your right,
 // 180 straight at you.
 
-import { evaluateDisplayIn } from './evaluate';
+import { evaluateSignalsIn } from './evaluate';
 import { mulberry32, scenarioPoolFor } from './quiz';
 import type { DisplayLight, FactRecord } from './types';
 
@@ -59,7 +59,7 @@ export function errorsOf(picks: (number | null)[], scenes: AspectScene[]): numbe
 export function aspectPool(jurisdiction: string) {
   const out: Omit<AspectScene, 'theta'>[] = [];
   for (const c of scenarioPoolFor(jurisdiction)) {
-    const d = evaluateDisplayIn(jurisdiction, c.facts).displays[0];
+    const d = evaluateSignalsIn(jurisdiction, c.facts).displays[0];
     if (d?.lights.some((l) => SIDELIGHTS.has(l.spec.light ?? '')))
       out.push({ fixtureName: c.name, facts: c.facts, lights: d.lights });
   }
