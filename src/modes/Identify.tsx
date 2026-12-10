@@ -152,8 +152,15 @@ export function Identify() {
 
   // A vertical line is matched as a run of a vessel's centreline stack, but
   // the colour fixes read the whole view, so they are shown for "any order"
-  // only; a vertical line gets the order check alone.
+  // only; a vertical line gets the order check alone. Lawful colours side by
+  // side that nothing explains are wrong in their left-to-right order.
   const lawfulColours = isLawfulView(seen, jurisdiction);
+  const verdict =
+    arrangement === 'vertical'
+      ? 'Order'
+      : arrangement === 'horizontal' && lawfulColours
+        ? 'Across'
+        : '';
   const unlawful = useMemo(() => {
     // a candidate is an explanation, so no unlawful verdict beside one
     if (flow !== 'build' || candidates.length > 0) return null;
@@ -163,6 +170,8 @@ export function Identify() {
         ? explainOrder(seen, jurisdiction, arrangement)
         : null;
     }
+    if (arrangement === 'horizontal' && lawfulColours)
+      return seen.length >= 2 ? [] : null;
     return lawfulColours ? null : explainUnlawful(seen, jurisdiction);
   }, [flow, seen, jurisdiction, arrangement, lawfulColours, candidates]);
 
@@ -368,23 +377,11 @@ export function Identify() {
           {unlawful && (
             <div role="status">
               <p>
-                <FormattedMessage
-                  id={
-                    arrangement === 'vertical'
-                      ? 'identify.unlawful.titleOrder'
-                      : 'identify.unlawful.title'
-                  }
-                />
+                <FormattedMessage id={`identify.unlawful.title${verdict}`} />
               </p>
               {unlawful.length === 0 ? (
                 <p className="elim">
-                  <FormattedMessage
-                    id={
-                      arrangement === 'vertical'
-                        ? 'identify.unlawful.noneOrder'
-                        : 'identify.unlawful.none'
-                    }
-                  />
+                  <FormattedMessage id={`identify.unlawful.none${verdict}`} />
                 </p>
               ) : (
                 <>

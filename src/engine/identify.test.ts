@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { ambiguities, identifyByAnswers, identifyCandidates } from './identify';
 import type { Answers, Candidate, SeenLight } from './identify';
 import { makeReverse, visibleLights } from './quiz';
+import { isLawfulView } from './unlawful';
+import { BASE_JURISDICTION } from '../data/jurisdictions';
 
 const w: SeenLight = { color: 'white', flashing: false };
 const r: SeenLight = { color: 'red', flashing: false };
@@ -129,6 +131,17 @@ describe('identify: a horizontal pair, left to right as seen', () => {
     for (const c of cs) {
       expect(c.display.lights.some((l) => l.spec.combined)).toBe(true);
     }
+  });
+
+  it('lawful colours in an order no vessel shows find nothing, so the verdict is the order', () => {
+    // a power vessel over 50 m head-on shows green, white, white, red; red on
+    // the left is shown from no bearing, though the colours are lawful
+    const wrong = [r, w, w, g];
+    expect(isLawfulView(wrong, BASE_JURISDICTION)).toBe(true);
+    expect(identifyCandidates(wrong, undefined, 'horizontal')).toEqual([]);
+    expect(
+      identifyCandidates([g, w, w, r], undefined, 'horizontal').length,
+    ).toBeGreaterThan(0);
   });
 });
 

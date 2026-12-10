@@ -234,6 +234,8 @@
   "identify.unlawful.reason": "{reason} Then: {facts} — {aspect}.",
   "identify.unlawful.none": "No single change makes them lawful: more than one light is off.",
   "identify.unlawful.noneOrder": "No swap of two lights puts this line in a lawful order.",
+  "identify.unlawful.titleAcross": "Unlawful: no vessel lawfully shows these lights in this left-to-right order.",
+  "identify.unlawful.noneAcross": "Reorder the lights, or switch to Any order to check the colours alone.",
   "sound.title": "Sound signals — Part D (Rules 32–37)",
   "sound.provisional": "Sound is the third panel of an encounter: manoeuvring signals (Rule 34) are what a vessel sounds when she acts, and restricted-visibility signals (Rule 35) are what you hear before you see anything. The patterns and the audio here are searoom's own, provisional: colregs carries no Part D data yet, because the question of how to model event-triggered signals (Q-1) is still open upstream. The rule text slot below each signal stays empty until it does.",
   "sound.openSignpost": "Why this is provisional",

@@ -234,6 +234,8 @@
   "identify.unlawful.reason": "{reason} Silloin: {facts} — {aspect}.",
   "identify.unlawful.none": "Mikään yksittäinen muutos ei tee niistä laillisia: useampi valo on väärin.",
   "identify.unlawful.noneOrder": "Mikään kahden valon vaihto ei saata tätä riviä lailliseen järjestykseen.",
+  "identify.unlawful.titleAcross": "Laiton: mikään alus ei näytä laillisesti näitä valoja tässä järjestyksessä vasemmalta oikealle.",
+  "identify.unlawful.noneAcross": "Järjestä valot uudelleen, tai valitse Mikä tahansa järjestys tarkistaaksesi pelkät värit.",
   "sound.title": "Äänimerkit — D-osa (säännöt 32–37)",
   "sound.provisional": "Äänimerkit ovat kohtaamisen kolmas paneeli: ohjailumerkit (34. sääntö) ovat se, mitä alus antaa toimiessaan, ja rajoitetun näkyvyyden merkit (35. sääntö) ovat se, mitä kuulet ennen kuin näet mitään. Tässä olevat kuviot ja äänet ovat searoomin omia, väliaikaisia: colregsilla ei ole vielä D-osan dataa, koska yläpuolella on yhä avoinna kysymys siitä, miten tapahtumapohjaiset merkit mallinnetaan (Q-1). Kunkin merkin alla oleva sääntötekstin paikka pysyy tyhjänä, kunnes se ratkeaa.",
   "sound.openSignpost": "Miksi tämä on väliaikaista",
