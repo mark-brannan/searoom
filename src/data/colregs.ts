@@ -16,17 +16,12 @@ import colregsPkg from 'colregs/package.json' with { type: 'json' };
 import enginePkg from 'colregs-engine/package.json' with { type: 'json' };
 import navWrightPkg from 'nav-wright/package.json' with { type: 'json' };
 
-import type {
-  ApplicabilityData,
-  LightsData,
-  Paragraph,
-  RulesData,
-} from '../engine/types';
+import type { ApplicabilityData, LightsData, Paragraph } from '../engine/types';
 
 /**
- * ADR 0018's `suppressions[]` and ADR 0020's `deltas` are newer than the
- * generated types colregs-engine ships, so the two delta tables are typed
- * here against colregs' own schema until a regenerated engine carries them.
+ * ADR 0018's `suppressions[]` and ADR 0020's skeleton forest are newer than
+ * the generated types colregs-engine ships, so both are typed here against
+ * colregs' own schema until a regenerated engine carries them.
  */
 export interface EntrySuppressionRow {
   jurisdiction: string;
@@ -35,18 +30,26 @@ export interface EntrySuppressionRow {
   why: string;
 }
 
-export interface SkeletonDelta {
+/**
+ * One tree of the skeleton forest (ADR 0020): a root states its grammar and
+ * every row; a delta names the jurisdiction it inherits and states only its
+ * own rows and the paths it suppresses.
+ */
+export interface SkeletonTree {
+  root?: { grammar: string };
+  inherits?: string;
   note?: string;
   paragraphs: Record<string, Paragraph>;
-  suppressions: { path: string; why: string }[];
+  suppressions?: { path: string; why: string }[];
 }
 
 export const applicability = applicabilityJson as unknown as ApplicabilityData & {
   suppressions?: EntrySuppressionRow[];
 };
 export const lights = lightsJson as unknown as LightsData;
-export const rules = rulesJson as unknown as RulesData & {
-  deltas?: Record<string, SkeletonDelta>;
+export const rules = rulesJson as unknown as {
+  note?: string;
+  skeletons: Record<string, SkeletonTree>;
 };
 export const facts = factsJson as Record<string, unknown>;
 export const geometry = geometryJson as Record<string, unknown>;
