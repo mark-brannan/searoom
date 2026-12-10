@@ -8,8 +8,9 @@ import { gzipSync } from 'node:zlib';
 // The total also carries the mesh Profile view (#191, +5229 B), which loads
 // three.js for the Sandbox's Profile tab, nav-wright's mesh catalog (the
 // Mesh picker's data) and the colregs v0.3.8 / nav-wright 5a959ae pins.
-// Re-measured 536055 B at those pins.
-const CEILING = { main: 125757, total: 562858 };
+// Re-measured 536055 B at those pins. The aspect trainer (#120) adds its
+// lazy chunk and the v2 progress store, +3910 B.
+const CEILING = { main: 125757, total: 566768 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
