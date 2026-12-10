@@ -5,7 +5,7 @@
 // her through here, so they agree on what "her" means. Pure: no storage, no
 // React.
 
-import { evaluateDisplayIn } from './evaluate';
+import { evaluateSignalsIn } from './evaluate';
 import { citeOf } from './quiz';
 import type { Display, FactRecord } from './types';
 import { paragraphsForCite } from '../data/cites';
@@ -82,7 +82,7 @@ export interface SheetRow {
 export function boatSheet(jurisdiction: string, facts: FactRecord): SheetRow[] {
   return boatSituations(facts).map((situation) => ({
     situation,
-    displays: evaluateDisplayIn(jurisdiction, situation.facts)
+    displays: evaluateSignalsIn(jurisdiction, situation.facts)
       .displays.filter((d) => d.lights.length > 0)
       .map((display) => ({ display, cite: citeOf(jurisdiction, display) })),
   }));
@@ -127,7 +127,7 @@ export function boatParagraphs(
   const byId = new Map(resolveEntries(jurisdiction).map((e) => [e.id, e]));
   const seen = new Set<string>();
   for (const s of boatSituations(facts)) {
-    for (const id of evaluateDisplayIn(jurisdiction, s.facts).applied) {
+    for (const id of evaluateSignalsIn(jurisdiction, s.facts).applied) {
       const cite = byId.get(id)?.cite;
       if (!cite) continue;
       for (const p of paragraphsForCite(cite, jurisdiction)) seen.add(p);

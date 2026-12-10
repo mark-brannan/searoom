@@ -4,8 +4,16 @@
 // quiz.ts stays pure; weighting works by choosing which seed to ask next,
 // so a question stays reproducible from its seed in the URL.
 
-import { evaluateDisplayIn } from './evaluate';
-import { QUIZ_DIFFICULTIES, citeOf, makeForward, makeReverse, scenarioPoolAt } from './quiz';
+import { evaluateSignalsIn } from './evaluate';
+import {
+  DIFFICULTY_LEVELS,
+  QUIZ_DIFFICULTIES,
+  citeOf,
+  makeForward,
+  makeReverse,
+  scenarioPoolAt,
+} from './quiz';
+import { judged } from './unlawful';
 import type { QuizDifficulty, QuizQuestion, ScenarioPool } from './quiz';
 
 export interface Tally {
@@ -95,6 +103,23 @@ export function weight(p: Progress, scenario: string): number {
   return Math.max(0.25, 1 + 2 * t.wrong - 0.5 * t.right);
 }
 
+/**
+ * The question before any judging: `judged` only swaps the display, never the
+ * cite or fixture, so drill scans that read those use this and skip the
+ * unlawful-variant build.
+ */
+function baseQuestionFor(
+  seed: number,
+  reverse: boolean,
+  jurisdiction: string,
+  difficulty: QuizDifficulty,
+  pool?: ScenarioPool,
+): QuizQuestion {
+  return reverse
+    ? makeReverse(seed, jurisdiction, difficulty, pool)
+    : makeForward(seed, jurisdiction, difficulty, pool);
+}
+
 export function questionFor(
   seed: number,
   reverse: boolean,
@@ -102,9 +127,10 @@ export function questionFor(
   difficulty: QuizDifficulty = 'extreme',
   pool?: ScenarioPool,
 ): QuizQuestion {
-  return reverse
-    ? makeReverse(seed, jurisdiction, difficulty, pool)
-    : makeForward(seed, jurisdiction, difficulty, pool);
+  const q = baseQuestionFor(seed, reverse, jurisdiction, difficulty, pool);
+  if (q.kind !== 'reverse') return q;
+  // a reverse question is judged first, lawful or not; some show an unlawful display
+  return judged(q, seed, jurisdiction, DIFFICULTY_LEVELS[q.difficulty].thetas);
 }
 
 /** "27(a)(i), 27(b)" -> ["27"] */
@@ -127,7 +153,7 @@ export function rulesInPool(
   if (hit) return hit;
   const found = new Set<string>();
   for (const c of scenarioPoolAt(jurisdiction, difficulty)) {
-    for (const d of evaluateDisplayIn(jurisdiction, c.facts).displays)
+    for (const d of evaluateSignalsIn(jurisdiction, c.facts).displays)
       for (const r of rulesOfCite(citeOf(jurisdiction, d))) found.add(r);
   }
   const list = [...found].sort((a, b) => Number(a) - Number(b));
@@ -170,7 +196,7 @@ export function nextDrillSeed(
   for (let s = after + 1; s <= after + MAX_SCAN && cands.length < CANDIDATES; s++) {
     let q: QuizQuestion;
     try {
-      q = questionFor(s, reverse, jurisdiction, difficulty);
+      q = baseQuestionFor(s, reverse, jurisdiction, difficulty);
     } catch {
       continue;
     }
@@ -204,7 +230,7 @@ export function drillSeedAt(
 ): number {
   if (!rule) return seed;
   try {
-    if (rulesOfCite(questionFor(seed, reverse, jurisdiction, difficulty).cite).includes(rule))
+    if (rulesOfCite(baseQuestionFor(seed, reverse, jurisdiction, difficulty).cite).includes(rule))
       return seed;
   } catch {
     // no question at this seed: pick another

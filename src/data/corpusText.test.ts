@@ -30,7 +30,8 @@ import {
   restatedPathsFor,
 } from './jurisdictions';
 
-const skeletonPaths = Object.keys(rules.paragraphs);
+const baseParagraphs = rules.skeletons[BASE_JURISDICTION].paragraphs;
+const skeletonPaths = Object.keys(baseParagraphs);
 
 describe('corpus index', () => {
   it('ships every corpus the index names', () => {
@@ -117,7 +118,7 @@ describe('per-paragraph fallback (REQ-LANG-7)', () => {
       });
 
       it('marks a rule as mixed only when some but not all paragraphs fell back', () => {
-        const rule25 = skeletonPaths.filter((p) => rules.paragraphs[p].rule === '25');
+        const rule25 = skeletonPaths.filter((p) => baseParagraphs[p].rule === '25');
         const { items, mixed, fallbackCount } = resolveParagraphs(
           BASE_JURISDICTION,
           rule25,

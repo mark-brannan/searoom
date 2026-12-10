@@ -40,6 +40,14 @@ doesn't.
 **Where the rigour goes instead.** That what the user is shown is *right* — the
 advisory, the lights, the model. Everything around it is disposable.
 
+**Goldens are not Solace's to look at** until the visual look settles, which is
+far off ([decisions](docs/decisions.md), 2026-12-09). They will move often. A
+moved golden is the author's and the reviewer's to settle: a light or an
+advisory that changed is checked against the change that explains it, and either
+matches or is a finding they work. A golden reaches Solace only inside a
+judgment call it surfaces, never on its own account: not under a review
+summary's Look at heading, not as a question, not as a card.
+
 **The store release is not today.** App-store obligations, privacy text, pricing,
 liability wording and the rest of the open rulings are real but far off, and none
 of them licenses caution in the code now. An agent that finds itself designing for

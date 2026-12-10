@@ -7,10 +7,11 @@
 import fixturesJson from 'colregs/fixtures/applicability-fixtures.json';
 import { lights } from '../data/colregs';
 import { BASE_JURISDICTION, resolveEntries } from '../data/jurisdictions';
-import { evaluateDisplayIn } from './evaluate';
+import { evaluateSignalsIn } from './evaluate';
 import type { Display, FactRecord } from './types';
 import { bearingInArc, selectHull } from 'nav-wright';
 import { placeLights } from '../render/navWright';
+import type { UnlawfulDisplay } from './unlawful';
 
 const fixtures = fixturesJson as unknown as {
   jurisdiction: string;
@@ -253,6 +254,8 @@ export interface ReverseQuestion {
   answerIndex: number;
   options: { facts: FactRecord; theta: number }[];
   cite: string;
+  /** set when the scene shows `display` with one unlawful change (judged questions) */
+  unlawful?: UnlawfulDisplay;
 }
 
 export type QuizQuestion = ForwardQuestion | ReverseQuestion;
@@ -418,6 +421,15 @@ export const DIFFICULTY_LEVELS: Record<QuizDifficulty, Level> = {
   },
 };
 
+/** Fisher-Yates in place, drawing from rng: a seed keeps its order. */
+export function shuffle<T>(xs: T[], rng: () => number): T[] {
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [xs[i], xs[j]] = [xs[j], xs[i]];
+  }
+  return xs;
+}
+
 /** The near misses a level draws distractors from, in the order it tries them. */
 function missesAt(
   facts: FactRecord,
@@ -425,12 +437,7 @@ function missesAt(
   rng: () => number,
 ): { kind: NearMissKind; facts: FactRecord }[] {
   const out = taggedNearMisses(facts).filter((m) => level.kinds.has(m.kind));
-  if (level.shuffleMisses) {
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [out[i], out[j]] = [out[j], out[i]];
-    }
-  }
+  if (level.shuffleMisses) shuffle(out, rng);
   if (Number.isFinite(level.maxUnusual)) {
     return [
       ...out.filter((m) => isRecreational(m.facts)),
@@ -489,7 +496,7 @@ function forwardAt(
   for (let attempt = 0; attempt < 40; attempt++) {
     const fixture =
       scenarioPool[Math.floor(rng() * scenarioPool.length)];
-    const evaln = evaluateDisplayIn(jurisdiction, fixture.facts);
+    const evaln = evaluateSignalsIn(jurisdiction, fixture.facts);
     if (evaln.displays.length === 0 || evaln.displays[0].lights.length === 0)
       continue;
     const correct =
@@ -503,7 +510,7 @@ function forwardAt(
     for (const { facts: miss } of missesAt(fixture.facts, level, rng)) {
       const missUnusual = isRecreational(miss) ? 0 : 1;
       if (unusual + missUnusual > level.maxUnusual) continue;
-      const missEval = evaluateDisplayIn(jurisdiction, miss);
+      const missEval = evaluateSignalsIn(jurisdiction, miss);
       for (const d of missEval.displays) {
         if (d.lights.length === 0) continue;
         // every option is drawn on the asked vessel's hull (forwardHull), so
@@ -568,7 +575,7 @@ function reverseAt(
   for (let attempt = 0; attempt < 60; attempt++) {
     const fixture =
       scenarioPool[Math.floor(rng() * scenarioPool.length)];
-    const evaln = evaluateDisplayIn(jurisdiction, fixture.facts);
+    const evaln = evaluateSignalsIn(jurisdiction, fixture.facts);
     if (evaln.displays.length === 0) continue;
     const display =
       evaln.displays[Math.floor(rng() * evaln.displays.length)];
@@ -585,7 +592,7 @@ function reverseAt(
       if (options.length > maxDistractors) break;
       const missUnusual = isRecreational(miss) ? 0 : 1;
       if (unusual + missUnusual > level.maxUnusual) continue;
-      const missEval = evaluateDisplayIn(jurisdiction, miss);
+      const missEval = evaluateSignalsIn(jurisdiction, miss);
       if (missEval.displays.length === 0) continue;
       const missTheta = thetas[Math.floor(rng() * thetas.length)];
       // a distractor must look different from the scene in every display it
