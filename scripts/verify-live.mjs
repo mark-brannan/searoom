@@ -212,7 +212,11 @@ check(
   quoteEn.text.length > 0 &&
     quoteFi.text.length > 0 &&
     quoteEn.text !== quoteFi.text,
-  [quoteEn.error && `en: ${quoteEn.error}`, quoteFi.error && `fi: ${quoteFi.error}`]
+  [
+    quoteEn.error && `en: ${quoteEn.error}`,
+    quoteFi.error && `fi: ${quoteFi.error}`,
+    quoteEn.text && quoteEn.text === quoteFi.text && 'fi quote equals en',
+  ]
     .filter(Boolean)
     .join('; '),
 );
