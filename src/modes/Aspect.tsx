@@ -85,7 +85,9 @@ function Dial({
         onAim(at(e));
       }}
       onPointerMove={(e) => onAim(at(e))}
-      onPointerUp={(e) => onPick(at(e))}
+      // an up whose down landed elsewhere (on the glimpse) is no pick: capture
+      // is still held while pointerup dispatches, released just after
+      onPointerUp={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && onPick(at(e))}
       onKeyDown={key}
     >
       <circle cx={C} cy={C} r={R} className="aspect-ring" />
