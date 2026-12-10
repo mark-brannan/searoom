@@ -5,22 +5,27 @@
 // her through here, so they agree on what "her" means. Pure: no storage, no
 // React.
 
+import { selectHull } from 'nav-wright';
+import type { Hull } from 'nav-wright';
 import { evaluateSignalsIn } from './evaluate';
 import { citeOf } from './quiz';
 import type { Display, FactRecord } from './types';
 import { paragraphsForCite } from '../data/cites';
 import { resolveEntries } from '../data/jurisdictions';
 
+const SITUATION_IDS = [
+  'sailing',
+  'motoring',
+  'rowing',
+  'underway',
+  'stopped',
+  'anchored',
+  'aground',
+] as const;
+
 /** One situation she meets; `id` keys the catalog (`myBoat.situation.<id>`). */
 export interface BoatSituation {
-  id:
-    | 'sailing'
-    | 'motoring'
-    | 'rowing'
-    | 'underway'
-    | 'stopped'
-    | 'anchored'
-    | 'aground';
+  id: (typeof SITUATION_IDS)[number];
   facts: FactRecord;
 }
 
@@ -72,6 +77,15 @@ export function boatSituations(facts: FactRecord): BoatSituation[] {
   return out;
 }
 
+/**
+ * Her own hull: the one her first situation selects, which is always her
+ * kind and length underway, whatever the record in view (aground would
+ * select a ship).
+ */
+export function boatHull(facts: FactRecord): Hull {
+  return selectHull(boatSituations(facts)[0].facts);
+}
+
 /** A situation with the displays it may lawfully show, each with its cite. */
 export interface SheetRow {
   situation: BoatSituation;
@@ -98,9 +112,22 @@ export function boatScenarios(
 ): { name: string; facts: FactRecord }[] {
   const key = boatKey(facts);
   return boatSituations(facts).map((s) => ({
-    name: `my-boat ${key} ${s.id}`,
+    name: `${BOAT_PREFIX}${key} ${s.id}`,
     facts: s.facts,
   }));
+}
+
+const BOAT_PREFIX = 'my-boat ';
+
+/**
+ * The situation a `boatScenarios` name is keyed on, or null for any other
+ * scenario name: the name is a storage key, never learner-facing copy, so
+ * whatever shows it renders this through the catalog instead.
+ */
+export function boatSituationOf(name: string): BoatSituation['id'] | null {
+  if (!name.startsWith(BOAT_PREFIX)) return null;
+  const id = name.slice(name.lastIndexOf(' ') + 1);
+  return SITUATION_IDS.find((s) => s === id) ?? null;
 }
 
 /**

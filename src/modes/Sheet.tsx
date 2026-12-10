@@ -10,8 +10,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Arcs, Scene } from '../components/Scene';
 import { describeFacts } from '../components/factLabel';
 import { useBoatName } from '../components/MyBoat';
-import { boatSheet } from '../engine/myBoat';
-import { selectHull } from 'nav-wright';
+import { boatHull, boatSheet } from '../engine/myBoat';
 import { useApp, useSituation } from '../state/store';
 
 /** Ahead, starboard beam, astern, port beam. */
@@ -27,13 +26,13 @@ export function Sheet() {
   const { jurisdiction, facts } = useSituation();
   const setMode = useApp((s) => s.setMode);
   const name = useBoatName(facts);
-  // every situation is drawn on her own hull, not the one its record selects
-  // (aground would draw a ship, under engine a motor boat)
-  const hull = useMemo(() => selectHull(facts), [facts]);
   const rows = useMemo(
     () => boatSheet(jurisdiction, facts),
     [jurisdiction, facts],
   );
+  // every situation is drawn on her own hull, not the one its record selects
+  // (aground would draw a ship, under engine a motor boat)
+  const hull = useMemo(() => boatHull(facts), [facts]);
   const [note, setNote] = useState<string | null>(null);
   // she is named by kind and length; where she lies is each situation's
   const vessel = useMemo(() => {

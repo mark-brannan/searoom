@@ -30,7 +30,7 @@ import { RuleParagraphs } from '../components/RuleParagraphs';
 import { QUIZ_MODES } from '../state/urlState';
 import { usePatch, useJurisdiction, useSituation, useSlice } from '../state/store';
 import { BoatFilter } from '../components/MyBoat';
-import { boatScenarios } from '../engine/myBoat';
+import { boatScenarios, boatSituationOf } from '../engine/myBoat';
 import { bearingLabel } from 'nav-wright';
 import type { QuizView } from '../state/urlState';
 import type { Display, FactRecord } from '../engine/types';
@@ -167,14 +167,24 @@ function ProgressPanel({
         </p>
       ) : (
         <ul>
-          {rows.map(([name, t]) => (
-            <li key={name}>
-              <FormattedMessage
-                id="quiz.progress.row"
-                values={{ name, right: t.right, wrong: t.wrong }}
-              />
-            </li>
-          ))}
+          {rows.map(([name, t]) => {
+            // her scenarios are keyed by a storage name; show her situation instead
+            const mine = boatSituationOf(name);
+            const shown = mine
+              ? intl.formatMessage(
+                  { id: 'quiz.progress.myBoat' },
+                  { situation: intl.formatMessage({ id: `myBoat.situation.${mine}` }) },
+                )
+              : name;
+            return (
+              <li key={name}>
+                <FormattedMessage
+                  id="quiz.progress.row"
+                  values={{ name: shown, right: t.right, wrong: t.wrong }}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       <div className="chips">

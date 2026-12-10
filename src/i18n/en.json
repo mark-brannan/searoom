@@ -162,6 +162,7 @@
   "quiz.progress.title": "Your misses",
   "quiz.progress.empty": "No misses recorded yet. Progress stays in this browser.",
   "quiz.progress.row": "{name}: {right} right, {wrong} wrong",
+  "quiz.progress.myBoat": "My boat, {situation}",
   "quiz.progress.export": "Export progress",
   "quiz.progress.import": "Import progress",
   "quiz.progress.imported": "Imported {count} scenarios.",

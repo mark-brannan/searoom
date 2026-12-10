@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { selectHull } from 'nav-wright';
 import {
+  boatHull,
   boatParagraphs,
   boatScenarios,
+  boatSituationOf,
   boatSheet,
   boatSituations,
 } from './myBoat';
@@ -38,6 +41,20 @@ const KINDS = [
 ] as const;
 
 describe('my boat', () => {
+  it('reads her situation back from a scenario name, and nothing from a fixture name', () => {
+    for (const [, facts, ids] of KINDS)
+      expect(boatScenarios(facts).map((s) => boatSituationOf(s.name))).toEqual([...ids]);
+    expect(boatSituationOf('sloop underway')).toBeNull();
+    expect(boatSituationOf('my-boat propulsion=sail nonsense')).toBeNull();
+  });
+
+  it('keeps her own hull whatever the record in view, aground included', () => {
+    const aground: FactRecord = { ...SLOOP, 'fact:position': 'position:aground' };
+    expect(selectHull(aground)).not.toBe(selectHull(SLOOP));
+    expect(boatHull(aground)).toBe(selectHull(SLOOP));
+    expect(boatHull(SLOOP)).toBe(selectHull(SLOOP));
+  });
+
   it.each(KINDS)('meets the %s in her own situations', (_, facts, ids) => {
     expect(boatSituations(facts).map((s) => s.id)).toEqual(ids);
   });

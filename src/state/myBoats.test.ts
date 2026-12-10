@@ -5,6 +5,7 @@ import {
   parseBoats,
   resetMyBoatsForTest,
   saveBoat,
+  watchOtherTabs,
 } from './myBoats';
 import type { FactRecord } from '../engine/types';
 
@@ -97,5 +98,23 @@ describe('saved boats', () => {
   it('reads junk as no boats', () => {
     expect(parseBoats('{not json')).toEqual([]);
     expect(parseBoats('{"a":1}')).toEqual([]);
+  });
+
+  it("reads another tab's save before writing its own, so neither tab's boats are lost", () => {
+    let onStorage: ((e: StorageEvent) => void) | undefined;
+    watchOtherTabs({
+      addEventListener: (_type: string, l: (e: StorageEvent) => void) => {
+        onStorage = l;
+      },
+    } as Pick<Window, 'addEventListener'>);
+    saveBoat('Aurora', SLOOP);
+    // the other tab, which read Aurora, saves Tender
+    window.localStorage.setItem(
+      MY_BOATS_KEY,
+      JSON.stringify([...stored(), { name: 'Tender', facts: SLOOP }]),
+    );
+    onStorage?.({ key: MY_BOATS_KEY } as StorageEvent);
+    saveBoat('Dory', SLOOP);
+    expect(stored().map((b: { name: string }) => b.name)).toEqual(['Aurora', 'Tender', 'Dory']);
   });
 });

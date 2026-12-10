@@ -90,6 +90,22 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const getSnapshot = (): SavedBoat[] => (snapshot ??= load());
+
+/**
+ * Another tab's save or delete: drop the in-memory copy, so this tab reads
+ * the other's write before it writes its own (else its stale list would
+ * overwrite the other tab's boats). Fires only where storage works, so the
+ * private-window copy that lasts the visit is never dropped.
+ */
+export function watchOtherTabs(target: Pick<Window, 'addEventListener'>): void {
+  target.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key !== null && e.key !== MY_BOATS_KEY) return;
+    snapshot = null;
+    listeners.forEach((l) => l());
+  });
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function')
+  watchOtherTabs(window);
 const EMPTY: SavedBoat[] = [];
 const getServerSnapshot = (): SavedBoat[] => EMPTY;
 
