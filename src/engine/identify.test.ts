@@ -125,13 +125,14 @@ describe('identify: a horizontal pair, left to right as seen', () => {
 
   it('red left of green, head-on, is only a combined lantern', () => {
     const cs = at(identifyCandidates([r, g], undefined, 'horizontal'), 0);
+    expect(cs.length).toBeGreaterThan(0);
     for (const c of cs) {
       expect(c.display.lights.some((l) => l.spec.combined)).toBe(true);
     }
   });
 });
 
-describe('identify: forward versus aft', () => {
+describe('identify: two masthead lights, order unknown', () => {
   const mast = { ...w, kind: 'masthead' } as const;
   const power60 = (cs: Candidate[]) =>
     at(cs, 90).some(
