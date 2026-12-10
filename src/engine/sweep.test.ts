@@ -323,6 +323,15 @@ describe('property sweep over the fact space (#123)', () => {
       .filter((n) => !unswept.has(n))
       .map((n) => n.why);
     expect(gone, 'unswept classes no longer occur; drop them').toEqual([]);
+    // inVocabulary's skip is pinned like the two lists: when colregs drops
+    // the Rule 28 us/inland omission, the grid must judge cbd there again.
+    const rule28 = (applicability.known_omissions ?? []).some(
+      (o) => o.cite === '28' && o.what.includes('us/inland'),
+    );
+    expect(
+      rule28,
+      'us/inland cbd is in vocabulary now; drop inVocabulary',
+    ).toBe(true);
   });
 
   it('surfaces known_omissions as complete records', () => {
