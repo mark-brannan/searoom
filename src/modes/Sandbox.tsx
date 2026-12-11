@@ -15,7 +15,9 @@ import { ALL_VIEWS, Arcs, BearingAside, Scene } from '../components/Scene';
 import { DisplayChips } from '../components/DisplayChips';
 import { RulesPanel } from '../components/RulesPanel';
 import { DataDrawer } from '../components/DataDrawer';
+import { useDisplayText } from '../components/displayText';
 import { evaluateSignalsIn } from '../engine/evaluate';
+import type { DisplayEvaluation } from '../engine/types';
 import type { SandboxView, View } from '../state/urlState';
 
 const ARCS_KEY = 'searoom.arcs';
@@ -57,6 +59,35 @@ function ArcsToggle({
         id={shown ? 'sandbox.arcs.hide' : 'sandbox.arcs.show'}
       />
     </button>
+  );
+}
+
+/** Says, politely, what changed the answer: how many lawful displays the
+ * facts allow, the one shown and the rule behind it. The region is on the
+ * page from the first render, so only a change is read out. */
+function Announcer({
+  evaln,
+  current,
+}: {
+  evaln: DisplayEvaluation;
+  current: number;
+}) {
+  const intl = useIntl();
+  const { lightText, whyText } = useDisplayText(evaln);
+  const count = intl.formatMessage(
+    { id: 'sandbox.displays.title' },
+    { count: evaln.displays.length },
+  );
+  const display = evaln.displays[current];
+  return (
+    <p className="sr-only" role="status" aria-live="polite">
+      {display
+        ? intl.formatMessage(
+            { id: 'sandbox.announce' },
+            { count, lights: lightText(display.lights), why: whyText(display) },
+          )
+        : count}
+    </p>
   );
 }
 
@@ -163,7 +194,7 @@ export function Sandbox() {
     </section>
   );
 
-  return layout === 'c' ? (
+  const layoutEl = layout === 'c' ? (
     <LayoutC
       scene={scene}
       bearing={bearing}
@@ -187,6 +218,12 @@ export function Sandbox() {
       rules={rules}
       drawer={drawer}
     />
+  );
+  return (
+    <>
+      <Announcer evaln={evaln} current={current} />
+      {layoutEl}
+    </>
   );
 }
 

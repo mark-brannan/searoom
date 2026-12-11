@@ -5,10 +5,12 @@
 // the lights a learner says they saw, on the night sea, with no vessel under
 // them yet (Identify).
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { rovingKeyDown } from './roving';
+import { useLightText } from './displayText';
+import { useSceneText } from './sceneText';
 import { lights as lightCatalog } from '../data/colregs';
 import type { DisplayLight, FactRecord } from '../engine/types';
 import type { Arrangement, SeenLight } from '../engine/identify';
@@ -152,14 +154,18 @@ function MiniProfile({
   theta: number;
   hull?: Hull;
 }) {
+  const text = useSceneText();
   const side = profileSide(theta);
-  const placed = seenFrom(
-    placeLights(lights, hull.spec, facts, lightCatalog),
-    side,
-  );
+  const raw = placeLights(lights, hull.spec, facts, lightCatalog);
+  const placed = seenFrom(raw, side);
   return (
     <ProfileStage side={side}>
-      <svg viewBox="0 0 440 240" className="scene-svg" aria-hidden="true">
+      <svg
+        viewBox="0 0 440 240"
+        className="scene-svg"
+        role="img"
+        aria-label={text.profile(raw, theta)}
+      >
         <rect width="440" height="240" fill="var(--sea-night)" />
         <line x1="0" y1={PZ(0)} x2="440" y2={PZ(0)} stroke="var(--waterline)" />
         <hull.Profile />
@@ -195,13 +201,15 @@ function MiniBearing({
   drag?: HTMLAttributes<SVGSVGElement>;
   hull?: Hull;
 }) {
+  const text = useSceneText();
   const placed = placeLights(lights, hull.spec, facts, lightCatalog);
   const rad = (theta * Math.PI) / 180;
   return (
     <svg
       viewBox="0 0 440 240"
       className={`scene-svg scene-svg-black${drag ? ' grab' : ''}`}
-      aria-hidden="true"
+      role="img"
+      aria-label={text.seen(placed, theta)}
       {...drag}
     >
       <rect
@@ -438,6 +446,14 @@ function FullScene({
     variants.find((v) => v.name === settings.mesh) ?? variants[0];
   const meshUrl = meshVariant?.url ?? FALLBACK_MODEL_URL;
   const meshOff = view === 'plan' || (view === 'model' && settings.benchy);
+  // the scene's text equivalent: her display, then what θ shows of it
+  const lightText = useLightText();
+  const text = useSceneText();
+  const descId = useId();
+  const description = intl.formatMessage(
+    { id: 'scene.text.full' },
+    { display: lightText(lights), seen: text.seen(placed, settings.theta) },
+  );
 
   return (
     <div className="panel scene-panel">
@@ -462,7 +478,15 @@ function FullScene({
           ))}
         </div>
       )}
-      <div className="scene-main">
+      <p id={descId} className="sr-only">
+        {description}
+      </p>
+      <div
+        className="scene-main"
+        role="group"
+        aria-label={intl.formatMessage({ id: `view.${view}` })}
+        aria-describedby={descId}
+      >
         {/* unreachable: no tab offers 'profile' (refs #218) */}
         {view === 'profile' && (
           <>
