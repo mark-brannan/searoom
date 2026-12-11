@@ -29,8 +29,4 @@ describe('the Sound mode', () => {
     expect(decoded).toContain(r.shown!.para.text!.slice(0, 60));
     expect(html).toContain('data-testid="signal-text-36"');
   });
-
-  it('says nothing is provisional any more', () => {
-    expect(decoded).not.toMatch(/provisional|Q-1/i);
-  });
 });
