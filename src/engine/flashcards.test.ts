@@ -12,7 +12,7 @@ import {
 
 describe('flashcard deck', () => {
   const deck = buildDeck('intl');
-  it('has two cards per scenario with unique stable ids and a cite', () => {
+  it('gives every card a unique stable id and a cite', () => {
     expect(deck.length).toBeGreaterThan(20);
     expect(new Set(deck.map((c) => c.id)).size).toBe(deck.length);
     expect(deck.every((c) => c.cite)).toBe(true);

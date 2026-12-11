@@ -93,8 +93,8 @@ export function situationKey(facts: FactRecord): string | null {
     f['fact:position'],
     f['fact:making_way'] === false,
     f['fact:tow_length_m'],
-    Number(f['fact:gear_extent_m']) > 0,
-    f['fact:time'],
+    Number(f['fact:gear_extent_m']) > 0 ? f['fact:gear_extent_m'] : null,
+    f['fact:time'] === 'time:day',
   ]);
 }
 

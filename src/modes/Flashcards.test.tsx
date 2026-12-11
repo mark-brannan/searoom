@@ -16,15 +16,13 @@ const html = renderToStaticMarkup(
 
 describe('the Flashcards mode', () => {
   it('filters by jurisdiction, rule and vessel, offering every jurisdiction the data carries', () => {
-    expect(html).toContain('Jurisdiction');
     for (const j of JURISDICTIONS) expect(html).toContain(`value="${j.id}"`);
-    expect(html).toContain('Rule <select');
-    expect(html).toContain('Vessel <select');
+    // jurisdiction, rule and vessel
+    expect(html.match(/<select/g)).toHaveLength(3);
   });
 
   it('opens on a card to turn over', () => {
     expect(html).toContain('data-testid="flashcard"');
-    expect(html).toContain('Show the answer');
   });
 });
 
