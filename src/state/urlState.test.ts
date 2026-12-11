@@ -331,6 +331,24 @@ describe('flashcards mode', () => {
   });
 });
 
+describe('a seaplane in the URL (#90)', () => {
+  it('round-trips fact:seaplane as sea=1', () => {
+    const state = stateWith({
+      facts: {
+        'fact:propulsion': 'propulsion:power',
+        'fact:activity': 'activity:none',
+        'fact:position': 'position:underway',
+        'fact:making_way': true,
+        'fact:length_m': 11,
+        'fact:seaplane': true,
+      },
+    });
+    const hash = serialize(state);
+    expect(hash).toMatch(/[?&]sea=1/);
+    expect(deserialize(hash)).toEqual(state);
+  });
+});
+
 describe('a tow or pushed group in the URL (#90)', () => {
   const tug: AppState['facts'] = {
     'fact:propulsion': 'propulsion:power',

@@ -56,6 +56,7 @@
   "fact.nonDisplacement": "Ilmatyynyalus, ei-uppoumatilassa",
   "fact.wig": "Pintavaikutusalus (WIG)",
   "fact.wigNearSurface": "Nousussa, laskussa tai lennossa lähellä pintaa",
+  "fact.seaplane": "Vesilentokone vedessä",
   "fact.nearChannel": "Kapeikossa, väylällä tai ankkurointialueella tai niiden lähellä",
   "fact.obstructionExists": "Este olemassa (ruoppaus / vedenalainen työ)",
   "fact.obstructionSide": "Esteen puoli",

@@ -205,7 +205,14 @@ export function FactControls() {
           name="propulsion"
           values={PROPULSIONS}
           current={propulsion}
-          onChange={(v) => setFacts({ 'fact:propulsion': v })}
+          onChange={(v) =>
+            // a seaplane is power-driven on the water (3(e)): the fact goes
+            // with the power
+            setFacts(
+              { 'fact:propulsion': v },
+              v === 'propulsion:power' ? [] : ['fact:seaplane'],
+            )
+          }
         />
       </div>
 
@@ -421,6 +428,16 @@ export function FactControls() {
                 onChange={(v) => setFacts({ 'fact:wig_near_surface': v })}
               />
             )}
+            <Check
+              id="sea"
+              labelId="fact.seaplane"
+              checked={facts['fact:seaplane'] === true}
+              onChange={(v) =>
+                v
+                  ? setFacts({ 'fact:seaplane': true })
+                  : setFacts({}, ['fact:seaplane'])
+              }
+            />
             <div className="fact-group">
               <label className="fact-label" htmlFor="spd">
                 <FormattedMessage id="fact.maxSpeed" />

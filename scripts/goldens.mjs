@@ -33,6 +33,12 @@ const states = [
       '&b=a.being_towed-pos.underway-len.60-rig.line' +
       '&b=a.being_towed-pos.underway-len.60-rig.line',
   ],
+  // a seaplane on the water (#90): the power-driven display, and Rule 31
+  // among the rules that fired
+  [
+    'sandbox-seaplane',
+    '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
+  ],
 ];
 const widths = [
   [1280, 900],
