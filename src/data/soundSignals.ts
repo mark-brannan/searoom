@@ -17,7 +17,6 @@
 // entries too, and silent: the whistle signal they supplement is the row,
 // and `silentEntries` names the entries the table leaves to the eye.
 
-import soundsJson from 'colregs/data/sounds.json' with { type: 'json' };
 import { applicability, rules } from './colregs';
 import {
   DEFAULT_GAP_S,
@@ -55,19 +54,18 @@ export interface SoundSignal {
   lengthM?: number;
 }
 
-/** sounds.json's `sound:` elements, by the sound this app plays for each. */
-const SOUND_OF: Record<string, Sound> = {
+/**
+ * sounds.json's `sound:` elements, by the sound this app plays for each.
+ * The test checks it names every `sound:` element the file defines; the
+ * file itself is not bundled for it.
+ */
+export const SOUND_OF: Record<string, Sound> = {
   'sound:short_blast': 'short',
   'sound:prolonged_blast': 'prolonged',
   'sound:bell_rapid': 'bell_rapid',
   'sound:bell_stroke': 'bell',
   'sound:gong_rapid': 'gong_rapid',
 };
-
-/** Every `sound:` element in sounds.json — what a signal can be made of. */
-export const soundElements: string[] = Object.keys(
-  (soundsJson as { elements: Record<string, unknown> }).elements,
-).filter((k) => k.startsWith('sound:'));
 
 /** 35(h)'s "separate and distinct strokes" of the bell. */
 const STROKE_GAP_S = 0.6;

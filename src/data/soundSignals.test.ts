@@ -12,7 +12,7 @@ import {
   signalsByRule,
   signalsFor,
   silentEntries,
-  soundElements,
+  SOUND_OF,
 } from './soundSignals';
 
 const catalog = en as Record<string, string>;
@@ -112,7 +112,12 @@ describe('the signal table is colregs\' Part D data', () => {
         (e.signal ?? []).flatMap((sig) => sig.sequence.map((x) => x.element)),
       ),
     );
+    const soundElements = Object.keys(
+      (soundsJson as { elements: Record<string, unknown> }).elements,
+    ).filter((k) => k.startsWith('sound:'));
     expect(soundElements.length).toBeGreaterThan(0);
+    // the table knows how to sound exactly the elements the data defines
+    expect(Object.keys(SOUND_OF).sort()).toEqual([...soundElements].sort());
     for (const el of soundElements) {
       // defined by sounds.json, sequenced by an entry, and sounded by a row
       expect(used.has(el), el).toBe(true);
