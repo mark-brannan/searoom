@@ -25,6 +25,14 @@ const states = [
   ['sound', '#/sound'],
   ['sandbox-power-60m', '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60'],
   ['sandbox-trawler', '#/sandbox?p=power&a=trawling&pos=underway&mw=0&len=30'],
+  // a tug towing two barges over 200 m (#90): three masthead lights on her,
+  // sidelights and a sternlight on each barge
+  [
+    'sandbox-tow',
+    '#/sandbox?p=power&a=towing&pos=underway&mw=1&len=30&tow=250' +
+      '&b=a.being_towed-pos.underway-len.60-rig.line' +
+      '&b=a.being_towed-pos.underway-len.60-rig.line',
+  ],
 ];
 const widths = [
   [1280, 900],
