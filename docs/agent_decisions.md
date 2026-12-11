@@ -156,3 +156,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261117t225950z
 - Quiz Mixed deals each question's direction from the top bit of a seed hash, not its parity, so a run does not strictly alternate (replaces the parity entry). Undo: revert 167f364 ([#298](https://github.com/mark-brannan/searoom/pull/298))
+
+### 20261211t130112z
+- searoom phone bar: pan-y also on grab-to-turn bearing views; plan view keeps touch-action none; bar labels text-only 10px with 44px floor; fact sheet shrinks by bar height Undo: revert the touch-action lines in src/index.css ([#314](https://github.com/mark-brannan/searoom/pull/314))
