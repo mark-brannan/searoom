@@ -146,20 +146,9 @@ describe('URL state round-trip', () => {
     expect(deserialize('#/sandbox?view=bogus').sandbox.view).toBe(DEFAULT_STATE.sandbox.view);
   });
 
-  it('round-trips Benchy in place of her own model, and leaves it off by default', () => {
-    const state = stateWith({ sandbox: { benchy: true } });
+  it('round-trips Benchy as a mesh', () => {
+    const state = stateWith({ sandbox: { mesh: '3dbenchy-lowpoly.glb' } });
     expect(deserialize(serialize(state))).toEqual(state);
-    expect(deserialize('#/sandbox?benchy=1').sandbox.benchy).toBe(true);
-    expect(deserialize(serialize(DEFAULT_STATE)).sandbox.benchy).toBe(false);
-    expect(deserialize('#/sandbox?benchy=0').sandbox.benchy).toBe(false);
-    expect(deserialize('#/sandbox?bn=1').sandbox.benchy).toBe(false);
-  });
-
-  it('reads a view=benchy link as the 3D view with Benchy on', () => {
-    const state = deserialize('#/sandbox?view=benchy&tl=30');
-    expect(state.sandbox.view).toBe('model');
-    expect(state.sandbox.benchy).toBe(true);
-    expect(state.sandbox.tilt).toBe(30);
   });
 
   it('round-trips the 3D view with its camera and night settings', () => {

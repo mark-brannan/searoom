@@ -49,7 +49,7 @@ describe('Sandbox views', () => {
 
   // one vessel, every tab draws the same controls, and one that does not
   // apply there stays in place, disabled
-  const CONTROLS = ['theta', 'tilt', 'hull-hint', 'range', 'sky', 'mesh', 'benchy'];
+  const CONTROLS = ['theta', 'tilt', 'hull-hint', 'range', 'sky', 'mesh'];
 
   it('the 3D view and the arcs show the same control set', () => {
     withArcsHidden(() => {
@@ -63,12 +63,11 @@ describe('Sandbox views', () => {
 
   it('a control that does not apply to the view is disabled, not hidden', () => {
     const model = render('model');
-    for (const id of ['benchy', 'mesh', 'range', 'sky', 'hull-hint'])
+    for (const id of ['mesh', 'range', 'sky', 'hull-hint'])
       expect(disabled(model, id), id).toBe(false);
-    expect(disabled(render('model', { benchy: true }), 'mesh')).toBe(true);
     withArcsHidden(() => {
       const plan = render('plan');
-      for (const id of ['tilt', 'benchy', 'mesh', 'range', 'sky', 'hull-hint'])
+      for (const id of ['tilt', 'mesh', 'range', 'sky', 'hull-hint'])
         expect(disabled(plan, id), id).toBe(true);
     });
   });
