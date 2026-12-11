@@ -324,7 +324,7 @@
   "sp.corpora.title": "Rule-text corpora",
   "sp.intl.label": "International (COLREGS 72)",
   "sp.intl.p1": "Live: 40 applicability entries, 100 rule-text paragraphs, 10 light definitions, 53 fixture cases — Part C (Rules 20–31), night only.",
-  "sp.intl.p2": "Omissions are recorded in the data itself (known_omissions), and Searoom shows each as a first-class gap in the Rules reference, not silence. A gap leaves the reference when colregs writes its entry: the towed and pushed-group family of 24(d) and 24(f)–(h) has, and the Sandbox draws a tug and her barges each with her own lights.",
+  "sp.intl.p2": "Omissions are recorded in the data itself (known_omissions), and Searoom shows each as a first-class gap in the Rules reference, not silence. A gap leaves the reference when colregs writes its entry, as the tow family's did: the Sandbox draws a tug and her barges each with her own lights.",
   "sp.us-inland.label": "US Inland (33 CFR 83–90)",
   "sp.us-inland.p1": "Delta measured 2026-08-30, paragraph-by-paragraph against eCFR: of 90 Part C paths, 15 are same-path-different-text — the dangerous case, where the citation you'd copy across means something else: 22(a)/(b)/(c), 24(c)/(d)/(f)/(g)/(i), 25(d)(i)/(ii), 25(e), 26(d), 27(c), 30(e).",
   "sp.us-inland.p2": "One structural path mismatch: 23(d)(i) has no Inland counterpart path — the content sits at bare 83.23(d). One whole-rule clean absence: Rule 28 is \"[Reserved]\" — constrained-by-draught is not an Inland concept at all. Two clean intl-only absences (23(d)(ii)/(iii)). Roughly 71 of 90 paths are citation-compatible.",
