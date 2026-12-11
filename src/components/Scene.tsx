@@ -446,13 +446,18 @@ function FullScene({
     variants.find((v) => v.name === settings.mesh) ?? variants[0];
   const meshUrl = meshVariant?.url ?? FALLBACK_MODEL_URL;
   const meshOff = view === 'plan' || (view === 'model' && settings.benchy);
-  // the scene's text equivalent: her display, then what θ shows of it
+  // the scene's text equivalent: her display, then what θ shows of it, top
+  // to bottom only: the 3D camera lays the lights out across in its own
+  // perspective, which the flat bearing view's left and right would misstate
   const lightText = useLightText();
   const text = useSceneText();
   const descId = useId();
   const description = intl.formatMessage(
     { id: 'scene.text.full' },
-    { display: lightText(lights), seen: text.seen(placed, settings.theta) },
+    {
+      display: lightText(lights),
+      seen: text.seen(placed, settings.theta, { across: false }),
+    },
   );
 
   return (

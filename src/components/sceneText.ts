@@ -43,14 +43,15 @@ function rows(lights: Drawn[]): LightToken[][] {
   );
 }
 
-/** Lights in columns, left to right as drawn. */
-function columns(lights: Drawn[]): Column[] {
+/** Lights in columns, left to right as drawn; one column when `gap` is
+ * Infinity. */
+function columns(lights: Drawn[], gap = COLUMN_GAP): Column[] {
   const sorted = [...lights].sort((a, b) => a.x - b.x);
   const groups: Drawn[][] = [];
   for (const l of sorted) {
     const group = groups[groups.length - 1];
     const last = group?.[group.length - 1];
-    if (group && last && l.x - last.x <= COLUMN_GAP) group.push(l);
+    if (group && last && l.x - last.x <= gap) group.push(l);
     else groups.push([l]);
   }
   return groups.map((g) => ({
@@ -68,9 +69,15 @@ const token = (l: PlacedLight): LightToken => ({
 // out, so the words do too
 const signal = (l: PlacedLight) => l.lightId !== 'light:deck_lights';
 
-/** The lights seen from relative bearing θ, where the bearing view draws
- * them: across at 150 a unit, her bow to the right from her starboard side. */
-export function seenColumns(placed: PlacedLight[], theta: number): Column[] {
+/** The lights seen from relative bearing θ, where the flat bearing view
+ * draws them: across at 150 a unit, her bow to the right from her starboard
+ * side. `across: false` keeps only top to bottom, for a view whose camera
+ * lays them out across in its own way (the 3D model's). */
+export function seenColumns(
+  placed: PlacedLight[],
+  theta: number,
+  { across = true }: { across?: boolean } = {},
+): Column[] {
   const rad = (theta * Math.PI) / 180;
   return columns(
     placed
@@ -80,6 +87,7 @@ export function seenColumns(placed: PlacedLight[], theta: number): Column[] {
         z: l.z,
         x: (l.fx * Math.sin(rad) - l.py * Math.cos(rad)) * 150,
       })),
+    across ? COLUMN_GAP : Infinity,
   );
 }
 
@@ -147,13 +155,13 @@ export function useSceneText() {
   const theta = (t: number) => Math.round(((t % 360) + 360) % 360);
   return {
     /** "From 45 degrees, on her starboard bow: white over green" */
-    seen: (placed: PlacedLight[], t: number) =>
+    seen: (placed: PlacedLight[], t: number, opts?: { across?: boolean }) =>
       intl.formatMessage(
         { id: 'scene.text.seen' },
         {
           theta: theta(t),
           aspect: intl.formatMessage({ id: `aspect.${bearingLabel(t)}` }),
-          lights: columnsText(intl, seenColumns(placed, t)),
+          lights: columnsText(intl, seenColumns(placed, t, opts)),
         },
       ),
     /** "Seen from her starboard side: on the left, white; on the right,

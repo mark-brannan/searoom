@@ -123,6 +123,23 @@ describe('scene text equivalent: the profile', () => {
 describe('scene text equivalent: the views', () => {
   const { facts, lights } = at('ship');
 
+  it('says what the sandbox-power-60m golden’s lights-only aside draws', () => {
+    // white high on the left, green low in the middle, white on the right
+    const f = { ...factsOf('ship'), 'fact:length_m': 60 };
+    const d = evaluateSignalsIn(jurisdiction, f).displays[0]!;
+    const out = html(
+      <Scene
+        presentation="mini"
+        facts={f}
+        lights={d.lights}
+        settings={{ view: 'model', theta: 45 }}
+      />,
+    );
+    expect(out).toContain(
+      'aria-label="From 45 degrees, on her starboard bow: on the left, white, highest; in the middle, green; on the right, white"',
+    );
+  });
+
   it('labels the exam views as images', () => {
     const bearing = html(
       <Scene
@@ -148,6 +165,8 @@ describe('scene text equivalent: the views', () => {
     );
   });
 
+  // top to bottom only: the 3D camera's perspective, not the flat view's,
+  // decides what stands left and right there
   it('describes the full scene: her display, then what θ shows', () => {
     const out = html(
       <Scene
@@ -160,7 +179,7 @@ describe('scene text equivalent: the views', () => {
     expect(id).toBeTruthy();
     const desc = new RegExp(`id="${id}"[^>]*>([^<]*)<`).exec(out)?.[1];
     expect(desc).toMatch(
-      /^Her lights: .*masthead.*sidelights.*sternlight\. From 90 degrees, on her starboard beam: on the left, white, highest; on the right, white over green$/,
+      /^Her lights: .*masthead.*sidelights.*sternlight\. From 90 degrees, on her starboard beam: white over white over green$/,
     );
   });
 });
