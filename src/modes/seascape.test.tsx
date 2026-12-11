@@ -3,7 +3,7 @@
 // from full at 0.5 nm to gone at 3 nm.
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { bearingHullOpacity } from 'nav-wright/benchy';
+import { bearingHullOpacity } from 'nav-wright/model';
 import { Scene } from '../components/Scene';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { DEFAULT_STATE, RANGE_MAX_NM, RANGE_MIN_NM } from '../state/urlState';

@@ -1,6 +1,6 @@
 // Which mesh the 3D view draws for a scene.
 //
-// nav-wright vends `BenchyView` with a `modelUrl` prop and ships a catalog of
+// nav-wright vends `ModelView` with a `modelUrl` prop and ships a catalog of
 // every mesh it vends (`meshCatalog`, one record per .glb: what she is, how
 // true to life, what length she fits). The Mesh picker offers the catalog
 // ranked for the scene's fact record (meshPicker.ts); this maps a pick to the

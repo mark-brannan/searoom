@@ -6,7 +6,7 @@ import type { FactRecord, FactValue } from '../engine/types';
 import type { QuizDifficulty } from '../engine/quiz';
 import { BASE_JURISDICTION, isJurisdiction } from '../data/jurisdictions';
 import { PRESETS } from '../data/presets';
-import { DEFAULT_TILT, MAX_TILT } from 'nav-wright/benchy';
+import { DEFAULT_TILT, MAX_TILT } from 'nav-wright/model';
 import {
   DEFAULT_CORPUS_ID,
   corpusById,

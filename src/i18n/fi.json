@@ -106,6 +106,8 @@
   "sandbox.rules.explain": "Jokainen tähän tilanteeseen osuva sääntökohta, modaliteetteineen ja sanatarkkoine kappaleineen.",
   "sandbox.rules.showText": "Näytä kappaleen teksti",
   "sandbox.rules.imported": "tuonut {via}",
+  "sandbox.rules.annexI.title": "Korkeudet (liite I)",
+  "sandbox.rules.annexI.height": "{light}: {height} m rungon yläpuolella, liite I {cites}",
   "sandbox.noDisplays": "Tässä tilanteessa ei vaadita valoja.",
   "sandbox.length.thresholds": "COLREG-pituusrajat",
   "corpus.badge": "{source} · {tier} · {language}",
