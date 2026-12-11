@@ -56,6 +56,7 @@
   "fact.nonDisplacement": "Air-cushion vessel, non-displacement mode",
   "fact.wig": "Wing-in-ground craft",
   "fact.wigNearSurface": "Taking off, landing or in flight near the surface",
+  "fact.seaplane": "Seaplane on the water",
   "fact.nearChannel": "In or near a channel, fairway or anchorage",
   "fact.obstructionExists": "Obstruction exists (dredging / underwater ops)",
   "fact.obstructionSide": "Obstruction side",

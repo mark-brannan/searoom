@@ -241,6 +241,7 @@ const FACT_PARAMS: [string, string, 'enum' | 'num' | 'bool', string[]?][] = [
   ['nd', 'fact:non_displacement', 'bool'],
   ['wig', 'fact:wig', 'bool'],
   ['wns', 'fact:wig_near_surface', 'bool'],
+  ['sea', 'fact:seaplane', 'bool'],
   ['nc', 'fact:near_channel', 'bool'],
   ['ob', 'fact:obstruction_exists', 'bool'],
   ['obs', 'fact:obstruction_side', 'enum', ['port', 'starboard']],
