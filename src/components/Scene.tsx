@@ -10,18 +10,16 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { rovingKeyDown } from './roving';
 import { useLightText } from './displayText';
-import { useSceneText } from './sceneText';
+import { drawnFromBearing, drawnInProfile, useSceneText } from './sceneText';
 import { lights as lightCatalog } from '../data/colregs';
 import type { DisplayLight, FactRecord } from '../engine/types';
 import type { Arrangement, SeenLight } from '../engine/identify';
 import { Seascape } from '../render/Seascape';
 import {
   Glow,
-  PX,
   PZ,
   PlanView,
   ThetaControl,
-  bearingInArc,
   selectHull,
   skyColor,
   useDragRotate,
@@ -155,28 +153,26 @@ function MiniProfile({
   hull?: Hull;
 }) {
   const text = useSceneText();
-  const side = profileSide(theta);
-  const raw = placeLights(lights, hull.spec, facts, lightCatalog);
-  const placed = seenFrom(raw, side);
+  const placed = placeLights(lights, hull.spec, facts, lightCatalog);
   return (
-    <ProfileStage side={side}>
+    <ProfileStage side={profileSide(theta)}>
       <svg
         viewBox="0 0 440 240"
         className="scene-svg"
         role="img"
-        aria-label={text.profile(raw, theta)}
+        aria-label={text.profile(placed, theta)}
       >
         <rect width="440" height="240" fill="var(--sea-night)" />
         <line x1="0" y1={PZ(0)} x2="440" y2={PZ(0)} stroke="var(--waterline)" />
         <hull.Profile />
-        {placed.map((l) => (
+        {drawnInProfile(placed, theta).map(({ light: l, x, y, dim }) => (
           <Glow
             key={l.key}
-            x={PX(l.fx) + l.py * 10}
-            y={PZ(l.z)}
+            x={x}
+            y={y}
             color={l.color}
             flashing={l.character === 'flashing'}
-            dim={l.py < -0.05}
+            dim={dim}
           />
         ))}
       </svg>
@@ -203,7 +199,6 @@ function MiniBearing({
 }) {
   const text = useSceneText();
   const placed = placeLights(lights, hull.spec, facts, lightCatalog);
-  const rad = (theta * Math.PI) / 180;
   return (
     <svg
       viewBox="0 0 440 240"
@@ -217,21 +212,16 @@ function MiniBearing({
         height="240"
         fill={sky ? skyColor(sky / 100) : '#000'}
       />
-      {placed
-        .filter(
-          (l) =>
-            bearingInArc(theta, l.arc) && l.lightId !== 'light:deck_lights',
-        )
-        .map((l) => (
-          <Glow
-            key={l.key}
-            x={220 + (l.fx * Math.sin(rad) - l.py * Math.cos(rad)) * 150}
-            y={150 - l.z * 95}
-            color={l.color}
-            flashing={l.character === 'flashing'}
-            r={5.5}
-          />
-        ))}
+      {drawnFromBearing(placed, theta).map(({ light: l, x, y }) => (
+        <Glow
+          key={l.key}
+          x={x}
+          y={y}
+          color={l.color}
+          flashing={l.character === 'flashing'}
+          r={5.5}
+        />
+      ))}
     </svg>
   );
 }

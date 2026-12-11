@@ -6,7 +6,7 @@
 
 import { useIntl } from 'react-intl';
 import type { IntlShape } from 'react-intl';
-import { bearingInArc, bearingLabel } from 'nav-wright';
+import { PX, PZ, bearingInArc, bearingLabel } from 'nav-wright';
 import type { PlacedLight } from 'nav-wright';
 import { lightName } from './unlawfulText';
 import type { LightToken } from '../engine/unlawful';
@@ -69,45 +69,72 @@ const token = (l: PlacedLight): LightToken => ({
 // out, so the words do too
 const signal = (l: PlacedLight) => l.lightId !== 'light:deck_lights';
 
-/** The lights seen from relative bearing θ, where the flat bearing view
- * draws them: across at 150 a unit, her bow to the right from her starboard
- * side. `across: false` keeps only top to bottom, for a view whose camera
- * lays them out across in its own way (the 3D model's). */
+/** A light where a flat view draws it, in its 440 × 240 viewBox. */
+export type DrawnLight = { light: PlacedLight; x: number; y: number };
+
+/** The lights the flat bearing view draws from relative bearing θ, and
+ * where: her bow to the right from her starboard side. The view and its
+ * words both read this list, so they cannot drift apart. */
+export function drawnFromBearing(
+  placed: PlacedLight[],
+  theta: number,
+): DrawnLight[] {
+  const rad = (theta * Math.PI) / 180;
+  return placed
+    .filter((l) => signal(l) && bearingInArc(theta, l.arc))
+    .map((l) => ({
+      light: l,
+      x: 220 + (l.fx * Math.sin(rad) - l.py * Math.cos(rad)) * 150,
+      y: 150 - l.z * 95,
+    }));
+}
+
+/** Every light the profile draws from θ's side, and where, before the
+ * stage mirrors it from port: her bow to the right. The far side's are
+ * `dim`, drawn through the hull. The view and its words both read this. */
+export function drawnInProfile(
+  placed: PlacedLight[],
+  theta: number,
+): (DrawnLight & { dim: boolean })[] {
+  return seenFrom(placed, profileSide(theta)).map((l) => ({
+    light: l,
+    x: PX(l.fx) + l.py * 10,
+    y: PZ(l.z),
+    dim: l.py < -0.05,
+  }));
+}
+
+const asDrawn = (d: DrawnLight, x = d.x): Drawn => ({
+  token: token(d.light),
+  x,
+  z: d.light.z,
+});
+
+/** The lights seen from relative bearing θ, in columns as the flat bearing
+ * view draws them. `across: false` keeps only top to bottom, for a view
+ * whose camera lays them out across in its own way (the 3D model's). */
 export function seenColumns(
   placed: PlacedLight[],
   theta: number,
   { across = true }: { across?: boolean } = {},
 ): Column[] {
-  const rad = (theta * Math.PI) / 180;
   return columns(
-    placed
-      .filter((l) => signal(l) && bearingInArc(theta, l.arc))
-      .map((l) => ({
-        token: token(l),
-        z: l.z,
-        x: (l.fx * Math.sin(rad) - l.py * Math.cos(rad)) * 150,
-      })),
+    drawnFromBearing(placed, theta).map((d) => asDrawn(d)),
     across ? COLUMN_GAP : Infinity,
   );
 }
 
-/** The near-side lights of the profile from θ's side, where the profile
- * draws them: her bow to the right from starboard, mirrored from port. The
- * far side's, drawn dimmed through the hull, are left out. */
+/** The near-side lights of the profile from θ's side, in columns as it
+ * shows them, mirrored from port. The far side's, dimmed, are left out. */
 export function profileColumns(
   placed: PlacedLight[],
   theta: number,
 ): Column[] {
-  const side = profileSide(theta);
-  const mirror = side === 'port' ? -1 : 1;
+  const port = profileSide(theta) === 'port';
   return columns(
-    seenFrom(placed, side)
-      .filter((l) => signal(l) && l.py >= -0.05)
-      .map((l) => ({
-        token: token(l),
-        z: l.z,
-        x: mirror * (l.fx * 185 + l.py * 10),
-      })),
+    drawnInProfile(placed, theta)
+      .filter((d) => !d.dim && signal(d.light))
+      .map((d) => asDrawn(d, port ? 440 - d.x : d.x)),
   );
 }
 
@@ -152,7 +179,8 @@ export function columnsText(intl: IntlShape, cols: Column[]): string {
 
 export function useSceneText() {
   const intl = useIntl();
-  const theta = (t: number) => Math.round(((t % 360) + 360) % 360);
+  // wrap again after rounding: 359.6 is spoken as 0, as the readout shows it
+  const theta = (t: number) => Math.round(((t % 360) + 360) % 360) % 360;
   return {
     /** "From 45 degrees, on her starboard bow: white over green" */
     seen: (placed: PlacedLight[], t: number, opts?: { across?: boolean }) =>
