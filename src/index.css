@@ -1218,11 +1218,13 @@ table.corpora th {
   opacity: 0.7;
 }
 
-.signal-text-slot {
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  padding: 10px;
-  margin-top: 8px;
+blockquote.signal-text {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+blockquote.signal-text p {
+  margin: 0;
 }
 
 .signal-note {

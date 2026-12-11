@@ -3,12 +3,8 @@
 // timeline. Pure — no Web Audio here, so it is testable in node and the
 // synthesiser below it has nothing to decide.
 //
-// PROVISIONAL, pending colregs Q-1 (mark-brannan/colregs#168): whether Part D
-// is an entry model or a signal table is upstream's call, and until it lands
-// this vocabulary lives here. It is deliberately shaped like the ADR's
-// candidate (b) — a signal table keyed by (paragraph, trigger) with a `sound:`
-// vocabulary — so adopting the upstream data is a swap of `src/data/
-// soundSignals.ts`, not a rewrite of the mode.
+// The signals themselves are colregs' Part D data (ADR 0022), read in
+// `src/data/soundSignals.ts`; this file is only how searoom sounds them.
 
 /** One sounding. `bell`/`gong` are strokes; `bell_rapid` is Rule 35(g)'s ringing. */
 export type Sound =
