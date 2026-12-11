@@ -14,7 +14,7 @@ import {
   scenarioPoolAt,
 } from './quiz';
 import { judged } from './unlawful';
-import type { QuizDifficulty, QuizQuestion } from './quiz';
+import type { QuizDifficulty, QuizQuestion, ScenarioPool } from './quiz';
 
 export interface Tally {
   right: number;
@@ -113,10 +113,11 @@ function baseQuestionFor(
   reverse: boolean,
   jurisdiction: string,
   difficulty: QuizDifficulty,
+  pool?: ScenarioPool,
 ): QuizQuestion {
   return reverse
-    ? makeReverse(seed, jurisdiction, difficulty)
-    : makeForward(seed, jurisdiction, difficulty);
+    ? makeReverse(seed, jurisdiction, difficulty, pool)
+    : makeForward(seed, jurisdiction, difficulty, pool);
 }
 
 export function questionFor(
@@ -124,8 +125,9 @@ export function questionFor(
   reverse: boolean,
   jurisdiction: string,
   difficulty: QuizDifficulty = 'extreme',
+  pool?: ScenarioPool,
 ): QuizQuestion {
-  const q = baseQuestionFor(seed, reverse, jurisdiction, difficulty);
+  const q = baseQuestionFor(seed, reverse, jurisdiction, difficulty, pool);
   if (q.kind !== 'reverse') return q;
   // a reverse question is judged first, lawful or not; some show an unlawful display
   return judged(q, seed, jurisdiction, DIFFICULTY_LEVELS[q.difficulty].thetas);
