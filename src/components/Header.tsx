@@ -12,7 +12,9 @@ const MODES: Mode[] = [
   'vessels',
 ];
 
-/** One row: the mark, the mode tabs, the settings button (#105). */
+/** One row: the mark, the mode tabs, the settings button (#105). On a phone
+ * the tabs are a bar along the bottom and the row keeps the mark and the
+ * settings button (#104); the stylesheet moves them. */
 export function Header({ onSettings }: { onSettings: () => void }) {
   const mode = useMode();
   const setMode = useApp((s) => s.setMode);
@@ -38,7 +40,9 @@ export function Header({ onSettings }: { onSettings: () => void }) {
             aria-current={mode === m ? 'page' : undefined}
             onClick={() => setMode(m)}
           >
-            <FormattedMessage id={`mode.${m}`} />
+            <span className="mode-tab-label">
+              <FormattedMessage id={`mode.${m}`} />
+            </span>
           </button>
         ))}
       </nav>
