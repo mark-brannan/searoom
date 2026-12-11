@@ -351,6 +351,9 @@ export const corpora: Signpost[] = [...generatedCorpora, ...candidateCorpora];
 const hasDayShapeEntries = applicability.entries.some(
   (e) => (e.shapes?.length ?? 0) > 0,
 );
+const hasSoundEntries = applicability.entries.some(
+  (e) => (e.signal?.length ?? 0) > 0,
+);
 const hasPartBEntries = applicability.entries.some((e) => e.category);
 
 export const parts: Signpost[] = [
@@ -366,11 +369,11 @@ export const parts: Signpost[] = [
   {
     id: 'part-d',
     kind: 'part',
-    status: 'undecided',
+    status: hasSoundEntries ? 'live' : 'undecided',
     labelKey: 'sp.part-d.label',
-    bodyKeys: ['sp.part-d.p1', 'sp.part-d.p2'],
-    blockers: [{ id: 'Q-1', textKey: 'blocker.q1' }],
-    link: `${REQS}#11-open-questions`,
+    bodyKeys: ['sp.part-d.p1'],
+    blockers: [],
+    link: `${COLREGS}/blob/main/docs/adr/INDEX.md`,
   },
   {
     id: 'part-b',
