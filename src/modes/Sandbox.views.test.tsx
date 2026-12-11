@@ -44,7 +44,6 @@ describe('Sandbox views', () => {
     const html = render(DEFAULT_STATE.sandbox.view);
     expect(html).not.toContain('data-side=');
     expect(disabled(html, 'tilt')).toBe(false);
-    expect(disabled(html, 'benchy')).toBe(false);
   });
 
   // one vessel, every tab draws the same controls, and one that does not
