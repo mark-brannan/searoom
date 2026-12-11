@@ -174,3 +174,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261211t193241z
 - Sound mode: flash entries (34(b), 34(d)) are not rows; 35(c) and 35(d) both rows though they sound alike; Part D signpost live from data; 35(k) plain shorts; bell stroke 0.6 s and gong 0.5 s spacing are searoom's Undo: revert mark-brannan/searoom#317 ([#317](https://github.com/mark-brannan/searoom/pull/317))
+
+### 20261211t194503z
+- tow group in URL as one b param per member in the lead's short params; barge default unpowered being_towed 60 m tied by lead; composite lead at unit length; group clears off towing/pushing and on preset; tow slider 0-600 m; omission text read from data ([#318](https://github.com/mark-brannan/searoom/pull/318))
