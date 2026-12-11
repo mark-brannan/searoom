@@ -3,12 +3,15 @@
 // them meaningful — showing 30(e)'s channel question to a vessel underway
 // would be noise, not caution.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { towThreshold } from 'nav-wright';
 import type { Patch } from '../state/store';
 import { usePatch, useSituation } from '../state/store';
 import type { FactRecord, FactValue } from '../engine/types';
 import { meshOnChange } from '../render/hullModels';
+import { applicability } from '../data/colregs';
+import { LEAD_ACTIVITIES, TIES, bargeFor, retie } from '../engine/group';
 
 // FactRecord (from colregs-engine/schema) types each key's value as its own
 // literal enum, with no index signature — exact for a validated record, too
@@ -20,6 +23,8 @@ type FactPatch = Record<string, FactValue | undefined>;
 
 const THRESHOLDS = [7, 12, 20, 50, 100];
 const LEN_MAX = 120;
+/** The tow length slider's reach, m; the box beside it takes longer tows. */
+const TOW_MAX = 600;
 
 const PROPULSIONS = ['propulsion:power', 'propulsion:sail', 'propulsion:oars'];
 // Progressive disclosure (searoom#103): the activities a learner meets first
@@ -114,10 +119,14 @@ function Check({
 }
 
 export function FactControls() {
-  const { facts } = useSituation();
+  const { facts, group, jurisdiction } = useSituation();
   const patch = usePatch();
   const intl = useIntl();
-  const setFacts = (updates: FactPatch, remove: string[] = []) => {
+  const setFacts = (
+    updates: FactPatch,
+    remove: string[] = [],
+    nextGroup?: FactRecord[],
+  ) => {
     const next: FactPatch = { ...facts, ...updates };
     for (const k of remove) delete next[k];
     const nextFacts = next as FactRecord;
@@ -129,10 +138,16 @@ export function FactControls() {
       facts: nextFacts,
       sandbox: { displayIndex: 0, additionsOn: [] },
     };
+    if (nextGroup) change.group = nextGroup;
     const mesh = meshOnChange(facts, nextFacts);
     if (mesh !== undefined) change.sandbox = { ...change.sandbox, mesh };
     patch(change);
   };
+  const setGroup = (next: FactRecord[]) => setFacts({}, [], next);
+  const setMember = (i: number, updates: FactPatch) =>
+    setGroup(
+      group.map((m, j) => (j === i ? ({ ...m, ...updates } as FactRecord) : m)),
+    );
 
   const activity = facts['fact:activity'];
   const position = facts['fact:position'];
@@ -150,8 +165,20 @@ export function FactControls() {
     if (v !== 'activity:ram_underwater') {
       remove.push('fact:obstruction_exists', 'fact:obstruction_side');
     }
-    setFacts(updates, remove);
+    // the group goes with a lead that stops towing or pushing, and is
+    // re-tied to one that changes between the two
+    let nextGroup: FactRecord[] | undefined;
+    if (!LEAD_ACTIVITIES.includes(v)) nextGroup = group.length ? [] : undefined;
+    else if (v !== activity && group.length)
+      nextGroup = retie({ ...facts, 'fact:activity': v } as FactRecord, group);
+    setFacts(updates, remove, nextGroup);
   };
+  const leads = LEAD_ACTIVITIES.includes(String(activity));
+  // 24(a)(i)'s threshold, read from the data rather than written here
+  const threshold = useMemo(
+    () => towThreshold(applicability, jurisdiction),
+    [jurisdiction],
+  );
   // a preset or a shared URL can name an activity under "More": open it
   const activityIsMore = ACTIVITIES_MORE.includes(String(activity));
   const [moreOpen, setMoreOpen] = useState(activityIsMore);
@@ -295,23 +322,21 @@ export function FactControls() {
       </div>
 
       {activity === 'activity:towing' && (
-        <div className="fact-group">
-          <label className="fact-label" htmlFor="towlen">
-            <FormattedMessage id="fact.towLength" />
-          </label>
-          <input
-            id="towlen"
-            type="number"
-            min={0}
-            max={2000}
-            step={10}
-            value={Number(facts['fact:tow_length_m'] ?? 150)}
-            onChange={(e) =>
-              setFacts({ 'fact:tow_length_m': Number(e.target.value) })
-            }
-          />{' '}
-          m
-        </div>
+        <TowLength
+          value={Number(facts['fact:tow_length_m'] ?? 150)}
+          thresholdM={threshold?.thresholdM}
+          onChange={(m) => setFacts({ 'fact:tow_length_m': m })}
+        />
+      )}
+
+      {leads && (
+        <GroupControls
+          group={group}
+          onAdd={() => setGroup([...group, bargeFor(facts)])}
+          onRemove={(i) => setGroup(group.filter((_, j) => j !== i))}
+          onMember={setMember}
+          composite={facts['fact:composite_unit'] === true}
+        />
       )}
 
       {activity === 'activity:fishing' && (
@@ -352,7 +377,15 @@ export function FactControls() {
             id="cu"
             labelId="fact.compositeUnit"
             checked={facts['fact:composite_unit'] === true}
-            onChange={(v) => setFacts({ 'fact:composite_unit': v })}
+            // a composite unit is the pusher and the vessels pushed ahead of
+            // her (24(b)), so making one pushes the group ahead, as drawn
+            onChange={(v) =>
+              setFacts(
+                { 'fact:composite_unit': v },
+                [],
+                v && group.length ? retie(facts, group) : undefined,
+              )
+            }
           />
         )}
         {propulsion === 'propulsion:power' && (
@@ -451,5 +484,157 @@ export function FactControls() {
         )}
       </details>
     </div>
+  );
+}
+
+/** 24(a)(i)'s tow length: a slider with the data's threshold marked on it,
+ * and a box for any length. */
+function TowLength({
+  value,
+  thresholdM,
+  onChange,
+}: {
+  value: number;
+  thresholdM?: number;
+  onChange: (m: number) => void;
+}) {
+  const intl = useIntl();
+  const ticks = thresholdM === undefined ? [] : [thresholdM];
+  return (
+    <div className="fact-group">
+      <label className="fact-label" htmlFor="towlen">
+        <FormattedMessage id="fact.towLength" />{' '}
+        <span className="length-readout">{value} m</span>
+      </label>
+      <input
+        id="towlen"
+        className="length-slider"
+        type="range"
+        min={0}
+        max={TOW_MAX}
+        step={10}
+        value={Math.min(value, TOW_MAX)}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-describedby={ticks.length ? 'tow-threshold' : undefined}
+        list="tow-ticks"
+      />
+      <datalist id="tow-ticks">
+        {ticks.map((t) => (
+          <option key={t} value={t} />
+        ))}
+      </datalist>
+      {thresholdM !== undefined && (
+        <div
+          className="threshold-ticks"
+          id="tow-threshold"
+          aria-label={intl.formatMessage(
+            { id: 'fact.towLength.threshold' },
+            { threshold: thresholdM },
+          )}
+        >
+          <span
+            data-threshold={thresholdM}
+            style={{ left: `${(thresholdM / TOW_MAX) * 100}%` }}
+          >
+            {thresholdM}
+          </span>
+        </div>
+      )}
+      <input
+        type="number"
+        min={0}
+        max={2000}
+        step={10}
+        value={value}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          if (Number.isFinite(n) && n >= 0) onChange(n);
+        }}
+        aria-label={intl.formatMessage({ id: 'fact.towLength' })}
+      />{' '}
+      m
+    </div>
+  );
+}
+
+/** The vessels she tows or pushes, in order from her: each one's length and
+ * how she is held, and a control to add a barge. */
+function GroupControls({
+  group,
+  onAdd,
+  onRemove,
+  onMember,
+  composite,
+}: {
+  group: FactRecord[];
+  onAdd: () => void;
+  onRemove: (i: number) => void;
+  onMember: (i: number, updates: FactPatch) => void;
+  /** a composite unit's members are pushed ahead of her, so not re-tied here */
+  composite: boolean;
+}) {
+  const intl = useIntl();
+  return (
+    <fieldset className="fact-group tow-group">
+      <legend className="fact-label">
+        <FormattedMessage id="group.title" />
+      </legend>
+      {group.length === 0 && (
+        <p className="elim">
+          <FormattedMessage id="group.empty" />
+        </p>
+      )}
+      <ol className="tow-members">
+        {group.map((m, i) => {
+          const name = intl.formatMessage({ id: 'group.member' }, { n: i + 1 });
+          const len = m['fact:length_m'];
+          return (
+            <li key={i} className="tow-member">
+              <span className="tow-member-name">{name}</span>
+              <label className="check-row" htmlFor={`member-${i}-len`}>
+                <FormattedMessage id="fact.length" />
+                <input
+                  id={`member-${i}-len`}
+                  type="number"
+                  min={1}
+                  max={500}
+                  step={1}
+                  value={typeof len === 'number' ? len : ''}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (Number.isFinite(n) && n > 0)
+                      onMember(i, { 'fact:length_m': n });
+                  }}
+                />{' '}
+                m
+              </label>
+              {!composite && (
+                <Segmented
+                  name={`member-${i}-tie`}
+                  labelId="fact.towRigidity"
+                  values={TIES}
+                  current={m['fact:tow_rigidity']}
+                  onChange={(v) => onMember(i, { 'fact:tow_rigidity': v })}
+                />
+              )}
+              <button
+                type="button"
+                className="tow-member-remove"
+                aria-label={intl.formatMessage(
+                  { id: 'group.remove' },
+                  { name },
+                )}
+                onClick={() => onRemove(i)}
+              >
+                {'×'}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <button type="button" className="tow-add" onClick={onAdd}>
+        <FormattedMessage id="group.add" />
+      </button>
+    </fieldset>
   );
 }
