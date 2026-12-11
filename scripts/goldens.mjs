@@ -25,6 +25,22 @@ const states = [
   ['sound', '#/sound'],
   // the due deck's first card, with the jurisdiction, rule and vessel filters
   ['flashcards', '#/flashcards'],
+  // a Rule 21 light definition: the arc drawn from above over its words. The
+  // two lights that sort before the masthead light are put out of the queue
+  // (box 5, due far off), so the masthead light is the card on top.
+  [
+    'flashcards-light',
+    '#/flashcards',
+    {
+      seed: {
+        'searoom.flashcards.v1': {
+          'light:all_round|definition-to-term': { box: 5, due: 999999 },
+          'light:flashing|definition-to-term': { box: 5, due: 999999 },
+        },
+      },
+      select: { 'select >> nth=1': '21' },
+    },
+  ],
   ['sandbox-power-60m', '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60'],
   ['sandbox-trawler', '#/sandbox?p=power&a=trawling&pos=underway&mw=0&len=30'],
   // a tug towing two barges over 200 m (#90): three masthead lights on her,
@@ -123,11 +139,25 @@ async function compare(goldenPng, actualPng) {
 }
 
 let failed = 0;
+let seeded = false;
 for (const [w, h] of widths) {
   await page.setViewportSize({ width: w, height: h });
-  for (const [name, hash] of states) {
+  for (const [name, hash, setup] of states) {
     const file = `${name}-${w}.png`;
     await page.goto(base + hash, { waitUntil: 'networkidle' });
+    // a state may seed localStorage (then the page is loaded again to read it)
+    // and pick select values; the next state starts from what was there before
+    if (setup?.seed || seeded) {
+      await page.evaluate((seed) => {
+        for (const k of ['searoom.flashcards.v1']) localStorage.removeItem(k);
+        for (const [k, v] of Object.entries(seed ?? {}))
+          localStorage.setItem(k, JSON.stringify(v));
+      }, setup?.seed ?? null);
+      await page.reload({ waitUntil: 'networkidle' });
+    }
+    seeded = Boolean(setup?.seed);
+    for (const [sel, value] of Object.entries(setup?.select ?? {}))
+      await page.selectOption(sel, value);
     await page.waitForTimeout(600);
     // Past the viewport: at 360 px the first screen holds only the fact
     // record, so a viewport shot never sees the vessel drawing or the
