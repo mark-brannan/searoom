@@ -23,6 +23,8 @@ const states = [
   ['quiz-reverse', '#/quiz?dir=reverse'],
   ['rules', '#/rules'],
   ['sound', '#/sound'],
+  // the due deck's first card, with the jurisdiction, rule and vessel filters
+  ['flashcards', '#/flashcards'],
   ['sandbox-power-60m', '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60'],
   ['sandbox-trawler', '#/sandbox?p=power&a=trawling&pos=underway&mw=0&len=30'],
   // a tug towing two barges over 200 m (#90): three masthead lights on her,
