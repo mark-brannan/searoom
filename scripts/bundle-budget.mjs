@@ -10,8 +10,9 @@ import { gzipSync } from 'node:zlib';
 // Mesh picker's data) and the colregs v0.3.8 / nav-wright 5a959ae pins.
 // Re-measured 536055 B at those pins. It also carries the tow and
 // pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
-// it reshuffles).
-const CEILING = { main: 125757, total: 569235 };
+// it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
+// the arc drawing (#117, +1734 B, measured 569252 B).
+const CEILING = { main: 125757, total: 571000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
