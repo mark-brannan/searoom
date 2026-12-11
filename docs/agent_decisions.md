@@ -165,3 +165,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261211t190208z
 - Scene text equivalent groups lights 30 viewBox units apart into left/middle/right columns and marks the highest Undo: set COLUMN_GAP to Infinity in sceneText.ts ([#316](https://github.com/mark-brannan/searoom/pull/316))
+
+### 20261211t190216z
+- Sandbox announces count, shown display and rule in a role=status aria-live=polite region, never on a theta step Undo: revert Announcer in Sandbox.tsx ([#316](https://github.com/mark-brannan/searoom/pull/316))
