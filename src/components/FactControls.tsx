@@ -335,6 +335,7 @@ export function FactControls() {
           onAdd={() => setGroup([...group, bargeFor(facts)])}
           onRemove={(i) => setGroup(group.filter((_, j) => j !== i))}
           onMember={setMember}
+          composite={facts['fact:composite_unit'] === true}
         />
       )}
 
@@ -376,7 +377,15 @@ export function FactControls() {
             id="cu"
             labelId="fact.compositeUnit"
             checked={facts['fact:composite_unit'] === true}
-            onChange={(v) => setFacts({ 'fact:composite_unit': v })}
+            // a composite unit is the pusher and the vessels pushed ahead of
+            // her (24(b)), so making one pushes the group ahead, as drawn
+            onChange={(v) =>
+              setFacts(
+                { 'fact:composite_unit': v },
+                [],
+                v && group.length ? retie(facts, group) : undefined,
+              )
+            }
           />
         )}
         {propulsion === 'propulsion:power' && (
@@ -555,11 +564,14 @@ function GroupControls({
   onAdd,
   onRemove,
   onMember,
+  composite,
 }: {
   group: FactRecord[];
   onAdd: () => void;
   onRemove: (i: number) => void;
   onMember: (i: number, updates: FactPatch) => void;
+  /** a composite unit's members are pushed ahead of her, so not re-tied here */
+  composite: boolean;
 }) {
   const intl = useIntl();
   return (
@@ -596,13 +608,15 @@ function GroupControls({
                 />{' '}
                 m
               </label>
-              <Segmented
-                name={`member-${i}-tie`}
-                labelId="fact.towRigidity"
-                values={TIES}
-                current={m['fact:tow_rigidity']}
-                onChange={(v) => onMember(i, { 'fact:tow_rigidity': v })}
-              />
+              {!composite && (
+                <Segmented
+                  name={`member-${i}-tie`}
+                  labelId="fact.towRigidity"
+                  values={TIES}
+                  current={m['fact:tow_rigidity']}
+                  onChange={(v) => onMember(i, { 'fact:tow_rigidity': v })}
+                />
+              )}
               <button
                 type="button"
                 className="tow-member-remove"

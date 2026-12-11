@@ -104,4 +104,18 @@ describe('a pushed group', () => {
     expect(counts(d.lights)['light:masthead']).toBe(2);
     expect(leadRecord(pusher(false), group).facts).toEqual(pusher(false));
   });
+
+  it('only a vessel pushed ahead is of the unit; one alongside keeps her own lights', () => {
+    const lead = pusher(true);
+    const ahead = bargeFor(lead);
+    const alongside = {
+      ...bargeFor(lead),
+      'fact:tow_rigidity': 'tow_rigidity:alongside',
+    } as FactRecord;
+    const group = [ahead, alongside];
+    expect(leadRecord(lead, group).facts['fact:length_m']).toBe(25 + BARGE_LENGTH_M);
+    const [, own] = evaluateMembers(BASE_JURISDICTION, lead, group);
+    expect(counts(own.displays[0].lights)['light:sidelights']).toBe(1);
+    expect(own.displays[0].entries).toContain('rule:24f_ii');
+  });
 });

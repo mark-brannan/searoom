@@ -56,11 +56,17 @@ export function retie(lead: FactRecord, group: FactRecord[]): FactRecord[] {
   return group.map((m) => ({ ...m, 'fact:tow_rigidity': tie }) as FactRecord);
 }
 
+/** 24(b): a member of the lead's composite unit is one pushed ahead of her. */
+export function inUnit(member: FactRecord): boolean {
+  return member['fact:tow_rigidity'] === 'tow_rigidity:pushed_ahead';
+}
+
 /**
  * The record the lead's display is evaluated from, and her own length when
  * it differs. 24(b) lights a composite unit as one power-driven vessel of the
  * unit's length, the pusher and the vessels pushed ahead of her end to end,
- * so her record carries that length; her own is what the scene draws.
+ * so her record carries that length; her own is what the scene draws. A
+ * vessel held any other way is not of the unit and keeps her own display.
  */
 export function leadRecord(
   facts: FactRecord,
@@ -71,6 +77,7 @@ export function leadRecord(
   if (facts['fact:composite_unit'] !== true || typeof own !== 'number')
     return { facts };
   const pushed = members
+    .filter(inUnit)
     .map((m) => m['fact:length_m'])
     .filter((n): n is number => typeof n === 'number');
   if (pushed.length === 0) return { facts };

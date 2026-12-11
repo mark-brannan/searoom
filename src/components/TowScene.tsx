@@ -11,6 +11,7 @@ import type { SceneLabels } from 'nav-wright';
 import { applicability, lights as lightCatalog } from '../data/colregs';
 import type { Display, DisplayEvaluation, DisplayLight, FactRecord } from '../engine/types';
 import { towGroupFromRecords } from '../render/navWright';
+import { inUnit } from '../engine/group';
 import { useLightText } from './displayText';
 import { useSceneLabels } from './Scene';
 
@@ -104,7 +105,7 @@ export function TowScene({
             <strong>
               <FormattedMessage id="group.member" values={{ n: i + 1 }} />
             </strong>{' '}
-            {composite ? (
+            {composite && group[i] && inUnit(group[i]) ? (
               <FormattedMessage id="group.member.inUnit" />
             ) : (
               lightText(d.lights)
