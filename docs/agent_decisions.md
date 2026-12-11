@@ -168,3 +168,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261211t190216z
 - Sandbox announces count, shown display and rule in a role=status aria-live=polite region, never on a theta step Undo: revert Announcer in Sandbox.tsx ([#316](https://github.com/mark-brannan/searoom/pull/316))
+
+### 20261211t190225z
+- Profile text equivalent follows the drawing: a tricolour seen from abeam reads as its three coincident colours Undo: filter the profile's lights by arc in sceneText.ts ([#316](https://github.com/mark-brannan/searoom/pull/316))
