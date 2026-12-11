@@ -171,3 +171,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261211t190225z
 - Profile text equivalent follows the drawing: a tricolour seen from abeam reads as its three coincident colours Undo: filter the profile's lights by arc in sceneText.ts ([#316](https://github.com/mark-brannan/searoom/pull/316))
+
+### 20261211t193241z
+- Sound mode: flash entries (34(b), 34(d)) are not rows; 35(c) and 35(d) both rows though they sound alike; Part D signpost live from data; 35(k) plain shorts; bell stroke 0.6 s and gong 0.5 s spacing are searoom's Undo: revert mark-brannan/searoom#317 ([#317](https://github.com/mark-brannan/searoom/pull/317))
