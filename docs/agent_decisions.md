@@ -159,3 +159,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261211t130112z
 - searoom phone bar: pan-y also on grab-to-turn bearing views; plan view keeps touch-action none; bar labels text-only 10px with 44px floor; fact sheet shrinks by bar height Undo: revert the touch-action lines in src/index.css ([#314](https://github.com/mark-brannan/searoom/pull/314))
+
+### 20261211t190201z
+- Forward quiz option buttons are named by the scene's text equivalent, not the option's facts, which read the answer out Undo: revert the aria-label on the forward quiz option buttons ([#316](https://github.com/mark-brannan/searoom/pull/316))
