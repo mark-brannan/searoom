@@ -114,8 +114,8 @@ Named, not failed, until a colregs issue carries them (`NOT_SWEPT` in the
 sweep; a class that stops occurring fails, and one that gets an issue moves to
 the reported list):
 - A vessel under 12 m relieved by Rule 27(g) shows no light underway; nothing replaces the Rule 27 lights.
-- A non-composite pushing vessel gets an empty alternative beside its 24(c) display, colregs#223's shape.
-  24(d), which that report does not cover.
+- A non-composite pushing vessel gets an empty alternative beside its 24(c) display, colregs#223's shape;
+  the empty alternative on 24(d) is not in that report.
 
 Not swept: all-round lights in a vertical line being spaced (Annex I 2(i)).
 The engine's output carries no heights, so the sweep cannot see it, and nothing
