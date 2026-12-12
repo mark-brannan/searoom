@@ -16,7 +16,11 @@ import { DisplayChips } from '../components/DisplayChips';
 import { RulesPanel } from '../components/RulesPanel';
 import { DataDrawer } from '../components/DataDrawer';
 import { MyBoatPanel } from '../components/MyBoat';
+import { TowScene } from '../components/TowScene';
+import { useDisplayText } from '../components/displayText';
 import { evaluateSignalsIn } from '../engine/evaluate';
+import { evaluateMembers, groupOf, leadRecord } from '../engine/group';
+import type { DisplayEvaluation } from '../engine/types';
 import type { SandboxView, View } from '../state/urlState';
 
 const ARCS_KEY = 'searoom.arcs';
@@ -61,8 +65,37 @@ function ArcsToggle({
   );
 }
 
+/** Says, politely, what changed the answer: how many lawful displays the
+ * facts allow, the one shown and the rule behind it. The region is on the
+ * page from the first render, so only a change is read out. */
+function Announcer({
+  evaln,
+  current,
+}: {
+  evaln: DisplayEvaluation;
+  current: number;
+}) {
+  const intl = useIntl();
+  const { lightText, whyText } = useDisplayText(evaln);
+  const count = intl.formatMessage(
+    { id: 'sandbox.displays.title' },
+    { count: evaln.displays.length },
+  );
+  const display = evaln.displays[current];
+  return (
+    <p className="sr-only" role="status" aria-live="polite">
+      {display
+        ? intl.formatMessage(
+            { id: 'sandbox.announce' },
+            { count, lights: lightText(display.lights), why: whyText(display) },
+          )
+        : count}
+    </p>
+  );
+}
+
 export function Sandbox() {
-  const { jurisdiction, facts } = useSituation();
+  const { jurisdiction, facts, group } = useSituation();
   const sb = useSlice('sandbox');
   const patchApp = usePatch();
   const patch = useCallback(
@@ -70,9 +103,16 @@ export function Sandbox() {
     [patchApp],
   );
   const layout = useVariant('layout');
+  // a composite unit's lead is evaluated as the unit (engine/group.ts)
+  const lead = useMemo(() => leadRecord(facts, group), [facts, group]);
   const evaln = useMemo(
-    () => evaluateSignalsIn(jurisdiction, facts),
-    [jurisdiction, facts],
+    () => evaluateSignalsIn(jurisdiction, lead.facts),
+    [jurisdiction, lead],
+  );
+  const members = useMemo(() => groupOf(facts, group), [facts, group]);
+  const memberEvals = useMemo(
+    () => evaluateMembers(jurisdiction, facts, group),
+    [jurisdiction, facts, group],
   );
   const current = Math.max(
     0,
@@ -139,6 +179,17 @@ export function Sandbox() {
     />
   );
   const toggle = <ArcsToggle shown={arcsShown} onShown={setArcsShown} />;
+  // the group she tows or pushes, each vessel with her own display
+  const tow =
+    members.length > 0 ? (
+      <TowScene
+        jurisdiction={jurisdiction}
+        lead={lead}
+        lights={lights}
+        group={members}
+        members={memberEvals}
+      />
+    ) : null;
   // the lights-only view, beside the scene; shown unless the URL
   // says it was hidden
   const bearing = (
@@ -164,9 +215,10 @@ export function Sandbox() {
     </section>
   );
 
-  return layout === 'c' ? (
+  const layoutEl = layout === 'c' ? (
     <LayoutC
       scene={scene}
+      tow={tow}
       bearing={bearing}
       arcs={arcs}
       arcsShown={arcsShown}
@@ -179,6 +231,7 @@ export function Sandbox() {
   ) : (
     <LayoutA
       scene={scene}
+      tow={tow}
       bearing={bearing}
       bearingShown={sb.bearingAside}
       arcs={arcs}
@@ -189,10 +242,17 @@ export function Sandbox() {
       drawer={drawer}
     />
   );
+  return (
+    <>
+      <Announcer evaln={evaln} current={current} />
+      {layoutEl}
+    </>
+  );
 }
 
 type Pieces = {
   scene: ReactNode;
+  tow: ReactNode;
   bearing: ReactNode;
   arcs: ReactNode;
   arcsShown: boolean;
@@ -205,6 +265,7 @@ type Pieces = {
 /** A · rail, stage, arcs. */
 function LayoutA({
   scene,
+  tow,
   bearing,
   bearingShown,
   arcs,
@@ -240,7 +301,10 @@ function LayoutA({
             <FactControls />
           </div>
         </div>
-        <div className="sandbox-stage">{scene}</div>
+        <div className="sandbox-stage">
+          {scene}
+          {tow}
+        </div>
         <div className="sandbox-side">
           {bearing}
           <section className="panel arcs-panel">
@@ -267,6 +331,7 @@ function LayoutA({
 /** C · scene first. */
 function LayoutC({
   scene,
+  tow,
   bearing,
   arcs,
   arcsShown,
@@ -293,6 +358,7 @@ function LayoutC({
           {arcsShown && arcs}
         </aside>
       </div>
+      {tow}
       {bearing}
       {chips}
       <div className="fact-row">

@@ -8,6 +8,7 @@ import {
   boatSheet,
   boatSituations,
 } from './myBoat';
+import { buildDeck } from './flashcards';
 import { QUIZ_DIFFICULTIES, makeForward, makeReverse } from './quiz';
 import { BASE_JURISDICTION } from '../data/jurisdictions';
 import type { FactRecord } from './types';
@@ -109,6 +110,17 @@ describe('my boat', () => {
         }
     },
   );
+
+  it.each(KINDS)('deals the %s only her own scenario cards', (_, facts) => {
+    const pool = boatScenarios(facts);
+    const names = new Set(pool.map((p) => p.name));
+    const deck = buildDeck(BASE_JURISDICTION, pool);
+    expect(deck.length).toBeGreaterThan(0);
+    for (const c of deck) {
+      expect(c.kind).toBe('scenario');
+      expect(names.has(c.id.slice(0, c.id.lastIndexOf('|')))).toBe(true);
+    }
+  });
 
   it('names her scenarios the same way on every visit, wherever she lies', () => {
     expect(boatScenarios({ ...SLOOP })).toEqual(boatScenarios(SLOOP));
