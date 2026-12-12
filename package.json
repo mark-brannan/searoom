@@ -28,20 +28,20 @@
     "nav-wright": "github:mark-brannan/nav-wright#f6575e582b0eb9d330f96840cf6cec5d5b5c675f",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
-    "react-intl": "^12.1.6",
+    "react-intl": "^12.2.3",
     "three": "^0.187.0",
     "three-stdlib": "^2.36.1",
     "zustand": "^5.0.16"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.5",
-    "@vitejs/plugin-react": "^6.3.0",
-    "playwright": "^1.65.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.65.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.0.5"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
