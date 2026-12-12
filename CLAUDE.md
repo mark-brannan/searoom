@@ -48,7 +48,7 @@ matches or is a finding they work. A golden reaches Solace only inside a
 judgment call it surfaces, never on its own account: not under a review
 summary's Look at heading, not as a question, not as a card.
 
-**A golden is never the PR's picture.** The goldens rule covers the golden
+**The goldens opt-out is not a picture opt-out.** The goldens rule covers the golden
 files and their diffs, nothing else. Every PR that touches rendered files
 still shows Solace what changed, for approval: a picture or a preview URL in
 its body and its `## Try it` block, as the show-dont-tell check asks
