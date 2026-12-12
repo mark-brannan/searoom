@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { meshCatalog } from 'nav-wright';
 import {
+  BENCHY_FILE,
   FALLBACK_MODEL_URL,
   defaultModelUrl,
   modelUrlForVariant,
@@ -32,6 +33,15 @@ describe('modelVariants', () => {
     const offered = new Set(scenes.flatMap(([, f]) => modelVariants(f).map((v) => v.name)));
     const shipped = meshCatalog.filter((r) => r.kind !== 'calibration').map((r) => r.file);
     expect(shipped.filter((f) => !offered.has(f))).toEqual([]);
+  });
+
+  it('offers Benchy last for every scene, and never as a random pick', () => {
+    for (const [id, facts] of scenes) {
+      const variants = modelVariants(facts);
+      expect(variants.at(-1)?.name, id).toBe(BENCHY_FILE);
+      expect(variants.at(-1)?.label, id).toBe('Benchy');
+      for (let i = 0; i < 20; i++) expect(pickInitialMesh(facts, () => i / 20), id).not.toBe(BENCHY_FILE);
+    }
   });
 
   it('labels each mesh by the catalog name, and no two the same', () => {
