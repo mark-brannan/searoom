@@ -44,7 +44,7 @@ The rule column is this research's reading, not the RYA's.
 | RYA syllabi (Day Skipper, Coastal / Yachtmaster), published in the RYA's syllabus and logbook | © Royal Yachting Association; the RYA's own copy was not located online | Rule and paragraph numbers only |
 | RYA TG10-14 ICC guidance | "© Royal Yachting Association" on every page. CEVNI answer papers are withheld "for obvious reason" | Rule numbers from our own reading; no question text |
 | UNECE Resolution 40 | A UN document. Its reproduction terms were not checked; it names no rules, so nothing is taken from it | Nothing needed |
-| USCG NMC question bank and samples | U.S. federal works, outside copyright under 17 U.S.C. §105 (general law; the NMC page was not reached) | Ids freely. The question text is reproducible too, which no RYA source allows |
+| USCG NMC sample exams | U.S. federal works, no copyright (17 U.S.C. §105); the live bank is closed: see [uscg-question-bank.md](uscg-question-bank.md) | Ids and question text, from the samples alone |
 
 ## What this means for step 2
 
