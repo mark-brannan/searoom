@@ -23,9 +23,46 @@ const states = [
   ['quiz-reverse', '#/quiz?dir=reverse'],
   ['rules', '#/rules'],
   ['sound', '#/sound'],
+  // the due deck's first card, with the jurisdiction, rule and vessel filters
+  ['flashcards', '#/flashcards'],
+  // a Rule 21 light definition: the arc drawn from above over its words. The
+  // two lights that sort before the masthead light are put out of the queue
+  // (box 5, due far off), so the masthead light is the card on top.
+  [
+    'flashcards-light',
+    '#/flashcards',
+    {
+      seed: {
+        'searoom.flashcards.v1': {
+          'light:all_round|definition-to-term': { box: 5, due: 999999 },
+          'light:flashing|definition-to-term': { box: 5, due: 999999 },
+        },
+      },
+      select: { 'select >> nth=1': '21' },
+    },
+  ],
   ['sandbox-power-60m', '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60'],
   ['sandbox-trawler', '#/sandbox?p=power&a=trawling&pos=underway&mw=0&len=30'],
+  // a tug towing two barges over 200 m (#90): three masthead lights on her,
+  // sidelights and a sternlight on each barge
+  [
+    'sandbox-tow',
+    '#/sandbox?p=power&a=towing&pos=underway&mw=1&len=30&tow=250' +
+      '&b=a.being_towed-pos.underway-len.60-rig.line' +
+      '&b=a.being_towed-pos.underway-len.60-rig.line',
+  ],
+  // a seaplane on the water (#90): the power-driven display, and Rule 31
+  // among the rules that fired
+  [
+    'sandbox-seaplane',
+    '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
+  ],
 ];
+// Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
+// no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
+// page is taller than MAX_HEIGHT, and a card per file keeps a new vessel from
+// moving the others.
+states.push(['vessels', '#/vessels', { cards: '.vessel-card' }]);
 const widths = [
   [1280, 900],
   [360, 740],
@@ -107,45 +144,75 @@ async function compare(goldenPng, actualPng) {
 }
 
 let failed = 0;
+let seeded = false;
 for (const [w, h] of widths) {
   await page.setViewportSize({ width: w, height: h });
-  for (const [name, hash] of states) {
+  for (const [name, hash, setup] of states) {
     const file = `${name}-${w}.png`;
     await page.goto(base + hash, { waitUntil: 'networkidle' });
+    // a state may seed localStorage (then the page is loaded again to read it)
+    // and pick select values; the next state starts from what was there before
+    if (setup?.seed || seeded) {
+      await page.evaluate((seed) => {
+        for (const k of ['searoom.flashcards.v1']) localStorage.removeItem(k);
+        for (const [k, v] of Object.entries(seed ?? {}))
+          localStorage.setItem(k, JSON.stringify(v));
+      }, setup?.seed ?? null);
+      await page.reload({ waitUntil: 'networkidle' });
+    }
+    seeded = Boolean(setup?.seed);
+    for (const [sel, value] of Object.entries(setup?.select ?? {}))
+      await page.selectOption(sel, value);
     await page.waitForTimeout(600);
     // Past the viewport: at 360 px the first screen holds only the fact
     // record, so a viewport shot never sees the vessel drawing or the
     // displays. Clipped to the viewport width and MAX_HEIGHT so a long page
-    // (the rules list) stays a reviewable PNG.
-    const height = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
-    const shot = await page.screenshot({
-      fullPage: true,
-      clip: { x: 0, y: 0, width: w, height: Math.min(height, MAX_HEIGHT) },
-    });
-    if (mode === 'update') {
-      writeFileSync(`${goldenDir}/${file}`, shot);
-      console.log('wrote', file);
-      continue;
-    }
-    writeFileSync(`${outDir}/${file}`, shot);
-    if (!existsSync(`${goldenDir}/${file}`)) {
-      console.log('MISSING', file);
-      failed++;
-      continue;
-    }
-    const { fraction, diffPng } = await compare(
-      readFileSync(`${goldenDir}/${file}`),
-      shot,
-    );
-    const pct = (fraction * 100).toFixed(3);
-    if (fraction > MAX_DIFF_FRACTION) {
-      writeFileSync(`${outDir}/diff-${file}`, Buffer.from(diffPng, 'base64'));
-      console.log(`FAIL ${file} ${pct}% differs`);
-      failed++;
+    // (the rules list) stays a reviewable PNG. A `cards` state is shot one
+    // element at a time instead.
+    const shots = [];
+    if (setup?.cards) {
+      const cards = page.locator(setup.cards);
+      for (let i = 0; i < (await cards.count()); i++) {
+        const card = cards.nth(i);
+        const id = await card.getAttribute('id');
+        shots.push([`${name}-${id}-${w}.png`, await card.screenshot()]);
+      }
     } else {
-      console.log(`ok   ${file} ${pct}%`);
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      shots.push([
+        file,
+        await page.screenshot({
+          fullPage: true,
+          clip: { x: 0, y: 0, width: w, height: Math.min(height, MAX_HEIGHT) },
+        }),
+      ]);
+    }
+    for (const [file, shot] of shots) {
+      if (mode === 'update') {
+        writeFileSync(`${goldenDir}/${file}`, shot);
+        console.log('wrote', file);
+        continue;
+      }
+      writeFileSync(`${outDir}/${file}`, shot);
+      if (!existsSync(`${goldenDir}/${file}`)) {
+        console.log('MISSING', file);
+        failed++;
+        continue;
+      }
+      const { fraction, diffPng } = await compare(
+        readFileSync(`${goldenDir}/${file}`),
+        shot,
+      );
+      const pct = (fraction * 100).toFixed(3);
+      if (fraction > MAX_DIFF_FRACTION) {
+        writeFileSync(`${outDir}/diff-${file}`, Buffer.from(diffPng, 'base64'));
+        console.log(`FAIL ${file} ${pct}% differs`);
+        failed++;
+      } else {
+        console.log(`ok   ${file} ${pct}%`);
+      }
     }
   }
 }

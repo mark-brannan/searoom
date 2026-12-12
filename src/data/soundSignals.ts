@@ -1,25 +1,30 @@
-// The signal table: one row per (rule paragraph, trigger), with the sounding
-// pattern that paragraph prescribes.
+// The signal table, read from colregs' Part D data (ADR 0022): every
+// applicability entry that sequences `sound:` elements is a signal here, and
+// `data/sounds.json` says what each element is. Nothing in this file is a
+// copy of the rule: the sequence, the repeat interval, the modality and the
+// citation come from the entries, and the paragraph's words come from the
+// corpus the reader picked (`resolveParagraph`, in the mode).
 //
-// PROVISIONAL — this table is searoom's, not colregs'. colregs carries no
-// Part D data at all: `rules.json`'s skeleton stops at Rule 31 and no corpus
-// has Rules 32-37, because REQ-PART-3 requires the Q-1 ADR
-// (mark-brannan/colregs#168) before any Part D data is written. Q-1 asks
-// whether signals are applicability entries with an `event:` predicate
-// namespace, or a table keyed by (paragraph, trigger) with a `sound:`
-// vocabulary.
-//
-// So this file is shaped like the second candidate, deliberately: when the
-// ADR lands and the data follows, either this file becomes a thin adapter
-// over colregs' table, or `signalsFor()` is rewritten to read entries — and
-// nothing above it changes. `text: null` everywhere is the honest part: the
-// rule paragraphs are upstream's to publish, and the mode shows the Q-1
-// signpost where the text will go rather than a local transcription.
+// What stays searoom's is the sounding of it — how long a bell stroke rings,
+// how a rapid blast is spaced — because the rules name "short", "prolonged"
+// and "rapid" and leave the appliance to the sailor. `soundSignals.test.ts`
+// checks the durations this app plays against those the data states.
 //
 // Situation wording is UI chrome in the message catalog, as every other
-// label in the app is. No rule text is transcribed here.
+// label in the app is.
+//
+// Light signals — Rule 34(b)'s manoeuvring light and 34(d)'s flashes — are
+// entries too, and silent: the whistle signal they supplement is the row,
+// and `silentEntries` names the entries the table leaves to the eye.
 
-import type { SignalPattern } from '../audio/signalPattern';
+import { applicability, rules } from './colregs';
+import {
+  DEFAULT_GAP_S,
+  RAPID_GAP_S,
+  type SignalElement,
+  type SignalPattern,
+  type Sound,
+} from '../audio/signalPattern';
 
 export type SignalCategory =
   | 'manoeuvre' // Rule 34, in sight of one another
@@ -27,246 +32,182 @@ export type SignalCategory =
   | 'attention'; // Rule 36
 
 export interface SoundSignal {
-  /** `<paragraph>.<trigger>` — stable, and the i18n key stem */
+  /** the entry's id without `rule:`, `:` read as `.` — stable, and the i18n key stem */
   id: string;
+  /** the applicability entry this signal is read from */
+  entry: string;
   /** citation unit, as everywhere else in the app */
   paragraph: string;
   rule: string;
   jurisdiction: string;
   category: SignalCategory;
-  /**
-   * What makes her sound it. `event:` because that is the namespace Q-1's
-   * first candidate would need; harmless if the answer is the second.
-   */
+  /** `shall` or `may` — the entry's modality, without its namespace */
+  modality: string;
+  /** what makes her sound it: the entry's `when`, spelled out */
   trigger: string;
   pattern: SignalPattern;
   /**
    * Hull length in metres the whistle band is chosen from when this signal
-   * is sounded on its own — the paragraph's own vessel where it names one
+   * is sounded on its own — the entry's own length floor where it names one
    * (35(g)'s hundred metres), otherwise the mode's picker decides.
    */
   lengthM?: number;
-  /**
-   * The paragraph's text, when colregs carries it. Always null today; the
-   * mode renders the Q-1 signpost in its place.
-   */
-  text: null;
 }
 
-const RAPID = 0.25;
+/**
+ * sounds.json's `sound:` elements, by the sound this app plays for each.
+ * The test checks it names every `sound:` element the file defines; the
+ * file itself is not bundled for it.
+ */
+export const SOUND_OF: Record<string, Sound> = {
+  'sound:short_blast': 'short',
+  'sound:prolonged_blast': 'prolonged',
+  'sound:bell_rapid': 'bell_rapid',
+  'sound:bell_stroke': 'bell',
+  'sound:gong_rapid': 'gong_rapid',
+};
 
-/** Rule 34(d): five short and rapid blasts. */
-const rapidShorts = (n: number): SignalPattern => ({
-  elements: Array.from({ length: n }, () => ({
-    sound: 'short' as const,
-    gapAfterS: RAPID,
-    durationS: 0.8,
-  })),
-});
+/** 35(h)'s "separate and distinct strokes" of the bell. */
+const STROKE_GAP_S = 0.6;
+/** Bell forward, gong aft: the gong follows the bell closely. */
+const BELL_TO_GONG_GAP_S = 0.5;
+/** A rapid blast, as Rule 34(d) asks for: shorter than the Rule 32 second. */
+const RAPID_BLAST_S = 0.8;
 
-const blasts = (
-  sounds: ('short' | 'prolonged')[],
-  repeatEveryS?: number,
-  gapAfterS?: number,
-): SignalPattern => ({
-  elements: sounds.map((sound) => ({ sound, gapAfterS })),
-  repeatEveryS,
-});
+interface DataElement {
+  element: string;
+  count?: number;
+  gap_s?: number;
+  duration_s?: number;
+}
+interface DataSignal {
+  sequence: DataElement[];
+  repeat?: { max_interval_s?: number; min_interval_s?: number };
+  rapid?: boolean;
+  modality?: string;
+}
+interface DataEntry {
+  id: string;
+  jurisdiction: string;
+  cite: string;
+  when?: Record<string, unknown>;
+  signal?: DataSignal[];
+  modality?: string;
+}
 
-export const signals: SoundSignal[] = [
-  // Rule 34(a) — manoeuvring signals, in sight of one another
-  {
-    id: '34a.starboard',
-    paragraph: '34(a)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:altering_course_starboard',
-    pattern: blasts(['short']),
-    text: null,
-  },
-  {
-    id: '34a.port',
-    paragraph: '34(a)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:altering_course_port',
-    pattern: blasts(['short', 'short']),
-    text: null,
-  },
-  {
-    id: '34a.astern',
-    paragraph: '34(a)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:operating_astern_propulsion',
-    pattern: blasts(['short', 'short', 'short']),
-    text: null,
-  },
-  // Rule 34(c) — overtaking in a narrow channel
-  {
-    id: '34c.overtake_starboard',
-    paragraph: '34(c)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:intend_overtake_starboard',
-    pattern: blasts(['prolonged', 'prolonged', 'short']),
-    text: null,
-  },
-  {
-    id: '34c.overtake_port',
-    paragraph: '34(c)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:intend_overtake_port',
-    pattern: blasts(['prolonged', 'prolonged', 'short', 'short']),
-    text: null,
-  },
-  {
-    id: '34c.agreement',
-    paragraph: '34(c)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:agree_to_overtaking',
-    pattern: blasts(['prolonged', 'short', 'prolonged', 'short']),
-    text: null,
-  },
-  // Rule 34(d) — doubt
-  {
-    id: '34d.doubt',
-    paragraph: '34(d)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:doubt',
-    pattern: rapidShorts(5),
-    text: null,
-  },
-  // Rule 34(e) — approaching an obstructed bend
-  {
-    id: '34e.bend',
-    paragraph: '34(e)',
-    rule: '34',
-    jurisdiction: 'intl',
-    category: 'manoeuvre',
-    trigger: 'event:approaching_blind_bend',
-    pattern: blasts(['prolonged']),
-    text: null,
-  },
-  // Rule 35 — restricted visibility
-  {
-    id: '35a.making_way',
-    paragraph: '35(a)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:power_driven_making_way',
-    pattern: blasts(['prolonged'], 120),
-    text: null,
-  },
-  {
-    id: '35b.stopped',
-    paragraph: '35(b)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:power_driven_underway_stopped',
-    // the paragraph names the interval between the two: about two seconds
-    pattern: blasts(['prolonged', 'prolonged'], 120, 2),
-    text: null,
-  },
-  {
-    id: '35c.hampered',
-    paragraph: '35(c)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:hampered_or_sailing_or_fishing_or_towing',
-    pattern: blasts(['prolonged', 'short', 'short'], 120),
-    text: null,
-  },
-  {
-    id: '35e.towed',
-    paragraph: '35(e)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:manned_vessel_towed',
-    pattern: blasts(['prolonged', 'short', 'short', 'short'], 120),
-    text: null,
-  },
-  {
-    id: '35g.anchored',
-    paragraph: '35(g)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:at_anchor',
-    pattern: { elements: [{ sound: 'bell_rapid' }], repeatEveryS: 60 },
-    text: null,
-  },
-  {
-    id: '35g.anchored_100m',
-    paragraph: '35(g)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:at_anchor_100m_or_more',
-    // bell forward, gong aft
-    pattern: {
-      elements: [{ sound: 'bell_rapid', gapAfterS: 0.5 }, { sound: 'gong_rapid' }],
-      repeatEveryS: 60,
-    },
-    lengthM: 120,
-    text: null,
-  },
-  {
-    id: '35g.anchor_warning',
-    paragraph: '35(g)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:at_anchor_warning_of_position',
-    pattern: blasts(['short', 'prolonged', 'short']),
-    text: null,
-  },
-  {
-    id: '35h.aground',
-    paragraph: '35(h)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:aground',
-    pattern: {
-      elements: [
-        { sound: 'bell', gapAfterS: 0.6 },
-        { sound: 'bell', gapAfterS: 0.6 },
-        { sound: 'bell', gapAfterS: 0.9 },
-        { sound: 'bell_rapid', gapAfterS: 0.9 },
-        { sound: 'bell', gapAfterS: 0.6 },
-        { sound: 'bell', gapAfterS: 0.6 },
-        { sound: 'bell' },
-      ],
-      repeatEveryS: 60,
-    },
-    text: null,
-  },
-  {
-    id: '35j.pilot',
-    paragraph: '35(j)',
-    rule: '35',
-    jurisdiction: 'intl',
-    category: 'restricted-visibility',
-    trigger: 'event:pilot_vessel_on_duty',
-    pattern: rapidShorts(4),
-    text: null,
-  },
-];
+/** One entry's signal as a pattern; undefined when it is not for the ear. */
+function patternOf(sig: DataSignal): SignalPattern | undefined {
+  const flat: { sound: Sound; own?: number; gap?: number }[] = [];
+  for (const item of sig.sequence) {
+    const sound = SOUND_OF[item.element];
+    if (!sound) return undefined; // a flash: the light's, not the ear's
+    for (let i = 0; i < (item.count ?? 1); i++) {
+      flat.push({ sound, own: item.duration_s, gap: item.gap_s });
+    }
+  }
+  const elements: SignalElement[] = flat.map((f, i) => {
+    const next = flat[i + 1];
+    let gapAfterS = f.gap;
+    if (gapAfterS === undefined && next) {
+      if (sig.rapid) gapAfterS = RAPID_GAP_S;
+      else if (f.sound === 'bell' && next.sound === 'bell') gapAfterS = STROKE_GAP_S;
+      else if (f.sound === 'bell_rapid' && next.sound === 'gong_rapid')
+        gapAfterS = BELL_TO_GONG_GAP_S;
+      else gapAfterS = DEFAULT_GAP_S;
+    }
+    const el: SignalElement = { sound: f.sound };
+    if (gapAfterS !== undefined) el.gapAfterS = gapAfterS;
+    if (sig.rapid) el.durationS = RAPID_BLAST_S;
+    else if (f.own !== undefined) el.durationS = f.own;
+    return el;
+  });
+  const pattern: SignalPattern = { elements };
+  if (sig.repeat?.max_interval_s) pattern.repeatEveryS = sig.repeat.max_interval_s;
+  return pattern;
+}
+
+function spell(v: unknown): string {
+  if (Array.isArray(v)) return v.join('|');
+  if (v && typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+
+/** An entry's `when`, one `key=value` per condition. */
+function describeWhen(when: Record<string, unknown> | undefined): string {
+  return Object.entries(when ?? {})
+    .map(([k, v]) => `${k}=${spell(v)}`)
+    .join(' · ');
+}
+
+const ruleOf = (cite: string) => cite.replace(/\(.*$/, '');
+
+const categoryOf = (rule: string): SignalCategory | undefined =>
+  rule === '34'
+    ? 'manoeuvre'
+    : rule === '35'
+      ? 'restricted-visibility'
+      : rule === '36'
+        ? 'attention'
+        : undefined;
+
+const pathOrder = Object.keys(rules.skeletons.intl.paragraphs);
+
+const entries = (applicability.entries as unknown as DataEntry[]).filter(
+  (e) => e.jurisdiction === 'intl' && categoryOf(ruleOf(e.cite)),
+);
+
+function build(): SoundSignal[] {
+  const out: SoundSignal[] = [];
+  for (const e of entries) {
+    const rule = ruleOf(e.cite);
+    for (const sig of e.signal ?? []) {
+      const pattern = patternOf(sig);
+      if (!pattern) continue;
+      const floor = (e.when?.['fact:length_m'] as { gte?: number } | undefined)
+        ?.gte;
+      out.push({
+        id: e.id.replace(/^rule:/, '').replace(/:/g, '.'),
+        entry: e.id,
+        paragraph: e.cite,
+        rule,
+        jurisdiction: e.jurisdiction,
+        category: categoryOf(rule)!,
+        modality: (sig.modality ?? e.modality ?? 'modality:shall').replace(
+          /^modality:/,
+          '',
+        ),
+        trigger: describeWhen(e.when),
+        pattern,
+        ...(floor !== undefined ? { lengthM: floor } : {}),
+      });
+    }
+  }
+  // paragraph order as the skeleton spells it; entries of one paragraph keep
+  // the data's order
+  const rank = (s: SoundSignal) => {
+    const i = pathOrder.indexOf(s.paragraph);
+    return i < 0 ? pathOrder.length : i;
+  };
+  return out
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i)
+    .map(({ s }) => s);
+}
+
+export const signals: SoundSignal[] = build();
+
+/**
+ * The Part D entries of Rules 34-36 that carry a signal and no sound: the
+ * manoeuvring light's flashes (34(b), 34(d)). Listed so a test can say the
+ * silence is accounted for rather than a signal dropped.
+ */
+export const silentEntries: string[] = entries
+  .filter(
+    (e) =>
+      (e.signal ?? []).length > 0 &&
+      (e.signal ?? []).every((s) => patternOf(s) === undefined),
+  )
+  .map((e) => e.id);
 
 /**
  * Rule 36 prescribes no pattern — any signal that cannot be mistaken for one
@@ -312,9 +253,9 @@ const ACTION_SIGNALS: Record<string, string> = {
   'action:alter_starboard': '34a.starboard',
   'action:alter_port': '34a.port',
   'action:astern_propulsion': '34a.astern',
-  'action:doubt': '34d.doubt',
-  'action:overtake_starboard': '34c.overtake_starboard',
-  'action:overtake_port': '34c.overtake_port',
+  'action:doubt': '34d',
+  'action:overtake_starboard': '34c_i.starboard',
+  'action:overtake_port': '34c_i.port',
 };
 
 export function signalForAction(action: string): SoundSignal | undefined {

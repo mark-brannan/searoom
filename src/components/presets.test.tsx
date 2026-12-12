@@ -8,7 +8,7 @@ import { Presets } from './Presets';
 import { FactControls } from './FactControls';
 import { catalogs } from '../i18n';
 import { PRESETS } from '../data/presets';
-import { evaluateDisplayIn } from '../engine/evaluate';
+import { evaluateSignalsIn } from '../engine/evaluate';
 import { selectHull } from 'nav-wright';
 import { placeLights } from '../render/navWright';
 import { lights } from '../data/colregs';
@@ -28,7 +28,7 @@ const glows = (markup: string) =>
 describe('presets gallery', () => {
   for (const p of PRESETS) {
     it(`${p.id}: the thumbnail carries every light of her first display`, () => {
-      const display = evaluateDisplayIn('intl', p.facts).displays[0]!;
+      const display = evaluateSignalsIn('intl', p.facts).displays[0]!;
       const placed = placeLights(
         display.lights,
         selectHull(p.facts).spec,
@@ -70,6 +70,23 @@ describe('fact controls', () => {
       const markup = html(<FactControls />);
       expect(markup).toMatch(/<details class="more-activities"[^>]*open/);
       expect(markup).toContain('name="activity-more"');
+    } finally {
+      Object.assign(snapshot, { state: before });
+    }
+  });
+
+  it('offers a seaplane under the special cases of a power-driven vessel only (Rule 31)', () => {
+    const snapshot = useApp.getInitialState();
+    const before = snapshot.state;
+    const withPropulsion = (p: string) =>
+      Object.assign(snapshot, {
+        state: { ...before, facts: { ...before.facts, 'fact:propulsion': p } },
+      });
+    try {
+      withPropulsion('propulsion:power');
+      expect(html(<FactControls />)).toContain(catalogs.en['fact.seaplane']);
+      withPropulsion('propulsion:sail');
+      expect(html(<FactControls />)).not.toContain(catalogs.en['fact.seaplane']);
     } finally {
       Object.assign(snapshot, { state: before });
     }
