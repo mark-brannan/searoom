@@ -47,8 +47,6 @@ export interface SandboxView {
   range: number;
   /** 3D view sky, percent: 0 is black, 100 is a lighter night blue. */
   sky: number;
-  /** 3D view draws Benchy in place of her own model, at her size. */
-  benchy: boolean;
   /** 3D view mesh, by nav-wright file name; '' is the hull's default. */
   mesh: string;
   /** The lights-only view beside the 3D view. */
@@ -143,7 +141,6 @@ export const DEFAULT_SANDBOX: SandboxView = {
   hullHint: 30,
   range: 0.5,
   sky: 0,
-  benchy: false,
   mesh: '',
   bearingAside: true,
   drawer: false,
@@ -342,7 +339,6 @@ export function serialize(state: AppState): string {
     if (sb.hullHint !== d.hullHint) params.set('hh', String(Math.round(sb.hullHint)));
     if (sb.range !== d.range) params.set('rg', String(sb.range));
     if (sb.sky !== d.sky) params.set('bg', String(Math.round(sb.sky)));
-    if (sb.benchy) params.set('benchy', '1');
     if (sb.mesh) params.set('ms', sb.mesh);
     if (!sb.bearingAside) params.set('ba', '0');
     if (sb.drawer) params.set('dd', '1');
@@ -413,13 +409,8 @@ export function deserialize(hash: string): AppState {
     .filter((m): m is FactRecord => m !== null);
   const view = params.get('view');
   if (view === 'model' || view === 'plan') sb.view = view;
-  // the bearing and profile views live in the 3D model now; Benchy's link
-  // lands there with Benchy on
+  // the bearing and profile views live in the 3D model now
   else if (view === 'bearing' || view === 'profile') sb.view = 'model';
-  else if (view === 'benchy') {
-    sb.view = 'model';
-    sb.benchy = true;
-  }
   const th = Number(params.get('th'));
   if (params.has('th') && Number.isFinite(th)) sb.theta = ((th % 360) + 360) % 360;
   const tl = Number(params.get('tl'));
@@ -444,7 +435,6 @@ export function deserialize(hash: string): AppState {
   sb.hullHint = percent(params.get('hh')) ?? sb.hullHint;
   sb.range = rangeNm(params.get('rg')) ?? sb.range;
   sb.sky = percent(params.get('bg')) ?? sb.sky;
-  if (params.get('benchy') === '1') sb.benchy = true;
   sb.mesh = params.get('ms') ?? '';
   if (params.get('ba') === '0') sb.bearingAside = false;
   if (params.get('dd') === '1') sb.drawer = true;
