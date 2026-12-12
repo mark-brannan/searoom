@@ -3,8 +3,10 @@
 // from full at 0.5 nm to gone at 3 nm.
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { IntlProvider } from 'react-intl';
 import { bearingHullOpacity } from 'nav-wright/benchy';
 import { Scene } from '../components/Scene';
+import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { DEFAULT_STATE, RANGE_MAX_NM, RANGE_MIN_NM } from '../state/urlState';
 
@@ -43,13 +45,16 @@ describe('seascape', () => {
   it('a quiz reverse card stays lights only: no sea, no horizon', () => {
     const { facts, jurisdiction } = DEFAULT_STATE;
     const display = evaluateSignalsIn(jurisdiction, facts).displays[0]!;
+    // the exam view says its lights in words, so it needs the catalog
     const html = renderToStaticMarkup(
-      <Scene
-        presentation="mini"
-        facts={facts}
-        lights={display.lights}
-        settings={{ view: 'model', theta: 0 }}
-      />,
+      <IntlProvider locale="en" messages={catalogs.en}>
+        <Scene
+          presentation="mini"
+          facts={facts}
+          lights={display.lights}
+          settings={{ view: 'model', theta: 0 }}
+        />
+      </IntlProvider>,
     );
     expect(html).toContain('scene-svg-black');
     expect(html).not.toContain('bearing-sea');

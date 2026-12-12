@@ -8,8 +8,11 @@ import { gzipSync } from 'node:zlib';
 // The total also carries the mesh Profile view (#191, +5229 B), which loads
 // three.js for the Sandbox's Profile tab, nav-wright's mesh catalog (the
 // Mesh picker's data) and the colregs v0.3.8 / nav-wright 5a959ae pins.
-// Re-measured 536055 B at those pins.
-const CEILING = { main: 125757, total: 562858 };
+// Re-measured 536055 B at those pins. It also carries the tow and
+// pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
+// it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
+// the arc drawing (#117, +1734 B, measured 569252 B).
+const CEILING = { main: 125757, total: 571000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

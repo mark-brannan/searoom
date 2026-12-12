@@ -422,6 +422,66 @@ button {
   transform: translateX(-50%);
 }
 
+/* a tow or pushed group: one row per vessel she tows or pushes */
+.tow-group {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+  min-width: 0;
+}
+
+.tow-members {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+}
+
+.tow-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line, rgba(127, 127, 127, 0.25));
+}
+
+.tow-member-name {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.tow-member .check-row input[type='number'] {
+  width: 4.5em;
+  height: auto;
+}
+
+.tow-add,
+.tow-member-remove {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.tow-member-remove {
+  margin-left: auto;
+  padding: 2px 10px;
+  color: var(--dim);
+}
+
+.tow-panel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 8px;
+}
+
+.tow-displays {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 13.5px;
+}
+
 .check-row {
   display: flex;
   align-items: center;
@@ -522,6 +582,13 @@ select {
   cursor: grabbing;
 }
 
+/* The θ dial lets a vertical swipe scroll the page rather than fight it; a
+   tap or a sideways drag still turns θ, and the range input beside it is the
+   accessible equivalent (#104). !important: the dial sets touch-action inline. */
+.theta-dial {
+  touch-action: pan-y !important;
+}
+
 /* The hull is the profile svg's only bare <g>; each light is a <g opacity>. */
 .profile-stage svg > g:not([opacity]) {
   opacity: var(--hull-opacity, 1);
@@ -531,10 +598,11 @@ select {
   transform: scaleX(-1);
 }
 
-/* Grabbing the vessel turns θ, in the profile as in the 3D view. */
+/* Grabbing the vessel turns θ, in the profile as in the 3D view: a sideways
+   drag turns her, a vertical swipe still scrolls the page (#104). */
 .profile-stage.grab,
 .scene-svg.grab {
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
   user-select: none;
 }
@@ -1216,11 +1284,13 @@ table.corpora th {
   opacity: 0.7;
 }
 
-.signal-text-slot {
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  padding: 10px;
-  margin-top: 8px;
+blockquote.signal-text {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+blockquote.signal-text p {
+  margin: 0;
 }
 
 .signal-note {
@@ -1278,25 +1348,18 @@ table.corpora th {
 }
 
 @media (max-width: 520px) {
+  /* the mode bar along the bottom (#104): the sheet and the page end above it */
+  :root {
+    --mode-bar-h: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
   .app {
-    padding: 0 12px 32px;
+    padding: 0 12px calc(32px + var(--mode-bar-h));
   }
 
   .disclaimer {
     font-size: 12px;
     margin: 0 0 8px;
-  }
-
-  .mode-nav {
-    margin-bottom: 8px;
-    padding-bottom: 8px;
-  }
-
-  /* one row of tabs, scrolled inside itself rather than wrapped */
-  .mode-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .mode-tab,
@@ -1404,7 +1467,7 @@ table.corpora th {
   }
 
   .sandbox-grid:has(.fact-sheet.collapsed) {
-    padding-bottom: 60px;
+    padding-bottom: calc(60px + var(--mode-bar-h));
   }
 
   .sandbox-grid:has(.fact-sheet.collapsed) .scene-panel {
@@ -1433,7 +1496,7 @@ table.corpora th {
   .sandbox-grid:has(.fact-sheet.collapsed) .scene-panel .scene-svg,
   .sandbox-grid:has(.fact-sheet.collapsed) .scene-panel .plan-svg,
   .sandbox-grid:has(.fact-sheet.collapsed) .scene-panel .scene-3d-stack {
-    max-height: max(120px, calc(100dvh - 350px));
+    max-height: max(120px, calc(100dvh - 350px - var(--mode-bar-h)));
   }
 
   .scene-panel .scene-3d-stack {
@@ -1441,10 +1504,12 @@ table.corpora th {
     max-width: 100%;
   }
 
+  /* its top stays at 55dvh, where the pinned scene ends; the bar takes
+     its bottom */
   .fact-sheet {
     position: fixed;
-    inset: auto 0 0 0;
-    height: 45dvh;
+    inset: auto 0 var(--mode-bar-h) 0;
+    height: calc(45dvh - var(--mode-bar-h));
     z-index: 10;
     display: flex;
     flex-direction: column;
@@ -1617,6 +1682,7 @@ nav details > summary {
 .flashcard .scene-svg { max-width: 440px; width: 100%; }
 .flashcard-cite { font-size: 1.6rem; margin: 0.5rem 0; }
 .flashcard-box { margin-right: 0.9rem; }
+.flashcard .light-arc { width: 160px; height: 160px; }
 
 /* Flashcards draw through Scene's mini card (searoom#112): its profile sits
    in a .profile-stage, which the start-aligned grid would shrink to nothing. */
@@ -1790,11 +1856,61 @@ nav details > summary {
 }
 
 @media (max-width: 520px) {
+  /* the header is the mark and the settings button; the tabs leave it */
   .topbar {
     gap: 8px;
-    height: 64px;
-    padding-top: 8px;
+    height: 56px;
+    padding: 6px 0;
     margin-bottom: 8px;
+  }
+
+  .topbar .settings-button {
+    margin-left: auto;
+  }
+
+  /* every mode in one bar along the bottom, under the thumb, none scrolled
+     out of sight (#104) */
+  .topbar .mode-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    box-sizing: border-box;
+    height: var(--mode-bar-h);
+    gap: 0;
+    /* a fallback: at 10 px every mode fits 360 px in English and Finnish */
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 2px env(safe-area-inset-bottom, 0px);
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+
+  /* each tab as wide as its longest word, never narrower than a 44 px
+     target; what is left is shared out */
+  .topbar .mode-nav .mode-tab {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 2px 1px 0;
+    border: 0;
+    border-top: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--dim);
+    font-size: 10px;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: break-word;
+  }
+
+  .topbar .mode-nav .mode-tab-label {
+    display: block;
+    min-width: 42px;
+  }
+
+  .topbar .mode-nav .mode-tab.active {
+    color: var(--text);
+    border-top-color: var(--white-light);
+    background: none;
   }
 
   /* on a phone the mark is the three lights; the word stays for readers */
