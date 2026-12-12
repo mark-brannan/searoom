@@ -330,3 +330,75 @@ describe('flashcards mode', () => {
     expect(serialize({ ...DEFAULT_STATE, mode: 'flashcards' }).startsWith('#/flashcards')).toBe(true);
   });
 });
+
+describe('a seaplane in the URL (#90)', () => {
+  it('round-trips fact:seaplane as sea=1', () => {
+    const state = stateWith({
+      facts: {
+        'fact:propulsion': 'propulsion:power',
+        'fact:activity': 'activity:none',
+        'fact:position': 'position:underway',
+        'fact:making_way': true,
+        'fact:length_m': 11,
+        'fact:seaplane': true,
+      },
+    });
+    const hash = serialize(state);
+    expect(hash).toMatch(/[?&]sea=1/);
+    expect(deserialize(hash)).toEqual(state);
+  });
+});
+
+describe('a tow or pushed group in the URL (#90)', () => {
+  const tug: AppState['facts'] = {
+    'fact:propulsion': 'propulsion:power',
+    'fact:activity': 'activity:towing',
+    'fact:position': 'position:underway',
+    'fact:making_way': true,
+    'fact:length_m': 30,
+    'fact:tow_length_m': 250,
+  };
+  const barge = (len: number, tie: string): AppState['facts'] =>
+    ({
+      'fact:activity': 'activity:being_towed',
+      'fact:position': 'position:underway',
+      'fact:length_m': len,
+      'fact:tow_rigidity': tie,
+    }) as AppState['facts'];
+
+  it('round-trips an ordered list of vessel records', () => {
+    const state = stateWith({
+      facts: tug,
+      group: [barge(60, 'tow_rigidity:line'), barge(42.5, 'tow_rigidity:alongside')],
+    });
+    const hash = serialize(state);
+    expect(hash).toContain('b=a.being_towed-pos.underway-len.60-rig.line');
+    expect(deserialize(hash)).toEqual(state);
+  });
+
+  it('keeps the group beside a preset alias', () => {
+    const state = stateWith({
+      facts: {
+        'fact:propulsion': 'propulsion:power',
+        'fact:activity': 'activity:towing',
+        'fact:position': 'position:underway',
+        'fact:making_way': true,
+        'fact:length_m': 30,
+        'fact:tow_length_m': 150,
+      },
+      group: [barge(60, 'tow_rigidity:line')],
+    });
+    const hash = serialize(state);
+    expect(hash.startsWith('#/sandbox/tug?')).toBe(true);
+    expect(deserialize(hash)).toEqual(state);
+  });
+
+  it('drops a member that spells no fact, and junk values within one', () => {
+    const s = deserialize('#/sandbox?a=towing&b=zz.9&b=len.nope&b=a.flying-len.70');
+    expect(s.group).toEqual([{ 'fact:length_m': 70 }]);
+  });
+
+  it('writes no group param for a lone vessel', () => {
+    expect(serialize(DEFAULT_STATE)).not.toContain('b=');
+  });
+});

@@ -271,3 +271,24 @@ describe('lawful display composition', () => {
             }
   });
 });
+
+describe('Rule 31: a seaplane on the water', () => {
+  const power: FactRecord = {
+    'fact:propulsion': 'propulsion:power',
+    'fact:activity': 'activity:none',
+    'fact:position': 'position:underway',
+    'fact:making_way': true,
+    'fact:length_m': 11,
+  };
+
+  it('is a power-driven vessel with Rule 31 beside her display, which it leaves as it was', () => {
+    const plain = evaluateDisplay(power);
+    const sea = evaluateDisplay({ ...power, 'fact:seaplane': true } as FactRecord);
+    expect(plain.applied).not.toContain('rule:31');
+    expect(sea.applied).toContain('rule:31');
+    // Rule 31 emits no light set: her lights are the power-driven vessel's
+    expect(sea.displays.map((d) => d.lights.map((l) => l.spec))).toEqual(
+      plain.displays.map((d) => d.lights.map((l) => l.spec)),
+    );
+  });
+});

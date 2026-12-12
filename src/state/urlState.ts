@@ -87,6 +87,12 @@ export interface AppState {
   /** which jurisdiction's resolved rule set the app evaluates against */
   jurisdiction: string;
   facts: FactRecord;
+  /**
+   * The vessels `facts` tows or pushes, in order from her, each her own
+   * fact record (Rule 24): a tow or pushed group. Read only while she tows
+   * or pushes (engine/group.ts).
+   */
+  group: FactRecord[];
   sandbox: SandboxView;
   quiz: QuizView;
   rules: RulesView;
@@ -159,6 +165,7 @@ export const DEFAULT_STATE: AppState = {
   mode: 'sandbox',
   jurisdiction: BASE_JURISDICTION,
   facts: DEFAULT_FACTS,
+  group: [],
   sandbox: DEFAULT_SANDBOX,
   quiz: DEFAULT_QUIZ,
   rules: DEFAULT_RULES,
@@ -231,9 +238,11 @@ const FACT_PARAMS: [string, string, 'enum' | 'num' | 'bool', string[]?][] = [
   ['spd', 'fact:max_speed_kn', 'num'],
   ['gear', 'fact:gear_extent_m', 'num'],
   ['cu', 'fact:composite_unit', 'bool'],
+  ['rig', 'fact:tow_rigidity', 'enum', ['line', 'alongside', 'pushed_ahead']],
   ['nd', 'fact:non_displacement', 'bool'],
   ['wig', 'fact:wig', 'bool'],
   ['wns', 'fact:wig_near_surface', 'bool'],
+  ['sea', 'fact:seaplane', 'bool'],
   ['nc', 'fact:near_channel', 'bool'],
   ['ob', 'fact:obstruction_exists', 'bool'],
   ['obs', 'fact:obstruction_side', 'enum', ['port', 'starboard']],
@@ -246,6 +255,55 @@ function enumToParam(v: string): string {
 function paramToEnum(key: string, v: string): string {
   const prefix = key.slice(key.indexOf(':') + 1); // "propulsion"
   return `${prefix}:${v}`;
+}
+
+/** A fact record as [short param, value] pairs, in FACT_PARAMS order. */
+function factPairs(facts: FactRecord): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [short, key, kind] of FACT_PARAMS) {
+    const v = (facts as FactBag)[key];
+    if (v === undefined) continue;
+    if (kind === 'enum') out.push([short, enumToParam(String(v))]);
+    else if (kind === 'bool') out.push([short, v ? '1' : '0']);
+    else out.push([short, String(v)]);
+  }
+  return out;
+}
+
+/** The facts a param lookup spells out; an unknown or junk value is left out. */
+function factsFrom(get: (short: string) => string | null): FactBag {
+  const facts: FactBag = {};
+  for (const [short, key, kind, enumValues] of FACT_PARAMS) {
+    const v = get(short);
+    if (v === null) continue;
+    if (kind === 'enum') {
+      if (enumValues?.includes(v)) facts[key] = paramToEnum(key, v);
+    } else if (kind === 'bool') facts[key] = v === '1';
+    else {
+      const n = Number(v);
+      if (Number.isFinite(n)) facts[key] = n;
+    }
+  }
+  return facts;
+}
+
+// A group member travels as one `b` param, her record in the same short
+// params as the lead's: `b=a.being_towed-len.60-rig.line`. '-' and '.' are
+// left as they are by the query encoder, and no fact value spells either
+// one but a decimal point, so a pair splits at its first '.'.
+export function encodeMember(facts: FactRecord): string {
+  return factPairs(facts)
+    .map(([k, v]) => `${k}.${v}`)
+    .join('-');
+}
+export function decodeMember(s: string): FactRecord | null {
+  const pairs = new Map<string, string>();
+  for (const part of s.split('-')) {
+    const dot = part.indexOf('.');
+    if (dot > 0) pairs.set(part.slice(0, dot), part.slice(dot + 1));
+  }
+  const facts = factsFrom((short) => pairs.get(short) ?? null);
+  return Object.keys(facts).length > 0 ? (facts as FactRecord) : null;
 }
 
 /** The preset whose fact record this is exactly, unless it is the default. */
@@ -265,13 +323,8 @@ function sortedFacts(f: FactRecord): [string, unknown][] {
 // in the URL.
 export function serialize(state: AppState): string {
   const params = new URLSearchParams();
-  for (const [short, key, kind] of FACT_PARAMS) {
-    const v = (state.facts as FactBag)[key];
-    if (v === undefined) continue;
-    if (kind === 'enum') params.set(short, enumToParam(String(v)));
-    else if (kind === 'bool') params.set(short, v ? '1' : '0');
-    else params.set(short, String(v));
-  }
+  for (const [short, v] of factPairs(state.facts)) params.set(short, v);
+  for (const m of state.group) params.append('b', encodeMember(m));
   if (state.jurisdiction !== DEFAULT_STATE.jurisdiction)
     params.set('j', state.jurisdiction);
   if (state.signpost) params.set('sp', state.signpost);
@@ -359,22 +412,15 @@ export function deserialize(hash: string): AppState {
     state.mode === 'sandbox' && segments[1]
       ? PRESETS.find((p) => p.id === segments[1])
       : undefined;
-  const facts: FactBag = {};
-  for (const [short, key, kind, enumValues] of FACT_PARAMS) {
-    const v = params.get(short);
-    if (v === null) continue;
-    if (kind === 'enum') {
-      if (enumValues?.includes(v)) facts[key] = paramToEnum(key, v);
-    } else if (kind === 'bool') facts[key] = v === '1';
-    else {
-      const n = Number(v);
-      if (Number.isFinite(n)) facts[key] = n;
-    }
-  }
+  const facts = factsFrom((short) => params.get(short));
   // query fields refine the aliased preset, or the default record without one
   const base = preset ? preset.facts : DEFAULT_FACTS;
   if (preset || Object.keys(facts).length > 0)
     state.facts = { ...base, ...facts } as FactRecord;
+  state.group = params
+    .getAll('b')
+    .map(decodeMember)
+    .filter((m): m is FactRecord => m !== null);
   const view = params.get('view');
   if (view === 'model' || view === 'plan') sb.view = view;
   // the bearing and profile views live in the 3D model now; Benchy's link

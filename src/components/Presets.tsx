@@ -29,6 +29,8 @@ export function Presets() {
           onClick={() => {
             const change: Patch = {
               facts: { ...p.facts },
+              // a preset is one vessel: any group goes with the record
+              group: [],
               sandbox: { displayIndex: 0, additionsOn: [] },
             };
             const mesh = meshOnChange(facts, p.facts);

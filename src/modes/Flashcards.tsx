@@ -1,12 +1,18 @@
-// Flashcards: a due deck over the quiz scenarios, Leitner boxes in
-// localStorage. Front is a rendered scene or a cite, the back is the other.
+// Flashcards: a due deck, Leitner boxes in localStorage. A scenario from the
+// quiz's pool gives a rendered scene, a cite and a prose situation, any one
+// the front and the answer on the back; a Rule 21 light definition gives the
+// light described by its colour and arc, named on the back.
 
 import { useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import type { IntlShape } from 'react-intl';
+import { LightArc } from '../components/LightArc';
 import { Scene } from '../components/Scene';
 import { describeFacts } from '../components/factLabel';
+import { JURISDICTIONS } from '../data/jurisdictions';
 import { buildDeck, filterDeck } from '../engine/flashcards';
-import type { Card } from '../engine/flashcards';
+import type { Card, LightDefinition, ScenarioCard } from '../engine/flashcards';
+import type { FactRecord } from '../engine/types';
 import {
   BOXES,
   boxCounts,
@@ -21,9 +27,47 @@ import { useJurisdiction } from '../state/store';
 
 const SESSION_CAP = 20;
 
+/** The situation in words: what describeFacts says, and whether it is day. */
+function situationText(intl: IntlShape, facts: FactRecord): string {
+  const parts = [describeFacts(intl, facts)];
+  if ((facts as Record<string, unknown>)['fact:time'] === 'time:day')
+    parts.push(intl.formatMessage({ id: 'flashcards.situation.byDay' }));
+  return parts.filter(Boolean).join(', ');
+}
+
+/** A light definition's front: its colour, character and arc, then where she carries it. */
+function definitionLines(intl: IntlShape, d: LightDefinition): string[] {
+  const colour = d.color
+    ? intl.formatMessage({ id: `color.${d.color}` })
+    : intl.formatMessage({ id: 'flashcards.light.colourFixed' });
+  const character = d.flashes
+    ? d.flashes.max == null
+      ? intl.formatMessage({ id: 'flashcards.light.flashing' }, { min: d.flashes.min })
+      : intl.formatMessage(
+          { id: 'flashcards.light.flashingRange' },
+          { min: d.flashes.min, max: d.flashes.max },
+        )
+    : intl.formatMessage({ id: `flashcards.light.${d.character === 'flashing' ? 'flashingAny' : 'steady'}` });
+  const arc =
+    d.arcDeg == null
+      ? ''
+      : intl.formatMessage({ id: 'flashcards.light.arc' }, { deg: d.arcDeg });
+  return [[colour, character, arc].filter(Boolean).join(', '), d.placement ?? ''].filter(Boolean);
+}
+
+/** How far round the horizon a definition's arc runs, and where it starts. */
+function arcOf(d: LightDefinition): { from: number; span: number } {
+  if (d.arcDeg == null || d.arc == null) return { from: 0, span: 360 };
+  return { from: d.arc.from, span: d.arcDeg };
+}
+
 export function Flashcards() {
-  const jurisdiction = useJurisdiction();
+  const global = useJurisdiction();
   const intl = useIntl();
+  // the deck follows the global jurisdiction until the learner picks another
+  // here; a pick is the mode's own and drops when the global one changes
+  const [pick, setPick] = useState<{ from: string; id: string } | null>(null);
+  const jurisdiction = pick && pick.from === global ? pick.id : global;
   const [boxes, setBoxes] = useState<Boxes>(() => loadBoxes());
   const [rule, setRule] = useState('');
   const [family, setFamily] = useState('');
@@ -86,16 +130,114 @@ export function Flashcards() {
     restart();
   };
 
-  const scene = card && (
+  const pickJurisdiction = (e: { target: { value: string } }) => {
+    setPick({ from: global, id: e.target.value });
+    setRule('');
+    setFamily('');
+    restart();
+  };
+
+  const scenario: ScenarioCard | null = card?.kind === 'scenario' ? card : null;
+  const scene = scenario && (
     <Scene
       presentation="mini"
-      facts={card.facts}
-      lights={card.display.lights}
+      facts={scenario.facts}
+      lights={scenario.display.lights}
       settings={{ view: 'profile', theta: 90 }}
     />
   );
   const cite = card && <p className="flashcard-cite">{card.cite}</p>;
-  const situation = card && <p>{describeFacts(intl, card.facts)}</p>;
+  const situation = scenario && <p>{situationText(intl, scenario.facts)}</p>;
+
+  // what the card asks, and what it shows
+  const front = (c: Card) => {
+    switch (c.direction) {
+      case 'scene-to-cite':
+        return (
+          <>
+            <p>
+              <FormattedMessage id="flashcards.front.scene" />
+            </p>
+            {scene}
+          </>
+        );
+      case 'cite-to-scene':
+        return (
+          <>
+            <p>
+              <FormattedMessage id="flashcards.front.cite" />
+            </p>
+            {cite}
+          </>
+        );
+      case 'situation-to-scene':
+        return (
+          <>
+            <p>
+              <FormattedMessage id="flashcards.front.situation" />
+            </p>
+            <p className="flashcard-cite" data-testid="flashcard-situation">
+              {situationText(intl, (c as ScenarioCard).facts)}
+            </p>
+          </>
+        );
+      case 'definition-to-term': {
+        const d = (c as Extract<Card, { kind: 'definition' }>).definition;
+        return (
+          <>
+            <p>
+              <FormattedMessage id="flashcards.front.light" />
+            </p>
+            <LightArc color={d.color} {...arcOf(d)} />
+            {definitionLines(intl, d).map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </>
+        );
+      }
+    }
+  };
+  const back = (c: Card) => {
+    switch (c.direction) {
+      case 'scene-to-cite':
+        return (
+          <>
+            {cite}
+            {situation}
+          </>
+        );
+      case 'cite-to-scene':
+        return (
+          <>
+            {scene}
+            {situation}
+          </>
+        );
+      case 'situation-to-scene':
+        return (
+          <>
+            {scene}
+            {cite}
+          </>
+        );
+      case 'definition-to-term': {
+        const d = (c as Extract<Card, { kind: 'definition' }>).definition;
+        return (
+          <>
+            <p className="flashcard-cite">
+              {intl.formatMessage({
+                id: d.lightId.replace(':', '.'),
+                defaultMessage: d.term,
+              })}
+            </p>
+            <p>
+              <FormattedMessage id="flashcards.light.rule" values={{ cite: c.cite }} />
+            </p>
+          </>
+        );
+      }
+    }
+  };
 
   return (
     <div>
@@ -104,6 +246,16 @@ export function Flashcards() {
           <FormattedMessage id="flashcards.title" />
         </h2>
         <div className="chips">
+          <label>
+            <FormattedMessage id="jurisdiction.label" />{' '}
+            <select value={jurisdiction} onChange={pickJurisdiction}>
+              {JURISDICTIONS.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {intl.formatMessage({ id: j.labelKey, defaultMessage: j.id })}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             <FormattedMessage id="flashcards.filter.rule" />{' '}
             <select value={rule} onChange={reset(setRule)}>
@@ -139,7 +291,7 @@ export function Flashcards() {
         </p>
 
         {card ? (
-          <div className="flashcard" data-testid="flashcard">
+          <div className="flashcard" data-testid="flashcard" data-direction={card.direction}>
             <p className="elim">
               <FormattedMessage
                 id="flashcards.progress"
@@ -148,29 +300,14 @@ export function Flashcards() {
             </p>
             {!flipped ? (
               <>
-                {card.direction === 'scene-to-cite' ? (
-                  <>
-                    <p>
-                      <FormattedMessage id="flashcards.front.scene" />
-                    </p>
-                    {scene}
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      <FormattedMessage id="flashcards.front.cite" />
-                    </p>
-                    {cite}
-                  </>
-                )}
+                {front(card)}
                 <button className="mode-tab" onClick={() => setFlipped(true)}>
                   <FormattedMessage id="flashcards.flip" />
                 </button>
               </>
             ) : (
               <>
-                {card.direction === 'scene-to-cite' ? cite : scene}
-                {situation}
+                {back(card)}
                 <div className="chips">
                   <button className="mode-tab" onClick={() => answer(false)}>
                     <FormattedMessage id="flashcards.wrong" />
