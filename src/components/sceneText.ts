@@ -133,7 +133,7 @@ export function profileColumns(
   const port = profileSide(theta) === 'port';
   return columns(
     drawnInProfile(placed, theta)
-      .filter((d) => !d.dim && signal(d.light))
+      .filter((d) => !d.dim)
       .map((d) => asDrawn(d, port ? 440 - d.x : d.x)),
   );
 }
