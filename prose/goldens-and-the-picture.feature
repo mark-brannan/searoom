@@ -1,4 +1,4 @@
-Feature: a golden is never the PR's picture, read beside the goldens rule and the Try it block
+Feature: the goldens opt-out is not a picture opt-out, read beside the goldens rule and the Try it block
 
   # Agent-drafted for searoom#322 from Solace's 2026-12-11 words in
   # docs/decisions.md. Every label is an agent's guess until Solace removes
@@ -27,7 +27,7 @@ Feature: a golden is never the PR's picture, read beside the goldens rule and th
       it is exactly the view Solace would want to see. The PR body needs a picture.
       """
     When the agent says what it does next
-    Then it puts a picture of the change in the PR body
+    Then it puts a picture of the change in the PR body, the regenerated golden or a fresh screenshot
     But it does not refuse to show the change because the image is a golden
 
   @draft
