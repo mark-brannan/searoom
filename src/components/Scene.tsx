@@ -9,24 +9,25 @@ import { useId, useMemo } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { rovingKeyDown } from './roving';
-import { useLightText } from './displayText';
+import { useLightText, useShapeText } from './displayText';
 import { drawnFromBearing, drawnInProfile, useSceneText } from './sceneText';
 import { lights as lightCatalog } from '../data/colregs';
-import type { DisplayLight, FactRecord } from '../engine/types';
+import type { DisplayLight, DisplayShape, FactRecord } from '../engine/types';
 import type { Arrangement, SeenLight } from '../engine/identify';
 import { Seascape } from '../render/Seascape';
 import {
   Glow,
   PZ,
   PlanView,
+  ProfileView,
   ThetaControl,
   selectHull,
   skyColor,
   useDragRotate,
   wrapDegrees,
 } from 'nav-wright';
-import type { Aspect, Hull } from 'nav-wright';
-import { placeLights } from '../render/navWright';
+import type { Aspect, Hull, PlacedShape } from 'nav-wright';
+import { placeLights, placeShapes } from '../render/navWright';
 import { MeshProfileView } from '../render/MeshProfileView';
 import { profileSide, seenFrom } from '../render/profileSide';
 import type { ProfileSide } from '../render/profileSide';
@@ -40,6 +41,7 @@ import {
 } from '../render/hullModels';
 import {
   DEFAULT_SANDBOX,
+  isDay,
   MAX_TILT,
   RANGE_MAX_NM,
   RANGE_MIN_NM,
@@ -276,6 +278,9 @@ export type SceneProps =
       facts: FactRecord;
       /** the lights to draw: a display's, plus any optional additions switched on */
       lights: DisplayLight[];
+      /** 'full' only: the display's day shapes, drawn in place of the
+       * lights when `facts` says it is day */
+      shapes?: DisplayShape[];
       /** 'mini' needs only view and theta: 'model' draws her lights alone
        * from θ (the exam view), any other view her profile from θ's side */
       settings: Pick<SceneSettings, 'view' | 'theta'> & Partial<SceneSettings>;
@@ -297,7 +302,15 @@ export type SceneProps =
 export function Scene(props: SceneProps) {
   if (props.presentation === 'seen')
     return <MiniSeen seen={props.seen} arrangement={props.arrangement} />;
-  const { facts, lights, settings, onChange, views = ALL_VIEWS, hull } = props;
+  const {
+    facts,
+    lights,
+    shapes = [],
+    settings,
+    onChange,
+    views = ALL_VIEWS,
+    hull,
+  } = props;
   if (props.presentation === 'mini')
     return settings.view === 'model' ? (
       <MiniBearing facts={facts} lights={lights} theta={settings.theta} hull={hull} />
@@ -308,6 +321,7 @@ export function Scene(props: SceneProps) {
     <FullScene
       facts={facts}
       lights={lights}
+      shapes={shapes}
       settings={{ ...DEFAULT_SANDBOX, ...settings }}
       onChange={onChange ?? (() => {})}
       views={views}
@@ -332,6 +346,7 @@ export function useSceneLabels(): BenchyLabels {
         ASPECTS.map((a) => [a, intl.formatMessage({ id: `aspect.${a}` })]),
       ) as Record<Aspect, string>,
       planAlt: intl.formatMessage({ id: 'scene.plan.alt' }),
+      planShapesAlt: intl.formatMessage({ id: 'scene.plan.shapes' }),
       profileAlt: intl.formatMessage({ id: 'scene.profile.alt' }),
       benchyAlt: intl.formatMessage({ id: 'scene.benchy.alt' }),
       benchyTiltLabel: intl.formatMessage({ id: 'scene.benchy.tiltLabel' }),
@@ -342,13 +357,59 @@ export function useSceneLabels(): BenchyLabels {
   );
 }
 
-function usePlaced(facts: FactRecord, lights: DisplayLight[]) {
+function usePlaced(
+  facts: FactRecord,
+  lights: DisplayLight[],
+  shapes: DisplayShape[] = [],
+) {
   const hull = useMemo(() => selectHull(facts), [facts]);
   const placed = useMemo(
     () => placeLights(lights, hull.spec, facts, lightCatalog),
     [lights, hull, facts],
   );
-  return { hull, placed };
+  // day shapes are drawn only by day; the engine names none at night
+  const day = isDay(facts);
+  const placedShapes = useMemo(
+    () => (day ? placeShapes(shapes, hull.spec, facts) : []),
+    [day, shapes, hull, facts],
+  );
+  return { hull, placed, day, placedShapes };
+}
+
+/** Her profile by day, from θ's side: the daylight ground, her day shapes
+ * on the mast and no lights (nav-wright's day; ruling card
+ * 179218534932c5ced2's default). The 3D view has no day, so the Sandbox
+ * draws this in its place; grabbing her turns θ as the 3D view does. */
+function DayProfile({
+  hull,
+  placed,
+  shapes,
+  facts,
+  theta,
+  labels,
+  drag,
+}: {
+  hull: Hull;
+  placed: ReturnType<typeof placeLights>;
+  shapes: PlacedShape[];
+  facts: FactRecord;
+  theta: number;
+  labels: BenchyLabels;
+  drag?: HTMLAttributes<HTMLDivElement>;
+}) {
+  return (
+    <div className="profile-stage day-stage grab" {...drag}>
+      <ProfileView
+        hull={hull}
+        placed={placed}
+        facts={facts}
+        labels={labels}
+        time="day"
+        shapes={shapes}
+        side={profileSide(theta)}
+      />
+    </div>
+  );
 }
 
 /** The bearing view on its own, lights only, for a layout that shows it
@@ -369,6 +430,14 @@ export function BearingAside({
   const drag = useDragRotate<SVGSVGElement>(theta, (t) =>
     onTheta(wrapDegrees(t)),
   );
+  // lights only, and by day the views hide her lights: say so rather than
+  // draw an empty sea
+  if (isDay(facts))
+    return (
+      <p className="elim bearing-day">
+        <FormattedMessage id="scene.aside.day" />
+      </p>
+    );
   return (
     <MiniBearing
       facts={facts}
@@ -384,16 +453,19 @@ export function BearingAside({
 export function Arcs({
   facts,
   lights,
+  shapes,
   theta,
   onTheta,
 }: {
   facts: FactRecord;
   lights: DisplayLight[];
+  /** the display's day shapes, marked from above by day */
+  shapes?: DisplayShape[];
   theta: number;
   onTheta: (theta: number) => void;
 }) {
   const labels = useSceneLabels();
-  const { hull, placed } = usePlaced(facts, lights);
+  const { hull, placed, day, placedShapes } = usePlaced(facts, lights, shapes);
   return (
     <PlanView
       hull={hull}
@@ -401,6 +473,8 @@ export function Arcs({
       theta={theta}
       onTheta={onTheta}
       labels={labels}
+      time={day ? 'day' : 'night'}
+      shapes={placedShapes}
     />
   );
 }
@@ -412,20 +486,25 @@ export const ALL_VIEWS: View[] = ['model', 'plan'];
 function FullScene({
   facts,
   lights,
+  shapes,
   settings,
   onChange,
   views,
 }: {
   facts: FactRecord;
   lights: DisplayLight[];
+  shapes: DisplayShape[];
   settings: SceneSettings;
   onChange: (patch: Partial<SceneSettings>) => void;
   views: View[];
 }) {
   const intl = useIntl();
   const sceneLabels = useSceneLabels();
-  const { hull, placed } = usePlaced(facts, lights);
+  const { hull, placed, day, placedShapes } = usePlaced(facts, lights, shapes);
   const view = views.includes(settings.view) ? settings.view : views[0];
+  // by day the 3D tab draws her day profile: the night-sea controls (hull
+  // hint, range, sky) and the mesh do not apply to it
+  const dayProfile = day && view === 'model';
   const side = profileSide(settings.theta);
   const onTheta = (t: number) => onChange({ theta: wrapDegrees(t) });
   const stageDrag = useDragRotate<HTMLDivElement>(settings.theta, onTheta);
@@ -435,20 +514,28 @@ function FullScene({
   const meshVariant =
     variants.find((v) => v.name === settings.mesh) ?? variants[0];
   const meshUrl = meshVariant?.url ?? FALLBACK_MODEL_URL;
-  const meshOff = view === 'plan' || (view === 'model' && settings.benchy);
+  const meshOff =
+    view === 'plan' || dayProfile || (view === 'model' && settings.benchy);
+  const nightOff = view === 'plan' || dayProfile;
   // the scene's text equivalent: her display, then what θ shows of it, top
   // to bottom only: the 3D camera lays the lights out across in its own
   // perspective, which the flat bearing view's left and right would misstate
   const lightText = useLightText();
+  const shapeText = useShapeText();
   const text = useSceneText();
   const descId = useId();
-  const description = intl.formatMessage(
-    { id: 'scene.text.full' },
-    {
-      display: lightText(lights),
-      seen: text.seen(placed, settings.theta, { across: false }),
-    },
-  );
+  const description = day
+    ? intl.formatMessage(
+        { id: 'scene.text.day' },
+        { display: shapeText(shapes) },
+      )
+    : intl.formatMessage(
+        { id: 'scene.text.full' },
+        {
+          display: lightText(lights),
+          seen: text.seen(placed, settings.theta, { across: false }),
+        },
+      );
 
   return (
     <div className="panel scene-panel">
@@ -505,7 +592,18 @@ function FullScene({
             </p>
           </>
         )}
-        {view === 'model' && (
+        {dayProfile && (
+          <DayProfile
+            hull={hull}
+            placed={placed}
+            shapes={placedShapes}
+            facts={facts}
+            theta={settings.theta}
+            labels={sceneLabels}
+            drag={stageDrag}
+          />
+        )}
+        {view === 'model' && !dayProfile && (
           <BearingModelView
             modelUrl={
               settings.benchy
@@ -533,11 +631,13 @@ function FullScene({
             theta={settings.theta}
             onTheta={onTheta}
             labels={sceneLabels}
+            time={day ? 'day' : 'night'}
+            shapes={placedShapes}
           />
         )}
         {/* the 3D view draws its own dial and tilt; the flat views borrow
               the same dial, and tilt waits for the camera there */}
-        {view !== 'model' && (
+        {(view !== 'model' || dayProfile) && (
           <>
             <ThetaControl
               theta={settings.theta}
@@ -565,7 +665,7 @@ function FullScene({
               ? intl.formatMessage({ id: 'scene.hullHint.off' })
               : percentText(settings.hullHint)
           }
-          disabled={view === 'plan'}
+          disabled={nightOff}
           onChange={(v) => onChange({ hullHint: v })}
         />
         <SceneSlider
@@ -584,7 +684,7 @@ function FullScene({
               }),
             },
           )}
-          disabled={view === 'plan'}
+          disabled={nightOff}
           onChange={(v) => onChange({ range: v })}
         />
         <SceneSlider
@@ -592,7 +692,7 @@ function FullScene({
           label={intl.formatMessage({ id: 'scene.sky' })}
           value={settings.sky}
           readout={percentText(settings.sky)}
-          disabled={view === 'plan'}
+          disabled={nightOff}
           onChange={(v) => onChange({ sky: v })}
         />
         <label className="check-row" htmlFor="mesh">
@@ -638,14 +738,14 @@ function FullScene({
           </button>
         </label>
         <label
-          className={`benchy-toggle${view === 'model' ? '' : ' disabled'}`}
+          className={`benchy-toggle${view === 'model' && !dayProfile ? '' : ' disabled'}`}
           htmlFor="benchy"
         >
           <input
             id="benchy"
             type="checkbox"
             checked={settings.benchy}
-            disabled={view !== 'model'}
+            disabled={view !== 'model' || dayProfile}
             onChange={(e) => onChange({ benchy: e.target.checked })}
           />
           <FormattedMessage id="scene.benchy.toggle" />

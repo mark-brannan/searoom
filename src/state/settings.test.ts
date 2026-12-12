@@ -62,6 +62,14 @@ describe('settings persistence', () => {
     expect(s.jurisdiction).toBe('intl');
   });
 
+  it('opens a bare visit by day when day is the stored default; a link names its own time', () => {
+    saveSettings({ dayNight: 'day' });
+    expect(stateFromHash('').facts['fact:time']).toBe('time:day');
+    expect(stateFromHash('#/sandbox/trawler').facts['fact:time']).toBeUndefined();
+    saveSettings({ dayNight: 'night' });
+    expect(stateFromHash('').facts['fact:time']).toBeUndefined();
+  });
+
   it('round-trips all six and merges partial saves', () => {
     const corpus = corporaFor(other)[0].id;
     saveSettings({

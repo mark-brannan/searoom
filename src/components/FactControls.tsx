@@ -47,6 +47,11 @@ const ACTIVITIES_MORE = [
   'activity:pilot',
   'activity:diving',
 ];
+// Rule 20(d)'s gate. Night is the record without the fact (Rule 20(b)'s
+// default), so a night link reads as it always did.
+const TIMES = ['time:night', 'time:day'];
+// a tow length is hers to state while she tows or is towed (24(a), 24(e))
+const TOW_ACTIVITIES = ['activity:towing', 'activity:being_towed'];
 const POSITIONS = [
   'position:underway',
   'position:anchored',
@@ -155,9 +160,11 @@ export function FactControls() {
   const setActivity = (v: string) => {
     const updates: FactPatch = { 'fact:activity': v };
     const remove: string[] = [];
-    if (v !== 'activity:towing') remove.push('fact:tow_length_m');
+    if (!TOW_ACTIVITIES.includes(v)) remove.push('fact:tow_length_m');
     else if (facts['fact:tow_length_m'] === undefined)
       updates['fact:tow_length_m'] = 150;
+    if (v !== 'activity:being_towed') remove.push('fact:partly_submerged');
+    if (v !== 'activity:diving') remove.push('fact:full_display_impracticable');
     if (v !== 'activity:fishing') remove.push('fact:gear_extent_m');
     if (v !== 'activity:pushing') remove.push('fact:composite_unit');
     else if (facts['fact:composite_unit'] === undefined)
@@ -199,6 +206,22 @@ export function FactControls() {
 
       <div className="fact-group">
         <span className="fact-label">
+          <FormattedMessage id="fact.time" />
+        </span>
+        <Segmented
+          name="time"
+          values={TIMES}
+          current={facts['fact:time'] ?? 'time:night'}
+          onChange={(v) =>
+            v === 'time:day'
+              ? setFacts({ 'fact:time': v })
+              : setFacts({}, ['fact:time'])
+          }
+        />
+      </div>
+
+      <div className="fact-group">
+        <span className="fact-label">
           <FormattedMessage id="fact.propulsion" />
         </span>
         <Segmented
@@ -206,11 +229,13 @@ export function FactControls() {
           values={PROPULSIONS}
           current={propulsion}
           onChange={(v) =>
-            // a seaplane is power-driven on the water (3(e)): the fact goes
-            // with the power
+            // a seaplane (3(e)) and a vessel motorsailing (3(c)) are
+            // power-driven: those facts go with the power
             setFacts(
               { 'fact:propulsion': v },
-              v === 'propulsion:power' ? [] : ['fact:seaplane'],
+              v === 'propulsion:power'
+                ? []
+                : ['fact:seaplane', 'fact:motorsailing'],
             )
           }
         />
@@ -258,7 +283,8 @@ export function FactControls() {
             if (v !== 'position:anchored') remove.push('fact:near_channel');
             else if (facts['fact:near_channel'] === undefined)
               updates['fact:near_channel'] = true;
-            if (v !== 'position:underway') remove.push('fact:making_way');
+            if (v !== 'position:underway')
+              remove.push('fact:making_way', 'fact:motorsailing');
             else if (facts['fact:making_way'] === undefined)
               updates['fact:making_way'] = true;
             setFacts(updates, remove);
@@ -328,7 +354,7 @@ export function FactControls() {
         m
       </div>
 
-      {activity === 'activity:towing' && (
+      {TOW_ACTIVITIES.includes(String(activity)) && (
         <TowLength
           value={Number(facts['fact:tow_length_m'] ?? 150)}
           thresholdM={threshold?.thresholdM}
@@ -428,6 +454,18 @@ export function FactControls() {
                 onChange={(v) => setFacts({ 'fact:wig_near_surface': v })}
               />
             )}
+            {position === 'position:underway' && (
+              <Check
+                id="msl"
+                labelId="fact.motorsailing"
+                checked={facts['fact:motorsailing'] === true}
+                onChange={(v) =>
+                  v
+                    ? setFacts({ 'fact:motorsailing': true })
+                    : setFacts({}, ['fact:motorsailing'])
+                }
+              />
+            )}
             <Check
               id="sea"
               labelId="fact.seaplane"
@@ -462,6 +500,30 @@ export function FactControls() {
               kn
             </div>
           </>
+        )}
+        {activity === 'activity:being_towed' && (
+          <Check
+            id="psub"
+            labelId="fact.partlySubmerged"
+            checked={facts['fact:partly_submerged'] === true}
+            onChange={(v) =>
+              v
+                ? setFacts({ 'fact:partly_submerged': true })
+                : setFacts({}, ['fact:partly_submerged'])
+            }
+          />
+        )}
+        {activity === 'activity:diving' && (
+          <Check
+            id="fdi"
+            labelId="fact.fullDisplayImpracticable"
+            checked={facts['fact:full_display_impracticable'] === true}
+            onChange={(v) =>
+              v
+                ? setFacts({ 'fact:full_display_impracticable': true })
+                : setFacts({}, ['fact:full_display_impracticable'])
+            }
+          />
         )}
         {activity === 'activity:ram_underwater' && (
           <>

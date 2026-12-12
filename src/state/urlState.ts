@@ -245,6 +245,11 @@ const FACT_PARAMS: [string, string, 'enum' | 'num' | 'bool', string[]?][] = [
   ['nc', 'fact:near_channel', 'bool'],
   ['ob', 'fact:obstruction_exists', 'bool'],
   ['obs', 'fact:obstruction_side', 'enum', ['port', 'starboard']],
+  ['msl', 'fact:motorsailing', 'bool'],
+  ['fdi', 'fact:full_display_impracticable', 'bool'],
+  ['psub', 'fact:partly_submerged', 'bool'],
+  // Rule 20(d)'s gate: absent is night, Rule 20(b)'s default
+  ['t', 'fact:time', 'enum', ['day', 'night']],
 ];
 
 // enum values travel as their suffix ("propulsion:sail" -> "sail")
@@ -286,14 +291,17 @@ function factsFrom(get: (short: string) => string | null): FactBag {
   return withoutSeaplaneUnderSail(facts);
 }
 
-// A seaplane is power-driven on the water (Rule 3(e)); the controls drop the
-// fact when propulsion leaves power, so a link must not carry it under sail
-// or oars either, or it would be evaluated unseen.
+// A seaplane is power-driven on the water (Rule 3(e)), and so is a vessel
+// motorsailing (Rule 3(c)); the controls drop both facts when propulsion
+// leaves power, so a link must not carry them under sail or oars either, or
+// they would be evaluated unseen.
+const POWER_ONLY = ['fact:seaplane', 'fact:motorsailing'];
 function withoutSeaplaneUnderSail(facts: FactBag): FactBag {
   const p = facts['fact:propulsion'];
-  if (p === undefined || p === 'propulsion:power' || facts['fact:seaplane'] === undefined)
-    return facts;
-  const { 'fact:seaplane': _drop, ...rest } = facts;
+  if (p === undefined || p === 'propulsion:power') return facts;
+  if (!POWER_ONLY.some((k) => facts[k] !== undefined)) return facts;
+  const rest = { ...facts };
+  for (const k of POWER_ONLY) delete rest[k];
   return rest;
 }
 
@@ -316,15 +324,26 @@ export function decodeMember(s: string): FactRecord | null {
   return Object.keys(facts).length > 0 ? (facts as FactRecord) : null;
 }
 
-/** The preset whose fact record this is exactly, unless it is the default. */
+/** Whether the record states day (Rule 20(d)); absent is night. */
+export function isDay(facts: FactRecord): boolean {
+  return (facts as FactBag)['fact:time'] === 'time:day';
+}
+
+// The time of day is the hour she is seen at, not who she is: a preset is
+// the same vessel by day, so its alias stands and `t` travels beside it.
+const TIME_KEY = 'fact:time';
+
+/** The preset whose fact record this is exactly, the time aside, unless it
+ * is the default. */
 function presetAlias(facts: FactRecord): string | null {
-  if (JSON.stringify(sortedFacts(facts)) === JSON.stringify(sortedFacts(DEFAULT_FACTS)))
-    return null;
   const want = JSON.stringify(sortedFacts(facts));
+  if (want === JSON.stringify(sortedFacts(DEFAULT_FACTS))) return null;
   return PRESETS.find((p) => JSON.stringify(sortedFacts(p.facts)) === want)?.id ?? null;
 }
 function sortedFacts(f: FactRecord): [string, unknown][] {
-  return Object.entries(f).sort(([a], [b]) => a.localeCompare(b));
+  return Object.entries(f)
+    .filter(([k]) => k !== TIME_KEY)
+    .sort(([a], [b]) => a.localeCompare(b));
 }
 
 // The codec writes the situation and preferences always, and the view state
@@ -360,7 +379,8 @@ export function serialize(state: AppState): string {
     // a preset's name stands in for its fact record
     const alias = presetAlias(state.facts);
     if (alias) {
-      for (const [short] of FACT_PARAMS) params.delete(short);
+      for (const [short, key] of FACT_PARAMS)
+        if (key !== TIME_KEY) params.delete(short);
       path = `/sandbox/${alias}`;
     }
   } else if (state.mode === 'rules') {

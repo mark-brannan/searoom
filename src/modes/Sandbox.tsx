@@ -19,10 +19,12 @@ import { TowScene } from '../components/TowScene';
 import { useDisplayText } from '../components/displayText';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { evaluateMembers, groupOf, leadRecord } from '../engine/group';
-import type { DisplayEvaluation } from '../engine/types';
+import type { DisplayEvaluation, DisplayShape } from '../engine/types';
+import { isDay } from '../state/urlState';
 import type { SandboxView, View } from '../state/urlState';
 
 const ARCS_KEY = 'searoom.arcs';
+const NO_SHAPES: DisplayShape[] = [];
 
 function useArcsShown(): [boolean, (shown: boolean) => void] {
   const [shown, setShown] = useState(() => {
@@ -70,12 +72,14 @@ function ArcsToggle({
 function Announcer({
   evaln,
   current,
+  day,
 }: {
   evaln: DisplayEvaluation;
   current: number;
+  day: boolean;
 }) {
   const intl = useIntl();
-  const { lightText, whyText } = useDisplayText(evaln);
+  const { shownText, whyText } = useDisplayText(evaln, day);
   const count = intl.formatMessage(
     { id: 'sandbox.displays.title' },
     { count: evaln.displays.length },
@@ -86,7 +90,7 @@ function Announcer({
       {display
         ? intl.formatMessage(
             { id: 'sandbox.announce' },
-            { count, lights: lightText(display.lights), why: whyText(display) },
+            { count, lights: shownText(display), why: whyText(display) },
           )
         : count}
     </p>
@@ -122,6 +126,7 @@ export function Sandbox() {
   }, [sb.displayIndex, current, patch]);
 
   const display = evaln.displays[current];
+  const day = isDay(facts);
   const lights = useMemo(() => {
     if (!display) return [];
     const additionLights = evaln.optionalAdditions
@@ -129,6 +134,15 @@ export function Sandbox() {
       .flatMap((a) => a.lights);
     return [...display.lights, ...additionLights];
   }, [display, evaln, sb.additionsOn]);
+  // by day, her display's shapes and those of any addition switched on (28's
+  // cylinder is one)
+  const shapes = useMemo(() => {
+    if (!display || !day) return NO_SHAPES;
+    const additionShapes = evaln.optionalAdditions
+      .filter((a) => sb.additionsOn.includes(a.id))
+      .flatMap((a) => a.shapes);
+    return [...display.shapes, ...additionShapes];
+  }, [display, day, evaln, sb.additionsOn]);
 
   const [arcsShown, setArcsShown] = useArcsShown();
   // the arcs leave the tabs while they are on screen beside the scene
@@ -145,6 +159,7 @@ export function Sandbox() {
     <Scene
       facts={facts}
       lights={lights}
+      shapes={shapes}
       settings={sb}
       onChange={patch}
       views={views}
@@ -154,6 +169,7 @@ export function Sandbox() {
     <Arcs
       facts={facts}
       lights={lights}
+      shapes={shapes}
       theta={sb.theta}
       onTheta={(theta) => patch({ theta })}
     />
@@ -165,6 +181,7 @@ export function Sandbox() {
       onDisplayIndex={(i) => patch({ displayIndex: i })}
       additionsOn={sb.additionsOn}
       onAdditionsOn={(ids) => patch({ additionsOn: ids })}
+      day={day}
     />
   );
   const rules = <RulesPanel evaln={evaln} jurisdiction={jurisdiction} />;
@@ -243,7 +260,7 @@ export function Sandbox() {
   );
   return (
     <>
-      <Announcer evaln={evaln} current={current} />
+      <Announcer evaln={evaln} current={current} day={day} />
       {layoutEl}
     </>
   );

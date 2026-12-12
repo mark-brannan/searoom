@@ -5,7 +5,14 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { AppState, Mode, SliceKey, StatePatch } from './urlState';
-import { SLICES, defaultCorpusFor, deserialize, serialize, slicesIn } from './urlState';
+import {
+  SLICES,
+  defaultCorpusFor,
+  deserialize,
+  isDay,
+  serialize,
+  slicesIn,
+} from './urlState';
 import { saveSettings, stateFromHash } from './settings';
 
 /** A change to the state; a slice in it is merged into that slice. */
@@ -127,6 +134,9 @@ export const usePrefs = (): Pick<AppState, 'locale' | 'corpus' | 'signpost'> =>
   );
 export const useMode = (): Mode => useApp((s) => s.state.mode);
 export const useJurisdiction = (): string => useApp((s) => s.state.jurisdiction);
+/** Whether the Sandbox's record states day; every other mode is night. */
+export const useSandboxDay = (): boolean =>
+  useApp((s) => s.state.mode === 'sandbox' && isDay(s.state.facts));
 
 /** Inputs with their own text undo keep ctrl/cmd+Z; a slider, box or select has none. */
 const OWN_UNDO = /^(text|search|number|email|url|tel|password)$/;

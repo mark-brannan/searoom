@@ -9,6 +9,7 @@ import type { Gate, LightPart } from './displayReason';
 import type {
   Display,
   DisplayLight,
+  DisplayShape,
   DisplayEvaluation,
   Modality,
 } from '../engine/types';
@@ -71,9 +72,37 @@ export function useLightText() {
   return lightText;
 }
 
-export function useDisplayText(evaln: DisplayEvaluation) {
+/** A display's day shapes in the package catalog's words, top to bottom as
+ * the data lists them: "ball + diamond + ball". */
+export function useShapeText() {
+  const intl = useIntl();
+  return (shapes: readonly DisplayShape[]) => {
+    if (shapes.length === 0)
+      return intl.formatMessage({ id: 'sandbox.display.shape.none' });
+    return shapes
+      .map(({ spec }) => {
+        const shape = intl
+          .formatMessage({ id: `shape.${spec.shape.replace(/^shape:/, '')}` })
+          .toLocaleLowerCase(intl.locale);
+        return (spec.count ?? 1) > 1
+          ? intl.formatMessage(
+              { id: 'sandbox.display.shape.counted' },
+              { count: spec.count, shape },
+            )
+          : shape;
+      })
+      .join(' + ');
+  };
+}
+
+export function useDisplayText(evaln: DisplayEvaluation, day = false) {
   const intl = useIntl();
   const lightText = useLightText();
+  const shapeText = useShapeText();
+  // What she shows: by day her shapes, since the views hide her lights then
+  // (ruling card 179218534932c5ced2's default); by night her lights.
+  const shownText = (d: Display) =>
+    day ? shapeText(d.shapes) : lightText(d.lights);
 
   // `< 50 m`, `<= 7 kn`: symbols and SI units, not prose, so the only
   // translated part is the "no gate" case.
@@ -131,5 +160,5 @@ export function useDisplayText(evaln: DisplayEvaluation) {
     );
   };
 
-  return { lightText, whyText, additionWhyText };
+  return { lightText, shapeText, shownText, whyText, additionWhyText };
 }
