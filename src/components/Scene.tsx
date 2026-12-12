@@ -5,21 +5,21 @@
 // the lights a learner says they saw, on the night sea, with no vessel under
 // them yet (Identify).
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { rovingKeyDown } from './roving';
+import { useLightText } from './displayText';
+import { drawnFromBearing, drawnInProfile, useSceneText } from './sceneText';
 import { lights as lightCatalog } from '../data/colregs';
 import type { DisplayLight, FactRecord } from '../engine/types';
 import type { Arrangement, SeenLight } from '../engine/identify';
 import { SEASCAPE_SEA, Seascape } from '../render/Seascape';
 import {
   Glow,
-  PX,
   PZ,
   PlanView,
   ThetaControl,
-  bearingInArc,
   selectHull,
   skyColor,
   useDragRotate,
@@ -191,25 +191,27 @@ function MiniProfile({
   theta: number;
   hull?: Hull;
 }) {
-  const side = profileSide(theta);
-  const placed = seenFrom(
-    placeLights(lights, hull.spec, facts, lightCatalog),
-    side,
-  );
+  const text = useSceneText();
+  const placed = placeLights(lights, hull.spec, facts, lightCatalog);
   return (
-    <ProfileStage side={side}>
-      <svg viewBox="0 0 440 240" className="scene-svg" aria-hidden="true">
+    <ProfileStage side={profileSide(theta)}>
+      <svg
+        viewBox="0 0 440 240"
+        className="scene-svg"
+        role="img"
+        aria-label={text.profile(placed, theta)}
+      >
         <rect width="440" height="240" fill="var(--sea-night)" />
         <line x1="0" y1={PZ(0)} x2="440" y2={PZ(0)} stroke="var(--waterline)" />
         <hull.Profile />
-        {placed.map((l) => (
+        {drawnInProfile(placed, theta).map(({ light: l, x, y, dim }) => (
           <Glow
             key={l.key}
-            x={PX(l.fx) + l.py * 10}
-            y={PZ(l.z)}
+            x={x}
+            y={y}
             color={l.color}
             flashing={l.character === 'flashing'}
-            dim={l.py < -0.05}
+            dim={dim}
           />
         ))}
       </svg>
@@ -234,13 +236,14 @@ function MiniBearing({
   drag?: HTMLAttributes<SVGSVGElement>;
   hull?: Hull;
 }) {
+  const text = useSceneText();
   const placed = placeLights(lights, hull.spec, facts, lightCatalog);
-  const rad = (theta * Math.PI) / 180;
   return (
     <svg
       viewBox="0 0 440 240"
       className={`scene-svg scene-svg-black${drag ? ' grab' : ''}`}
-      aria-hidden="true"
+      role="img"
+      aria-label={text.seen(placed, theta)}
       {...drag}
     >
       <rect
@@ -248,21 +251,16 @@ function MiniBearing({
         height="240"
         fill={sky ? skyColor(sky / 100) : '#000'}
       />
-      {placed
-        .filter(
-          (l) =>
-            bearingInArc(theta, l.arc) && l.lightId !== 'light:deck_lights',
-        )
-        .map((l) => (
-          <Glow
-            key={l.key}
-            x={220 + (l.fx * Math.sin(rad) - l.py * Math.cos(rad)) * 150}
-            y={150 - l.z * 95}
-            color={l.color}
-            flashing={l.character === 'flashing'}
-            r={5.5}
-          />
-        ))}
+      {drawnFromBearing(placed, theta).map(({ light: l, x, y }) => (
+        <Glow
+          key={l.key}
+          x={x}
+          y={y}
+          color={l.color}
+          flashing={l.character === 'flashing'}
+          r={5.5}
+        />
+      ))}
     </svg>
   );
 }
@@ -491,6 +489,19 @@ function FullScene({
   // for when the seascape comes back
   const lightsOnly = view === 'model' && settings.lightsOnly;
   const seaOff = view === 'plan' || lightsOnly;
+  // the scene's text equivalent: her display, then what θ shows of it, top
+  // to bottom only: the 3D camera lays the lights out across in its own
+  // perspective, which the flat bearing view's left and right would misstate
+  const lightText = useLightText();
+  const text = useSceneText();
+  const descId = useId();
+  const description = intl.formatMessage(
+    { id: 'scene.text.full' },
+    {
+      display: lightText(lights),
+      seen: text.seen(placed, settings.theta, { across: false }),
+    },
+  );
 
   return (
     <div className="panel scene-panel">
@@ -515,7 +526,15 @@ function FullScene({
           ))}
         </div>
       )}
-      <div className="scene-main">
+      <p id={descId} className="sr-only">
+        {description}
+      </p>
+      <div
+        className="scene-main"
+        role="group"
+        aria-label={intl.formatMessage({ id: `view.${view}` })}
+        aria-describedby={descId}
+      >
         {/* unreachable: no tab offers 'profile' (refs #218) */}
         {view === 'profile' && (
           <>
