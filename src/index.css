@@ -838,6 +838,19 @@ select {
   gap: 8px;
 }
 
+/* where Annex I put the entry's lights, under its text */
+.annex-basis h3 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.annex-basis ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
 .entry-id {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 13px;

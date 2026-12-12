@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { meshCatalog, selectHull } from 'nav-wright';
 import type { MeshRecord } from 'nav-wright';
-import { BearingModelView } from 'nav-wright/benchy';
+import { BearingModelView } from 'nav-wright/model';
 import { lights as lightCatalog } from '../data/colregs';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import type { FactRecord } from '../engine/types';

@@ -6,8 +6,8 @@
 // construction, if the mesh is a fit for the hull it stands in for.
 //
 // This projects each light's anchored 3D position (the same
-// `anchorLights` output BenchyModel seats a light at) through a camera built
-// to BenchyModel's own formula — same fov/near/far, same orbit distance and
+// `anchorLights` output ModelCanvas seats a light at) through a camera built
+// to ModelCanvas's own formula — same fov/near/far, same orbit distance and
 // target, same theta/tilt-to-position math — onto that box, and compares the
 // result to ProfileView's PX/PZ pixel position for the same light.
 //
@@ -27,7 +27,7 @@ import { defaultModelUrl, modelVariants } from './hullModels';
 import { HULL_SCENES } from './hullScenes';
 import { KNOWN_MISFITS, loadHullScene, worldProfile } from './meshProfile';
 
-/** BenchyModel's own constants (searoom's copy: nav-wright's are internal). */
+/** ModelCanvas's own constants (searoom's copy: nav-wright's are internal). */
 const ORBIT_DISTANCE = 1.6;
 const CANVAS_WIDTH = 440;
 const CANVAS_HEIGHT = 240;
@@ -37,7 +37,7 @@ function lightRadius(lengthMeters: number): number {
   return Math.max(lengthMeters * 0.012, 0.12);
 }
 
-/** BenchyModel's OrbitRig camera position, at a given theta/tilt. */
+/** ModelCanvas's OrbitRig camera position, at a given theta/tilt. */
 function cameraPositionFor(
   theta: number,
   tilt: number,
@@ -55,7 +55,7 @@ function cameraPositionFor(
   ];
 }
 
-/** Project a world position the way `.scene-3d`'s canvas would draw it: BenchyModel's
+/** Project a world position the way `.scene-3d`'s canvas would draw it: ModelCanvas's
  * camera, at theta=90/tilt=0 (the profile pose), to a pixel in the 440x240 box. */
 function projectToCanvas(
   world: [number, number, number],

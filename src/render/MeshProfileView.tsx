@@ -36,7 +36,7 @@ export function profileSource(
 }
 
 /** The lights seated on a mesh's profile as the 3D view seats them, with
- * its clearance (BenchyModel), so a light clears the structure it is seated
+ * its clearance (ModelCanvas), so a light clears the structure it is seated
  * on instead of centring on its edge. */
 export function seatLights(
   profile: StationProfile,

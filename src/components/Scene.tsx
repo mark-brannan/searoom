@@ -30,8 +30,8 @@ import { placeLights } from '../render/navWright';
 import { MeshProfileView } from '../render/MeshProfileView';
 import { profileSide, seenFrom } from '../render/profileSide';
 import type { ProfileSide } from '../render/profileSide';
-import { BearingModelView, bearingHullOpacity } from 'nav-wright/benchy';
-import type { BenchyLabels } from 'nav-wright/benchy';
+import { BearingModelView, bearingHullOpacity } from 'nav-wright/model';
+import type { ModelLabels } from 'nav-wright/model';
 import {
   BENCHY_MODEL_URL,
   FALLBACK_MODEL_URL,
@@ -315,7 +315,7 @@ export function Scene(props: SceneProps) {
   );
 }
 
-export function useSceneLabels(): BenchyLabels {
+export function useSceneLabels(): ModelLabels {
   const intl = useIntl();
   return useMemo(
     () => ({
@@ -333,9 +333,9 @@ export function useSceneLabels(): BenchyLabels {
       ) as Record<Aspect, string>,
       planAlt: intl.formatMessage({ id: 'scene.plan.alt' }),
       profileAlt: intl.formatMessage({ id: 'scene.profile.alt' }),
-      benchyAlt: intl.formatMessage({ id: 'scene.benchy.alt' }),
-      benchyTiltLabel: intl.formatMessage({ id: 'scene.benchy.tiltLabel' }),
-      benchyTiltValue: (tilt) =>
+      modelAlt: intl.formatMessage({ id: 'scene.benchy.alt' }),
+      modelTiltLabel: intl.formatMessage({ id: 'scene.benchy.tiltLabel' }),
+      modelTiltValue: (tilt) =>
         intl.formatMessage({ id: 'scene.benchy.tiltValue' }, { tilt }),
     }),
     [intl],
@@ -547,7 +547,7 @@ function FullScene({
             />
             <SceneSlider
               id="tilt"
-              label={sceneLabels.benchyTiltLabel}
+              label={sceneLabels.modelTiltLabel}
               value={settings.tilt}
               readout={`${Math.round(settings.tilt)}°`}
               max={MAX_TILT}

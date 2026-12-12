@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
-import { bearingHullOpacity } from 'nav-wright/benchy';
+import { bearingHullOpacity } from 'nav-wright/model';
 import { Scene } from '../components/Scene';
 import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';

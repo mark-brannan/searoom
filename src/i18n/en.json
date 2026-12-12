@@ -133,6 +133,8 @@
   "sandbox.rules.explain": "Every applicability entry matching this fact record, with its modality and the verbatim paragraph.",
   "sandbox.rules.showText": "Show paragraph text",
   "sandbox.rules.imported": "imported by {via}",
+  "sandbox.rules.annexI.title": "Heights (Annex I)",
+  "sandbox.rules.annexI.height": "{light}: {height} m above the hull, Annex I {cites}",
   "sandbox.noDisplays": "No lights are required for this situation.",
   "sandbox.length.thresholds": "COLREGS length thresholds",
   "corpus.badge": "{source} · {tier} · {language}",
