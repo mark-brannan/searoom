@@ -283,7 +283,18 @@ function factsFrom(get: (short: string) => string | null): FactBag {
       if (Number.isFinite(n)) facts[key] = n;
     }
   }
-  return facts;
+  return withoutSeaplaneUnderSail(facts);
+}
+
+// A seaplane is power-driven on the water (Rule 3(e)); the controls drop the
+// fact when propulsion leaves power, so a link must not carry it under sail
+// or oars either, or it would be evaluated unseen.
+function withoutSeaplaneUnderSail(facts: FactBag): FactBag {
+  const p = facts['fact:propulsion'];
+  if (p === undefined || p === 'propulsion:power' || facts['fact:seaplane'] === undefined)
+    return facts;
+  const { 'fact:seaplane': _drop, ...rest } = facts;
+  return rest;
 }
 
 // A group member travels as one `b` param, her record in the same short
@@ -406,7 +417,7 @@ export function deserialize(hash: string): AppState {
   // query fields refine the aliased preset, or the default record without one
   const base = preset ? preset.facts : DEFAULT_FACTS;
   if (preset || Object.keys(facts).length > 0)
-    state.facts = { ...base, ...facts } as FactRecord;
+    state.facts = withoutSeaplaneUnderSail({ ...base, ...facts }) as FactRecord;
   state.group = params
     .getAll('b')
     .map(decodeMember)
