@@ -360,6 +360,61 @@ describe('a seaplane under sail or oars in the URL', () => {
   });
 });
 
+describe('the time of day in the URL (#85)', () => {
+  const trawler = {
+    'fact:propulsion': 'propulsion:power',
+    'fact:activity': 'activity:trawling',
+    'fact:position': 'position:underway',
+    'fact:making_way': true,
+    'fact:length_m': 30,
+  } as const;
+
+  it('round-trips fact:time as t=day, and night is the record without it', () => {
+    const day = stateWith({ facts: { ...DEFAULT_FACTS, 'fact:time': 'time:day' } });
+    const hash = serialize(day);
+    expect(hash).toMatch(/[?&]t=day/);
+    expect(deserialize(hash)).toEqual(day);
+    expect(serialize(DEFAULT_STATE)).not.toMatch(/[?&]t=/);
+    expect(deserialize('#/sandbox?t=dusk').facts['fact:time']).toBeUndefined();
+  });
+
+  it('keeps a preset alias by day, with t beside it', () => {
+    const state = stateWith({ facts: { ...trawler, 'fact:time': 'time:day' } });
+    const hash = serialize(state);
+    expect(hash).toBe('#/sandbox/trawler?t=day');
+    expect(deserialize(hash)).toEqual(state);
+  });
+
+  it('round-trips the facts that gate a day shape (25(e), 24(g), 27(e))', () => {
+    for (const [param, fact, facts] of [
+      ['msl', 'fact:motorsailing', { ...trawler, 'fact:activity': 'activity:none' }],
+      ['psub', 'fact:partly_submerged', { ...trawler, 'fact:activity': 'activity:being_towed' }],
+      ['fdi', 'fact:full_display_impracticable', { ...trawler, 'fact:activity': 'activity:diving' }],
+    ] as const) {
+      const state = stateWith({ facts: { ...facts, [fact]: true } });
+      const hash = serialize(state);
+      expect(hash, param).toMatch(new RegExp(`[?&]${param}=1`));
+      expect(deserialize(hash), param).toEqual(state);
+    }
+  });
+
+  it('drops msl=1 when propulsion is not power, as sea=1 is', () => {
+    expect(deserialize('#/sandbox?p=sail&msl=1').facts['fact:motorsailing']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=power&msl=1').facts['fact:motorsailing']).toBe(true);
+  });
+
+  it('drops a gated fact where no control shows it', () => {
+    const f = (q: string) => deserialize(`#/sandbox?${q}`).facts;
+    expect(f('p=power&pos=anchored&msl=1')['fact:motorsailing']).toBeUndefined();
+    expect(f('a=towing&psub=1')['fact:partly_submerged']).toBeUndefined();
+    expect(f('a=none&fdi=1')['fact:full_display_impracticable']).toBeUndefined();
+    expect(f('a=being_towed&psub=1')['fact:partly_submerged']).toBe(true);
+    expect(f('a=diving&fdi=1')['fact:full_display_impracticable']).toBe(true);
+    // a preset's record is the gate a refining param is checked against
+    expect(deserialize('#/sandbox/anchor?msl=1').facts['fact:motorsailing']).toBeUndefined();
+  });
+});
+
 describe('a tow or pushed group in the URL (#90)', () => {
   const tug: AppState['facts'] = {
     'fact:propulsion': 'propulsion:power',

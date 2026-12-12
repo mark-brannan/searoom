@@ -57,6 +57,10 @@ const states = [
     'sandbox-seaplane',
     '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
   ],
+  // by day (#85): her day shapes on the daylight ground, her lights hidden.
+  // The anchored sloop's ball, and the trawler's two cones apexes together.
+  ['sandbox-day-anchored', '#/sandbox?p=sail&a=none&pos=anchored&len=12&nc=1&t=day'],
+  ['sandbox-day-trawler', '#/sandbox/trawler?t=day'],
 ];
 const widths = [
   [1280, 900],
