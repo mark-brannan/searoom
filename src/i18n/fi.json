@@ -101,6 +101,7 @@
   "scene.range": "Etäisyys",
   "scene.range.value": "{range} mpk",
   "scene.sky": "Taivas",
+  "scene.lightsOnly": "Vain valot (koenäkymä)",
   "scene.aside.title": "Vain valot",
   "sandbox.displays.title": "{count, plural, one {# laillinen valoyhdistelmä} other {# laillista valoyhdistelmää}}",
   "sandbox.announce": "{count}. Näkyvissä: {lights}; {why}",

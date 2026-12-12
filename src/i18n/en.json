@@ -101,6 +101,7 @@
   "scene.range": "Range",
   "scene.range.value": "{range} nm",
   "scene.sky": "Sky",
+  "scene.lightsOnly": "Lights only (the exam view)",
   "scene.aside.title": "Lights only",
   "sandbox.displays.title": "{count, plural, one {# lawful display} other {# lawful displays}}",
   "sandbox.announce": "{count}. Shown: {lights}; {why}",
