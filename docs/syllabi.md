@@ -18,7 +18,7 @@ failed and what is written rests on search results.
 | RYA Coastal Skipper / Yachtmaster Offshore (theory) | "A sound knowledge of the International Regulations for Preventing Collisions at Sea, except Annexes 1 and 3" | Syllabus as reproduced by a training centre (PDF dated 2024-04-16, section 13) | secondary |
 | ICC (UNECE Resolution 40) | Coastal: "the Regulations for Preventing Collisions at Sea, including aids to navigation"; inland: CEVNI | ECE/TRANS/SC.3/147/Rev.4, Annex I, para 3.1; no rule numbers | read |
 | ICC, as the RYA examines it | Oral questions, no rule numbers: see the next table | RYA TG10-14, *Guidance Notes for ICC Test Centres*, rev. May 2021, Appendix 1 | read |
-| USCG OUPV near-coastal and Master ≤100 GRT | Module Q100 "Rules of the Road: International and Inland". NMC publishes no paragraph-level list. | NMC exam pages for ONC06/ONC07; the question bank is the de facto syllabus | not reached (dco.uscg.mil returns 403 to the fetcher) |
+| USCG OUPV near-coastal and Master ≤100 GRT | Module Q100 "Rules of the Road: International and Inland". NMC publishes no paragraph-level list. | NMC exam pages for ONC06/ONC07; the yearly Q100 sample exam is the de facto syllabus | not reached (dco.uscg.mil returns 403 to the fetcher) |
 
 ### ICC: the RYA's sample questions, mapped to rules
 
@@ -48,18 +48,12 @@ The rule column is this research's reading, not the RYA's.
 
 ## What this means for step 2
 
-- **USCG is the cleanest first set.** Q100 examines the whole of the
-  Rules, International and Inland. The USCG corpus is live. The Inland
-  corpus (`us/inland`) is live and has no paragraphs yet, so an
-  Inland-only paragraph has nothing to point at until it does.
-- **RYA has two levels, not one.** Day Skipper names a subset of
-  Part B; Coastal / Yachtmaster names everything but Annexes 1 and 3.
-  That is two study sets, or one set with a level.
-- **The ICC set is thin and coastal.** The resolution names no rules.
-  The RYA's sample questions are the only rule-level evidence, and they
-  are examples, not a list.
-- **Still open:** the RYA's own copy of both syllabi (to move "secondary"
-  to "read"), and the NMC Q100 page (to read whether Annexes are examined).
+- **USCG first.** Q100 examines all the Rules, International and Inland; the USCG corpus is live.
+- `us/inland` is live with no paragraphs yet, so an Inland-only paragraph has nothing to point at.
+- **RYA is two sets, or one with a level.** Day Skipper names part of Part B; Yachtmaster all but Annexes 1 and 3.
+- **ICC is thin and coastal.** Resolution 40 names no rules; the RYA's sample questions are examples, not a list.
+- **Still open:** the RYA's own copy of both syllabi, to move "secondary" to "read".
+- **Still open:** the NMC Q100 page, to read whether the Annexes are examined.
 
 ## Sources
 
