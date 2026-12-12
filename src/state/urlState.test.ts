@@ -347,6 +347,13 @@ describe('a seaplane in the URL (#90)', () => {
     expect(hash).toMatch(/[?&]sea=1/);
     expect(deserialize(hash)).toEqual(state);
   });
+
+  it('drops sea=1 under sail or oars: a seaplane is power-driven (Rule 3(e))', () => {
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=oars&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:propulsion']).toBe('propulsion:sail');
+    expect(deserialize('#/sandbox?p=power&sea=1').facts['fact:seaplane']).toBe(true);
+  });
 });
 
 describe('a tow or pushed group in the URL (#90)', () => {

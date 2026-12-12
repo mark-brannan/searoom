@@ -407,6 +407,12 @@ export function deserialize(hash: string): AppState {
   const base = preset ? preset.facts : DEFAULT_FACTS;
   if (preset || Object.keys(facts).length > 0)
     state.facts = { ...base, ...facts } as FactRecord;
+  // a seaplane is power-driven on the water (3(e)), and the controls offer
+  // her under power only: sea=1 under sail or oars would be a hidden fact
+  if (state.facts['fact:propulsion'] !== 'propulsion:power') {
+    const { 'fact:seaplane': _seaplane, ...rest } = state.facts as FactBag;
+    state.facts = rest as FactRecord;
+  }
   state.group = params
     .getAll('b')
     .map(decodeMember)
