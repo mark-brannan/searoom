@@ -777,6 +777,17 @@ select {
   margin: 6px 0 10px;
 }
 
+/* a filter's select may not push the page sideways when its option text grows */
+.chips label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chips select {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .chip {
   border: 1px solid var(--line);
   border-radius: 999px;
