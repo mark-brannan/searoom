@@ -15,8 +15,9 @@ const UNDO_DEPTH = 200;
 
 interface AppStore {
   state: AppState;
-  /** Previous fact records, newest last, each with the mesh it was shown on. */
-  undoStack: { facts: AppState['facts']; mesh: string }[];
+  /** Previous fact records, newest last, each with her group and the mesh
+   *  she was shown on. */
+  undoStack: { facts: AppState['facts']; group: AppState['group']; mesh: string }[];
   patch: (p: Patch) => void;
   setMode: (mode: Mode) => void;
   /** Step the fact record back one change. */
@@ -67,12 +68,17 @@ export const useApp = create<AppStore>((set) => ({
   patch: (p) =>
     set(({ state: s, undoStack }) => {
       const factsChanged =
-        p.facts !== undefined &&
-        JSON.stringify(p.facts) !== JSON.stringify(s.facts);
+        (p.facts !== undefined &&
+          JSON.stringify(p.facts) !== JSON.stringify(s.facts)) ||
+        (p.group !== undefined &&
+          JSON.stringify(p.group) !== JSON.stringify(s.group));
       return {
         state: applyPatch(s, p),
         undoStack: factsChanged
-          ? [...undoStack, { facts: s.facts, mesh: s.sandbox.mesh }].slice(-UNDO_DEPTH)
+          ? [
+              ...undoStack,
+              { facts: s.facts, group: s.group, mesh: s.sandbox.mesh },
+            ].slice(-UNDO_DEPTH)
           : undoStack,
       };
     }),
@@ -87,6 +93,7 @@ export const useApp = create<AppStore>((set) => ({
         state: {
           ...state,
           facts: prev.facts,
+          group: prev.group,
           sandbox: { ...state.sandbox, mesh: prev.mesh },
         },
         undoStack: undoStack.slice(0, -1),
@@ -100,10 +107,14 @@ export const usePatch = (): AppStore['patch'] => useApp((s) => s.patch);
 export function useSlice<K extends SliceKey>(k: K): AppState[K] {
   return useApp((s) => s.state[k]);
 }
-/** The situation: the jurisdiction and the fact record. */
-export const useSituation = (): Pick<AppState, 'jurisdiction' | 'facts'> =>
+/** The situation: the jurisdiction, the fact record and the group she leads. */
+export const useSituation = (): Pick<AppState, 'jurisdiction' | 'facts' | 'group'> =>
   useApp(
-    useShallow((s) => ({ jurisdiction: s.state.jurisdiction, facts: s.state.facts })),
+    useShallow((s) => ({
+      jurisdiction: s.state.jurisdiction,
+      facts: s.state.facts,
+      group: s.state.group,
+    })),
   );
 /** Preferences and the open signpost. */
 export const usePrefs = (): Pick<AppState, 'locale' | 'corpus' | 'signpost'> =>

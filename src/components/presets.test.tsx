@@ -75,6 +75,23 @@ describe('fact controls', () => {
     }
   });
 
+  it('offers a seaplane under the special cases of a power-driven vessel only (Rule 31)', () => {
+    const snapshot = useApp.getInitialState();
+    const before = snapshot.state;
+    const withPropulsion = (p: string) =>
+      Object.assign(snapshot, {
+        state: { ...before, facts: { ...before.facts, 'fact:propulsion': p } },
+      });
+    try {
+      withPropulsion('propulsion:power');
+      expect(html(<FactControls />)).toContain(catalogs.en['fact.seaplane']);
+      withPropulsion('propulsion:sail');
+      expect(html(<FactControls />)).not.toContain(catalogs.en['fact.seaplane']);
+    } finally {
+      Object.assign(snapshot, { state: before });
+    }
+  });
+
   it('carries no jurisdiction or day/night row (settings owns both)', () => {
     const markup = html(<FactControls />);
     expect(markup).not.toContain(

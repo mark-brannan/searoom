@@ -106,6 +106,27 @@ for (const width of [360, 1280]) {
     );
   }
 
+  // on a phone every mode is one thumb away (#104): the tabs sit along the
+  // bottom of the screen, each whole and a 44 px target, none scrolled away
+  if (width === 360) {
+    const bar = await page.evaluate(() =>
+      [...document.querySelectorAll('.mode-nav .mode-tab')].map((t) => {
+        const r = t.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+      }),
+    );
+    const vh = page.viewportSize().height;
+    check(
+      `360px mode bar: ${bar.length} tabs along the bottom, each whole and 44 px`,
+      bar.length > 0 &&
+        bar.every((b) => b.left >= 0 && b.right <= 360 + 0.5 && b.bottom <= vh + 0.5 && b.top >= vh * 0.85 && b.w >= 43.5 && b.h >= 43.5),
+    );
+    // a vertical swipe on the θ dial scrolls the page rather than fight it
+    await page.goto(`${base}#/sandbox`, { waitUntil: 'networkidle' });
+    const dialTouch = await page.locator('.theta-dial').first().evaluate((el) => getComputedStyle(el).touchAction).catch(() => null);
+    check(`360px theta dial lets a vertical swipe scroll (touch-action ${dialTouch})`, dialTouch === 'pan-y');
+  }
+
   // the length slider across 50 m changes the lawful displays shown
   await page.goto(`${base}#/sandbox?p=power&a=none&pos=underway&mw=1&len=49`, { waitUntil: 'networkidle' });
   // the chips panel renders in every Sandbox layout

@@ -9,7 +9,9 @@
 //   hull hint  30: 1.231% seen, 0.103% bright (the default)
 //   hull hint  70: 1.399% seen, 0.583% bright
 //   hull hint 100: 1.901% seen, 1.019% bright
-export const MIN_SEEN_FRACTION = 0.008;
+// Lowered from 0.008 on 2026-12-12 (ruling card 1796979362bfb9fe96's default) for
+// the dimmer oared and model hulls; re-measure it at honest scale (searoom#174).
+export const MIN_SEEN_FRACTION = 0.006;
 export const MAX_BRIGHT_FRACTION = 0.003;
 const SEEN_OFF_SEA = 2; // of 255
 const BRIGHT_OVER_SEA = 4; // of 255

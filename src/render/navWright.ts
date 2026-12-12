@@ -8,9 +8,18 @@
 // the vessel, and each light so placed carries the paragraphs behind it
 // (`PlacedLight.basis`), which the rules panel cites.
 
-import { placeLights as navPlaceLights } from 'nav-wright';
+import {
+  placeLights as navPlaceLights,
+  towGroupFromRecords as navTowGroupFromRecords,
+} from 'nav-wright';
+import type { TowGroup } from 'nav-wright';
 import { geometry } from '../data/colregs';
-import type { DisplayLight } from '../engine/types';
+import type {
+  Display,
+  DisplayLight,
+  FactRecord,
+  LightsData,
+} from '../engine/types';
 
 type NavDisplayLights = Parameters<typeof navPlaceLights>[0];
 type NavGeometry = NonNullable<Parameters<typeof navPlaceLights>[4]>;
@@ -29,5 +38,22 @@ export function placeLights(
     lights as unknown as NavDisplayLights,
     ...rest,
     annexIGeometry,
+  );
+}
+
+type NavTowRecord = Parameters<typeof navTowGroupFromRecords>[0];
+type NavTowData = Parameters<typeof navTowGroupFromRecords>[2];
+
+/** A group as nav-wright draws it, from searoom's records and displays;
+ * the same one cast as placeLights, at the same boundary. */
+export function towGroupFromRecords(
+  lead: { facts: FactRecord; display: Display; lengthM?: number },
+  members: { facts: FactRecord; display: Display }[],
+  data: { lights: LightsData },
+): TowGroup {
+  return navTowGroupFromRecords(
+    lead as unknown as NavTowRecord,
+    members as unknown as NavTowRecord[],
+    data as unknown as NavTowData,
   );
 }
