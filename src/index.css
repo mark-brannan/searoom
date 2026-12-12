@@ -1928,7 +1928,8 @@ nav details > summary {
     box-sizing: border-box;
     height: var(--mode-bar-h);
     gap: 0;
-    /* a fallback: at 10 px every mode fits 360 px in English and Finnish */
+    /* a fallback: at 10 px every mode fits 360 px in English and Finnish,
+       the long labels breaking at the soft hyphen their catalogs carry */
     overflow-x: auto;
     scrollbar-width: none;
     padding: 0 2px env(safe-area-inset-bottom, 0px);

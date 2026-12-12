@@ -19,7 +19,7 @@
   "vessels.intro": "{count} hand-traced vessels, each lit as a sailing vessel of her own length. Drag a view to turn her.",
   "vessels.dims": "LOA {loa} m, beam {beam} m, draft {draft} m",
   "vessels.noMesh": "No mesh shipped for this vessel.",
-  "mode.flashcards": "Flashcards",
+  "mode.flashcards": "Flash­cards",
   "mode.aspect": "Aspect",
   "aspect.title": "Aspect trainer",
   "aspect.intro": "{scenes} vessels, lights only. Each shows for {glimpse} s; then you have {answer} s to point her heading on the dial.",
