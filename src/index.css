@@ -485,9 +485,15 @@ button {
 .check-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 13.5px;
   margin: 4px 0;
+}
+
+.check-row select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .check-row input {
@@ -769,6 +775,17 @@ select {
   flex-wrap: wrap;
   gap: 8px;
   margin: 6px 0 10px;
+}
+
+/* a filter's select may not push the page sideways when its option text grows */
+.chips label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chips select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chip {
