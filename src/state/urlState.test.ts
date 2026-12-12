@@ -349,6 +349,17 @@ describe('a seaplane in the URL (#90)', () => {
   });
 });
 
+describe('a seaplane under sail or oars in the URL', () => {
+  it('drops sea=1 when propulsion is not power', () => {
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=oars&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:propulsion']).toBe('propulsion:sail');
+  });
+  it('keeps sea=1 under power', () => {
+    expect(deserialize('#/sandbox?p=power&sea=1').facts['fact:seaplane']).toBe(true);
+  });
+});
+
 describe('a tow or pushed group in the URL (#90)', () => {
   const tug: AppState['facts'] = {
     'fact:propulsion': 'propulsion:power',
