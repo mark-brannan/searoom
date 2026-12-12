@@ -50,9 +50,10 @@ summary's Look at heading, not as a question, not as a card.
 
 **A golden is never the PR's picture.** The goldens rule covers the golden
 files and their diffs, nothing else. Every PR that touches rendered files
-still shows Solace what changed, for approval: a screenshot of the change in
-its body and its `## Try it` block, as above ([decisions](docs/decisions.md),
-2026-12-11). An unchanged golden, or one no one reviews, excuses neither.
+still shows Solace what changed, for approval: a picture or a preview URL in
+its body and its `## Try it` block, as the show-dont-tell check asks
+([decisions](docs/decisions.md), 2026-12-11). An unchanged golden, or one no
+one reviews, excuses neither.
 
 **The store release is not today.** App-store obligations, privacy text, pricing,
 liability wording and the rest of the open rulings are real but far off, and none
