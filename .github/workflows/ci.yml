@@ -54,7 +54,10 @@ jobs:
   # actual renders, plus red-mask diff-*.png for failures) is uploaded either
   # way; on a deliberate change, copy the renders over screenshots/goldens in
   # the update commit. A measurement, not a gate, so it stays out of ci-gate's
-  # needs until it has a track record.
+  # needs until it has a track record. The deploy workflow's live spot-checks
+  # (scripts/verify-live.mjs) run here too, against this PR's own build, so
+  # a regression of an acceptance check is caught before merge and not after
+  # the Pages deploy (#126); they share this job's build and preview server.
   goldens:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -80,6 +83,9 @@ jobs:
       - name: Default Sandbox canvas shows a dim vessel
         if: always()
         run: node scripts/lit-canvas.mjs
+      - name: Live spot-checks (verify-live)
+        if: always()
+        run: node scripts/verify-live.mjs
       - if: always()
         uses: actions/upload-artifact@v7
         with:
