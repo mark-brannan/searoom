@@ -288,20 +288,30 @@ function factsFrom(get: (short: string) => string | null): FactBag {
       if (Number.isFinite(n)) facts[key] = n;
     }
   }
-  return withoutSeaplaneUnderSail(facts);
+  return withoutUnseenFacts(facts);
 }
 
-// A seaplane is power-driven on the water (Rule 3(e)), and so is a vessel
-// motorsailing (Rule 3(c)); the controls drop both facts when propulsion
-// leaves power, so a link must not carry them under sail or oars either, or
-// they would be evaluated unseen.
-const POWER_ONLY = ['fact:seaplane', 'fact:motorsailing'];
-function withoutSeaplaneUnderSail(facts: FactBag): FactBag {
-  const p = facts['fact:propulsion'];
-  if (p === undefined || p === 'propulsion:power') return facts;
-  if (!POWER_ONLY.some((k) => facts[k] !== undefined)) return facts;
+// Each of these facts is shown by a control under one setting only (the
+// seaplane and motorsailing under power, 3(e) and 3(c); motorsailing
+// underway; partly submerged when being towed; 27(e)'s relief when diving),
+// and the controls drop the fact when that setting leaves. A link must not
+// carry it elsewhere either, or it would be evaluated unseen. A gate the
+// record does not state yet is left to the merged record to check.
+const GATED: [fact: string, gate: string, want: string][] = [
+  ['fact:seaplane', 'fact:propulsion', 'propulsion:power'],
+  ['fact:motorsailing', 'fact:propulsion', 'propulsion:power'],
+  ['fact:motorsailing', 'fact:position', 'position:underway'],
+  ['fact:partly_submerged', 'fact:activity', 'activity:being_towed'],
+  ['fact:full_display_impracticable', 'fact:activity', 'activity:diving'],
+];
+function withoutUnseenFacts(facts: FactBag): FactBag {
+  const drop = GATED.filter(
+    ([k, gate, want]) =>
+      facts[k] !== undefined && facts[gate] !== undefined && facts[gate] !== want,
+  ).map(([k]) => k);
+  if (drop.length === 0) return facts;
   const rest = { ...facts };
-  for (const k of POWER_ONLY) delete rest[k];
+  for (const k of drop) delete rest[k];
   return rest;
 }
 
@@ -437,7 +447,7 @@ export function deserialize(hash: string): AppState {
   // query fields refine the aliased preset, or the default record without one
   const base = preset ? preset.facts : DEFAULT_FACTS;
   if (preset || Object.keys(facts).length > 0)
-    state.facts = withoutSeaplaneUnderSail({ ...base, ...facts }) as FactRecord;
+    state.facts = withoutUnseenFacts({ ...base, ...facts }) as FactRecord;
   state.group = params
     .getAll('b')
     .map(decodeMember)

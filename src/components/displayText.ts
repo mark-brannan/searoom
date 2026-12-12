@@ -81,9 +81,11 @@ export function useShapeText() {
       return intl.formatMessage({ id: 'sandbox.display.shape.none' });
     return shapes
       .map(({ spec }) => {
-        const shape = intl
-          .formatMessage({ id: `shape.${spec.shape.replace(/^shape:/, '')}` })
-          .toLocaleLowerCase(intl.locale);
+        const word = intl.formatMessage({
+          id: `shape.${spec.shape.replace(/^shape:/, '')}`,
+        });
+        // sentence-case the catalog word only: flag "A" keeps its letter
+        const shape = word.replace(/^./, (c) => c.toLocaleLowerCase(intl.locale));
         return (spec.count ?? 1) > 1
           ? intl.formatMessage(
               { id: 'sandbox.display.shape.counted' },

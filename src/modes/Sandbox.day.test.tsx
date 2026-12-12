@@ -84,6 +84,14 @@ describe('the trawler by day', () => {
   });
 });
 
+describe('a shape named by a letter', () => {
+  it('keeps its letter: 27(e)(ii)\'s flag A', () => {
+    const html = render('#/sandbox?p=power&a=diving&pos=underway&mw=0&len=12&fdi=1&t=day');
+    expect(html).toContain('flag A');
+    expect(html).not.toContain('flag a');
+  });
+});
+
 describe('by night', () => {
   it('draws her lights and no shapes, as before', () => {
     const html = render('#/sandbox/trawler');

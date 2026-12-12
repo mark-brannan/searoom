@@ -402,6 +402,17 @@ describe('the time of day in the URL (#85)', () => {
     expect(deserialize('#/sandbox?p=sail&msl=1').facts['fact:motorsailing']).toBeUndefined();
     expect(deserialize('#/sandbox?p=power&msl=1').facts['fact:motorsailing']).toBe(true);
   });
+
+  it('drops a gated fact where no control shows it', () => {
+    const f = (q: string) => deserialize(`#/sandbox?${q}`).facts;
+    expect(f('p=power&pos=anchored&msl=1')['fact:motorsailing']).toBeUndefined();
+    expect(f('a=towing&psub=1')['fact:partly_submerged']).toBeUndefined();
+    expect(f('a=none&fdi=1')['fact:full_display_impracticable']).toBeUndefined();
+    expect(f('a=being_towed&psub=1')['fact:partly_submerged']).toBe(true);
+    expect(f('a=diving&fdi=1')['fact:full_display_impracticable']).toBe(true);
+    // a preset's record is the gate a refining param is checked against
+    expect(deserialize('#/sandbox/anchor?msl=1').facts['fact:motorsailing']).toBeUndefined();
+  });
 });
 
 describe('a tow or pushed group in the URL (#90)', () => {
