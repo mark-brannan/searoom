@@ -485,7 +485,10 @@ export function Rules() {
           <FormattedMessage id="rules.knownOmissions.title" />
         </h3>
         <p className="elim">
-          <FormattedMessage id="rules.knownOmissions.intro" />
+          <FormattedMessage
+            id="rules.knownOmissions.intro"
+            values={{ count: (applicability.known_omissions ?? []).length }}
+          />
         </p>
         {(applicability.known_omissions ?? []).map((o) => (
           <div className="entry" key={o.cite}>
