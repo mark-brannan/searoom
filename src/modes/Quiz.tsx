@@ -545,9 +545,11 @@ export function Quiz() {
                   className={optionClass(i)}
                   onClick={() => answer(i)}
                   aria-pressed={picked === i}
-                  aria-label={describeFacts(intl, o.facts)}
                 >
-                  {/* one hull for every option: only the lights tell them apart */}
+                  {/* one hull for every option: only the lights tell them
+                      apart. The scene's words name the button, as the
+                      picture does: the option's own facts would read the
+                      answer out, since the right one's are the prompt's */}
                   <Scene
                     presentation="mini"
                     facts={o.facts}
