@@ -198,6 +198,16 @@ await page.keyboard.press('ArrowRight');
 const chipMoved = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
 const second = [await chipsEl.nth(1).getAttribute('aria-checked'), await chipsEl.nth(1).getAttribute('tabindex')];
 check(`display chips move by arrow key (${nChips} chips)`, nChips > 1 && chipMoved && second[0] === 'true' && second[1] === '0');
+// the presets gallery is one radio group: arrows pick the next vessel, Home and End the ends
+const presetsEl = page.locator('.presets [role=radio]');
+const nPresets = await presetsEl.count();
+await presetsEl.first().focus();
+await page.keyboard.press('End');
+const presetEnd = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
+const lastOn = await presetsEl.nth(nPresets - 1).getAttribute('aria-checked');
+await page.keyboard.press('Home');
+const presetHome = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
+check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPresets > 1 && presetEnd && lastOn === 'true' && presetHome && (await presetsEl.first().getAttribute('tabindex')) === '0');
 
 // Encounters: the bearing view's dial turns the target, so she leaves the
 // preset and her heading travels in the URL
