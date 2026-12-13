@@ -158,15 +158,20 @@ check(
   /largest delta/.test(cevni ?? '') && /Q-3/.test(cevni ?? ''),
 );
 
-// 10. sound stub names Q-1; Part B is a deliberate dead end
+// 10. the Sound mode lists signals from colregs' Part D data, each with its paragraph
 await page.goto(`${base}#/sound`, { waitUntil: 'networkidle' });
 await page
-  .getByText('Q-1')
+  .locator('.signal-row')
   .first()
   .waitFor({ timeout: 5000 })
   .catch(() => {});
-const sound = await page.locator('body').textContent();
-check('sound stub names Q-1', /Q-1/.test(sound ?? ''));
+const signalRows = await page.locator('.signal-row').count();
+const signalCites = await page.locator('.signal-row .signal-cite').count();
+check(
+  'sound mode lists signals with their paragraphs',
+  signalRows >= 1 && signalCites >= signalRows,
+  `${signalRows} signals, ${signalCites} cites`,
+);
 
 // 11. anchored 6 m clear of channel: exemption shown, not silence
 await page.goto(`${base}#/sandbox?p=power&a=none&pos=anchored&len=6&nc=0`, {
@@ -232,7 +237,7 @@ if (presetCount > 1) {
   const clicked = await attempt(target.click({ timeout: 5000 }));
   const pressed = clicked.error
     ? clicked
-    : await attempt(target.getAttribute('aria-pressed'));
+    : await attempt(target.getAttribute('aria-checked'));
   presetPicked = pressed.value === 'true';
   presetError = pressed.error;
 }
