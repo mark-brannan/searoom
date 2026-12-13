@@ -6,6 +6,7 @@
 // paragraph skeleton, which the engine does not read.
 
 import { applicability, editions, rules } from './colregs';
+import type { SkeletonTree } from './colregs';
 import { mergePatch } from './mergePatch';
 import type { Entry, Paragraph } from '../engine/types';
 
@@ -38,13 +39,28 @@ export interface EntrySuppression {
   why: string;
 }
 
-interface SkeletonDelta {
-  note?: string;
-  paragraphs: Record<string, Paragraph>;
-  suppressions: PathSuppression[];
+const skeletons = rules.skeletons;
+const baseParagraphs = skeletons[BASE_JURISDICTION].paragraphs;
+
+/** True when a tree's `inherits` chain ends at the base. */
+function descendsFromBase(id: string): boolean {
+  const seen = new Set<string>();
+  for (let t = skeletons[id]; t?.inherits; t = skeletons[t.inherits]) {
+    if (t.inherits === BASE_JURISDICTION) return true;
+    if (seen.has(t.inherits)) return false;
+    seen.add(t.inherits);
+  }
+  return false;
 }
 
-const deltas = (rules.deltas ?? {}) as Record<string, SkeletonDelta>;
+/**
+ * The skeleton deltas over the base, keyed by jurisdiction. Another root in
+ * the forest (CEVNI, with its own article grammar) is not a delta and is not
+ * offered here: every view reads paths in the base's grammar.
+ */
+const deltas: Record<string, SkeletonTree> = Object.fromEntries(
+  Object.entries(skeletons).filter(([id]) => descendsFromBase(id)),
+);
 const entrySuppressions = (applicability.suppressions ??
   []) as EntrySuppression[];
 
@@ -147,7 +163,7 @@ export function restatedPathsFor(id: string): string[] {
 /** True when the path exists only under this jurisdiction. */
 export function isJurisdictionOnly(id: string, path: string): boolean {
   return (
-    path in (deltas[id]?.paragraphs ?? {}) && !(path in rules.paragraphs)
+    path in (deltas[id]?.paragraphs ?? {}) && !(path in baseParagraphs)
   );
 }
 
@@ -162,15 +178,14 @@ export function resolveSkeleton(id: string): Record<string, Paragraph> {
   const hit = skeletonCache.get(id);
   if (hit) return hit;
   let resolved: Record<string, Paragraph>;
-  if (id === BASE_JURISDICTION || !deltas[id]) {
-    resolved = rules.paragraphs;
+  const delta = deltas[id];
+  if (!delta?.inherits) {
+    resolved = baseParagraphs;
   } else {
-    const patch: Record<string, Paragraph | null> = {
-      ...deltas[id].paragraphs,
-    };
-    for (const s of deltas[id].suppressions) patch[s.path] = null;
+    const patch: Record<string, Paragraph | null> = { ...delta.paragraphs };
+    for (const s of delta.suppressions ?? []) patch[s.path] = null;
     resolved = mergePatch(
-      rules.paragraphs as never,
+      resolveSkeleton(delta.inherits) as never,
       patch as never,
     ) as unknown as Record<string, Paragraph>;
   }

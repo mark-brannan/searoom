@@ -146,20 +146,9 @@ describe('URL state round-trip', () => {
     expect(deserialize('#/sandbox?view=bogus').sandbox.view).toBe(DEFAULT_STATE.sandbox.view);
   });
 
-  it('round-trips Benchy in place of her own model, and leaves it off by default', () => {
-    const state = stateWith({ sandbox: { benchy: true } });
+  it('round-trips Benchy as a mesh', () => {
+    const state = stateWith({ sandbox: { mesh: '3dbenchy-lowpoly.glb' } });
     expect(deserialize(serialize(state))).toEqual(state);
-    expect(deserialize('#/sandbox?benchy=1').sandbox.benchy).toBe(true);
-    expect(deserialize(serialize(DEFAULT_STATE)).sandbox.benchy).toBe(false);
-    expect(deserialize('#/sandbox?benchy=0').sandbox.benchy).toBe(false);
-    expect(deserialize('#/sandbox?bn=1').sandbox.benchy).toBe(false);
-  });
-
-  it('reads a view=benchy link as the 3D view with Benchy on', () => {
-    const state = deserialize('#/sandbox?view=benchy&tl=30');
-    expect(state.sandbox.view).toBe('model');
-    expect(state.sandbox.benchy).toBe(true);
-    expect(state.sandbox.tilt).toBe(30);
   });
 
   it('round-trips the 3D view with its camera and night settings', () => {
@@ -328,5 +317,88 @@ describe('flashcards mode', () => {
   it('round-trips through the hash', () => {
     expect(deserialize('#/flashcards').mode).toBe('flashcards');
     expect(serialize({ ...DEFAULT_STATE, mode: 'flashcards' }).startsWith('#/flashcards')).toBe(true);
+  });
+});
+
+describe('a seaplane in the URL (#90)', () => {
+  it('round-trips fact:seaplane as sea=1', () => {
+    const state = stateWith({
+      facts: {
+        'fact:propulsion': 'propulsion:power',
+        'fact:activity': 'activity:none',
+        'fact:position': 'position:underway',
+        'fact:making_way': true,
+        'fact:length_m': 11,
+        'fact:seaplane': true,
+      },
+    });
+    const hash = serialize(state);
+    expect(hash).toMatch(/[?&]sea=1/);
+    expect(deserialize(hash)).toEqual(state);
+  });
+});
+
+describe('a seaplane under sail or oars in the URL', () => {
+  it('drops sea=1 when propulsion is not power', () => {
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=oars&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:propulsion']).toBe('propulsion:sail');
+  });
+  it('keeps sea=1 under power', () => {
+    expect(deserialize('#/sandbox?p=power&sea=1').facts['fact:seaplane']).toBe(true);
+  });
+});
+
+describe('a tow or pushed group in the URL (#90)', () => {
+  const tug: AppState['facts'] = {
+    'fact:propulsion': 'propulsion:power',
+    'fact:activity': 'activity:towing',
+    'fact:position': 'position:underway',
+    'fact:making_way': true,
+    'fact:length_m': 30,
+    'fact:tow_length_m': 250,
+  };
+  const barge = (len: number, tie: string): AppState['facts'] =>
+    ({
+      'fact:activity': 'activity:being_towed',
+      'fact:position': 'position:underway',
+      'fact:length_m': len,
+      'fact:tow_rigidity': tie,
+    }) as AppState['facts'];
+
+  it('round-trips an ordered list of vessel records', () => {
+    const state = stateWith({
+      facts: tug,
+      group: [barge(60, 'tow_rigidity:line'), barge(42.5, 'tow_rigidity:alongside')],
+    });
+    const hash = serialize(state);
+    expect(hash).toContain('b=a.being_towed-pos.underway-len.60-rig.line');
+    expect(deserialize(hash)).toEqual(state);
+  });
+
+  it('keeps the group beside a preset alias', () => {
+    const state = stateWith({
+      facts: {
+        'fact:propulsion': 'propulsion:power',
+        'fact:activity': 'activity:towing',
+        'fact:position': 'position:underway',
+        'fact:making_way': true,
+        'fact:length_m': 30,
+        'fact:tow_length_m': 150,
+      },
+      group: [barge(60, 'tow_rigidity:line')],
+    });
+    const hash = serialize(state);
+    expect(hash.startsWith('#/sandbox/tug?')).toBe(true);
+    expect(deserialize(hash)).toEqual(state);
+  });
+
+  it('drops a member that spells no fact, and junk values within one', () => {
+    const s = deserialize('#/sandbox?a=towing&b=zz.9&b=len.nope&b=a.flying-len.70');
+    expect(s.group).toEqual([{ 'fact:length_m': 70 }]);
+  });
+
+  it('writes no group param for a lone vessel', () => {
+    expect(serialize(DEFAULT_STATE)).not.toContain('b=');
   });
 });

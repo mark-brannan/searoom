@@ -20,6 +20,7 @@ import {
 } from './jurisdictions';
 
 const INLAND = 'us/inland';
+const baseParagraphs = rules.skeletons[BASE_JURISDICTION].paragraphs;
 
 describe('RFC 7396 merge patch', () => {
   it('null deletes a key', () => {
@@ -108,7 +109,7 @@ describe('resolved entries', () => {
 
 describe('resolved skeleton', () => {
   it('inherits a path the delta does not mention', () => {
-    expect(resolveSkeleton(INLAND)['25(a)']).toEqual(rules.paragraphs['25(a)']);
+    expect(resolveSkeleton(INLAND)['25(a)']).toEqual(baseParagraphs['25(a)']);
   });
 
   it('drops a path the source does not spell', () => {
@@ -127,11 +128,11 @@ describe('resolved skeleton', () => {
   it('a restated path keeps the base figure it says nothing about', () => {
     // ADR 0020 point 2: 21(a) is restated with no `images`, and intl's row
     // carries mastheadarc.gif — the merge is field by field, not row for row.
-    const delta = rules.deltas?.[INLAND]?.paragraphs['21(a)'];
+    const delta = rules.skeletons[INLAND]?.paragraphs['21(a)'];
     expect(delta).toBeDefined();
     expect(delta?.images).toBeUndefined();
     expect(resolveSkeleton(INLAND)['21(a)'].images).toEqual(
-      rules.paragraphs['21(a)'].images,
+      baseParagraphs['21(a)'].images,
     );
   });
 
@@ -151,7 +152,7 @@ describe('resolved skeleton', () => {
 
   it('leaves the base skeleton untouched', () => {
     resolveSkeleton(INLAND);
-    expect(resolveSkeleton(BASE_JURISDICTION)).toEqual(rules.paragraphs);
-    expect(rules.paragraphs['23(d)(i)']).toBeDefined();
+    expect(resolveSkeleton(BASE_JURISDICTION)).toEqual(baseParagraphs);
+    expect(baseParagraphs['23(d)(i)']).toBeDefined();
   });
 });

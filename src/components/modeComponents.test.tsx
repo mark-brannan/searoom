@@ -9,11 +9,11 @@ import { DisplayChips } from './DisplayChips';
 import { RulesPanel } from './RulesPanel';
 import { DataDrawer } from './DataDrawer';
 import { catalogs } from '../i18n';
-import { evaluateDisplayIn } from '../engine/evaluate';
+import { evaluateSignalsIn } from '../engine/evaluate';
 import { DEFAULT_STATE } from '../state/urlState';
 
 const { facts, jurisdiction } = DEFAULT_STATE;
-const evaln = evaluateDisplayIn(jurisdiction, facts);
+const evaln = evaluateSignalsIn(jurisdiction, facts);
 const lights = evaln.displays[0]!.lights;
 const html = (n: ReactNode) =>
   renderToStaticMarkup(
@@ -71,5 +71,21 @@ describe('mode components', () => {
     expect(out).toContain(
       JSON.stringify(facts, null, 1).replace(/"/g, '&quot;'),
     );
+  });
+
+  it('DataDrawer footer fills the engine and nav-wright versions', () => {
+    const out = html(
+      <DataDrawer
+        evaln={evaln}
+        facts={facts}
+        jurisdiction={jurisdiction}
+        open
+        onOpen={() => {}}
+      />,
+    );
+    expect(out).toMatch(/colregs-engine v[\d.]+/);
+    expect(out).toMatch(/nav-wright v[\d.]+/);
+    expect(out).not.toContain('{engine}');
+    expect(out).not.toContain('{navWright}');
   });
 });
