@@ -9,6 +9,7 @@
 import { lights } from '../data/colregs';
 import { evaluateSignalsIn } from './evaluate';
 import { scenarioPoolFor, citeOf } from './quiz';
+import type { ScenarioPool } from './quiz';
 import type { Display, FactRecord, LightDef } from './types';
 
 // colregs' lights.json is newer than the schema types colregs-engine ships:
@@ -98,9 +99,14 @@ export function situationKey(facts: FactRecord): string | null {
   ]);
 }
 
-export function buildDeck(jurisdiction: string): Card[] {
+/**
+ * The deck over the fixture scenarios, or over a given pool (one boat's). A
+ * boat's deck is her situations alone: the Rule 21 definitions are no
+ * situation of hers.
+ */
+export function buildDeck(jurisdiction: string, pool?: ScenarioPool): Card[] {
   const scenarios: { name: string; facts: FactRecord; display: Display; cite: string }[] = [];
-  for (const fixture of scenarioPoolFor(jurisdiction)) {
+  for (const fixture of pool ?? scenarioPoolFor(jurisdiction)) {
     const display = evaluateSignalsIn(jurisdiction, fixture.facts).displays.find(
       (d) => d.lights.length > 0,
     );
@@ -137,6 +143,7 @@ export function buildDeck(jurisdiction: string): Card[] {
     }
   }
 
+  if (pool) return out;
   for (const [lightId, def] of Object.entries(lights.lights as Record<string, LightRow>)) {
     // a light another jurisdiction defines is no question under this one
     if (def.jurisdiction && def.jurisdiction !== jurisdiction) continue;

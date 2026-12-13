@@ -28,7 +28,9 @@ import {
 import type { Progress } from '../engine/quizProgress';
 import { RuleParagraphs } from '../components/RuleParagraphs';
 import { QUIZ_MODES } from '../state/urlState';
-import { usePatch, useJurisdiction, useSlice } from '../state/store';
+import { usePatch, useJurisdiction, useSituation, useSlice } from '../state/store';
+import { BoatFilter } from '../components/MyBoat';
+import { boatScenarios, boatSituationOf } from '../engine/myBoat';
 import { bearingLabel } from 'nav-wright';
 import type { QuizView } from '../state/urlState';
 import type { Display, FactRecord } from '../engine/types';
@@ -165,14 +167,24 @@ function ProgressPanel({
         </p>
       ) : (
         <ul>
-          {rows.map(([name, t]) => (
-            <li key={name}>
-              <FormattedMessage
-                id="quiz.progress.row"
-                values={{ name, right: t.right, wrong: t.wrong }}
-              />
-            </li>
-          ))}
+          {rows.map(([name, t]) => {
+            // her scenarios are keyed by a storage name; show her situation instead
+            const mine = boatSituationOf(name);
+            const shown = mine
+              ? intl.formatMessage(
+                  { id: 'quiz.progress.myBoat' },
+                  { situation: intl.formatMessage({ id: `myBoat.situation.${mine}` }) },
+                )
+              : name;
+            return (
+              <li key={name}>
+                <FormattedMessage
+                  id="quiz.progress.row"
+                  values={{ name: shown, right: t.right, wrong: t.wrong }}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       <div className="chips">
@@ -237,7 +249,7 @@ export function Quiz() {
 
   // a new question by any route (back/forward, an edited link, the
   // jurisdiction switcher) starts unanswered
-  useEffect(clearAnswer, [seed, reverse, jurisdiction, quizDifficulty]);
+  useEffect(clearAnswer, [seed, reverse, jurisdiction, quizDifficulty, quiz.mine]);
 
   const rules = useMemo(() => rulesInPool(jurisdiction), [jurisdiction]);
 
@@ -246,10 +258,21 @@ export function Quiz() {
     mode === 'drill' ? drillDifficulty(jurisdiction, rule, quizDifficulty) : quizDifficulty;
   const level = askAt(quizRule);
 
-  const question: QuizQuestion = useMemo(
-    () => questionFor(seed, reverse, jurisdiction, level),
-    [seed, reverse, jurisdiction, level],
-  );
+  // my boat: her own situations, not the fixtures; a drill keeps to its rule
+  const { facts } = useSituation();
+  const mine = quiz.mine && mode !== 'drill';
+  const pool = useMemo(() => (mine ? boatScenarios(facts) : undefined), [mine, facts]);
+
+  // a boat whose situations make no question at all asks about every vessel
+  // rather than leaving the quiz blank
+  const question: QuizQuestion = useMemo(() => {
+    try {
+      return questionFor(seed, reverse, jurisdiction, level, pool);
+    } catch (e) {
+      if (!pool) throw e;
+      return questionFor(seed, reverse, jurisdiction, level);
+    }
+  }, [seed, reverse, jurisdiction, level, pool]);
 
   const unlawful = question.kind === 'reverse' ? question.unlawful : undefined;
   const judgedRight = judgement !== null && judgement === !unlawful;
@@ -463,6 +486,15 @@ export function Quiz() {
                 </option>
               ))}
             </select>
+          )}
+          {mode !== 'drill' && (
+            <BoatFilter
+              mine={quiz.mine}
+              onMine={(m) => {
+                clearAnswer();
+                patch({ mine: m, n: 1 });
+              }}
+            />
           )}
         </div>
         <div className="theta-control">
