@@ -6,6 +6,13 @@ import type { FactRecord, FactValue } from '../engine/types';
 import type { QuizDifficulty } from '../engine/quiz';
 import { BASE_JURISDICTION, isJurisdiction } from '../data/jurisdictions';
 import { PRESETS } from '../data/presets';
+import { DEFAULT_SITUATION, ENCOUNTER_PRESETS } from '../data/encounterPresets';
+import {
+  SITUATION_KEYS,
+  situationValue,
+  withSituationValue,
+} from '../engine/situation';
+import type { Situation, SituationKey, Subject } from '../engine/situation';
 import { DEFAULT_TILT, MAX_TILT } from 'nav-wright/benchy';
 import {
   DEFAULT_CORPUS_ID,
@@ -28,7 +35,8 @@ export type Mode =
   | 'flashcards'
   | 'rules'
   | 'sound'
-  | 'vessels';
+  | 'vessels'
+  | 'encounters';
 // 'profile' is unwired from the Sandbox (refs #218); the type keeps its code compiling.
 export type View = 'profile' | 'model' | 'plan';
 
@@ -68,6 +76,11 @@ export interface QuizView {
   difficulty: QuizDifficulty;
 }
 
+/** The Encounters mode's state: the two-vessel situation record in view. */
+export interface EncountersView {
+  situation: Situation;
+}
+
 /** The Rules reader's view state. */
 export interface RulesView {
   /** The paragraph in view, e.g. 27(a)(i). */
@@ -93,6 +106,7 @@ export interface AppState {
   sandbox: SandboxView;
   quiz: QuizView;
   rules: RulesView;
+  encounters: EncountersView;
   signpost: string | null;
   /** UI language (catalog). Independent of the rule-text corpus — REQ-LANG-1. */
   locale: string;
@@ -104,8 +118,8 @@ export interface AppState {
 }
 
 /** The view-state slices, each owned by the mode of the same name. */
-export type SliceKey = 'sandbox' | 'quiz' | 'rules';
-export const SLICES: SliceKey[] = ['sandbox', 'quiz', 'rules'];
+export type SliceKey = 'sandbox' | 'quiz' | 'rules' | 'encounters';
+export const SLICES: SliceKey[] = ['sandbox', 'quiz', 'rules', 'encounters'];
 
 /** A change to the state; a slice in it is merged into that slice. */
 export type StatePatch = Partial<Omit<AppState, SliceKey>> & {
@@ -157,6 +171,8 @@ export const DEFAULT_QUIZ: QuizView = {
 
 export const DEFAULT_RULES: RulesView = { path: null };
 
+export const DEFAULT_ENCOUNTERS: EncountersView = { situation: DEFAULT_SITUATION };
+
 export const DEFAULT_STATE: AppState = {
   mode: 'sandbox',
   jurisdiction: BASE_JURISDICTION,
@@ -165,6 +181,7 @@ export const DEFAULT_STATE: AppState = {
   sandbox: DEFAULT_SANDBOX,
   quiz: DEFAULT_QUIZ,
   rules: DEFAULT_RULES,
+  encounters: DEFAULT_ENCOUNTERS,
   signpost: null,
   locale: 'en',
   corpus: DEFAULT_CORPUS_ID,
@@ -178,6 +195,7 @@ export function stateWith(p: StatePatch = {}): AppState {
     sandbox: { ...DEFAULT_SANDBOX, ...p.sandbox },
     quiz: { ...DEFAULT_QUIZ, ...p.quiz },
     rules: { ...DEFAULT_RULES, ...p.rules },
+    encounters: { ...DEFAULT_ENCOUNTERS, ...p.encounters },
   };
 }
 
@@ -324,6 +342,119 @@ function sortedFacts(f: FactRecord): [string, unknown][] {
   return Object.entries(f).sort(([a], [b]) => a.localeCompare(b));
 }
 
+// The Encounters situation travels one URL param per schema key, the key's
+// colons as dots under its subject: `self:kin:heading_deg` is
+// `self.kin.heading_deg`, and a vessel's fact `fact:length_m` is
+// `self.fact.length_m`. Values as the fact params spell them: an enum by its
+// suffix, a boolean 1 or 0, a position `lat,lon`.
+const FACT_SUBJECTS = ['self', 'other'] as const;
+const situationParam = (subject: Subject, key: string) =>
+  `${subject}.${key.replace(/:/g, '.')}`;
+const keyParam = (k: SituationKey) => situationParam(k.subject, k.key);
+
+function situationValueParam(k: SituationKey, v: unknown): string | null {
+  switch (k.type.kind) {
+    case 'number':
+      return typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+    case 'boolean':
+      return typeof v === 'boolean' ? (v ? '1' : '0') : null;
+    case 'enum':
+      return typeof v === 'string' ? enumToParam(v) : null;
+    case 'position': {
+      const p = v as { latitude?: unknown; longitude?: unknown } | null;
+      return p && typeof p.latitude === 'number' && typeof p.longitude === 'number'
+        ? `${p.latitude},${p.longitude}`
+        : null;
+    }
+  }
+}
+
+/** A param's value for one key, or undefined for junk: a hand-edited or
+ * stale URL is untrusted input, and the engine validates what it is given. */
+function situationParamValue(k: SituationKey, v: string): unknown {
+  switch (k.type.kind) {
+    case 'number': {
+      if (v.trim() === '') return undefined;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : undefined;
+    }
+    case 'boolean':
+      return v === '1' ? true : v === '0' ? false : undefined;
+    case 'enum': {
+      const full = paramToEnum(k.key, v);
+      return k.type.values.includes(full) ? full : undefined;
+    }
+    case 'position': {
+      const [lat, lon] = v.split(',').map(Number);
+      return v.split(',').length === 2 &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lon) &&
+        Math.abs(lat!) <= 90 &&
+        Math.abs(lon!) <= 180
+        ? { latitude: lat, longitude: lon }
+        : undefined;
+    }
+  }
+}
+
+/** A situation as [param, value] pairs: each vessel's facts, then every
+ * schema key it holds, in schema order. */
+export function situationPairs(s: Situation): [string, string][] {
+  const out: [string, string][] = [];
+  for (const subject of FACT_SUBJECTS) {
+    const fact = s[subject]?.fact;
+    if (!fact) continue;
+    for (const [short, v] of factPairs(fact)) {
+      const key = FACT_PARAMS.find(([sh]) => sh === short)![1];
+      out.push([situationParam(subject, key), v]);
+    }
+  }
+  for (const k of SITUATION_KEYS) {
+    const v = situationValueParam(k, situationValue(s, k));
+    if (v !== null) out.push([keyParam(k), v]);
+  }
+  return out;
+}
+
+/** The situation a param lookup spells out, each key it names over `base`. */
+export function situationFrom(
+  base: Situation,
+  get: (param: string) => string | null,
+): Situation {
+  let s: Situation = base;
+  for (const subject of FACT_SUBJECTS) {
+    const prefix = `${subject}.fact.`;
+    const facts = factsFrom((short) => {
+      const key = FACT_PARAMS.find(([sh]) => sh === short)![1];
+      return get(`${prefix}${key.slice(key.indexOf(':') + 1)}`);
+    });
+    if (Object.keys(facts).length === 0) continue;
+    const vessel = s[subject] ?? { fact: {} as FactRecord };
+    s = {
+      ...s,
+      [subject]: {
+        ...vessel,
+        fact: withoutSeaplaneUnderSail({ ...vessel.fact, ...facts }) as FactRecord,
+      },
+    };
+  }
+  for (const k of SITUATION_KEYS) {
+    const raw = get(keyParam(k));
+    if (raw === null) continue;
+    const v = situationParamValue(k, raw);
+    if (v !== undefined) s = withSituationValue(s, k, v);
+  }
+  return s;
+}
+
+const situationQuery = (s: Situation) => new URLSearchParams(situationPairs(s)).toString();
+
+/** The encounter preset whose situation this is exactly. */
+function encounterAlias(s: Situation): string | null {
+  const want = situationQuery(s);
+  return ENCOUNTER_PRESETS.find((p) => situationQuery(p.situation) === want)?.id ?? null;
+}
+
 // The codec writes the situation and preferences always, and the view state
 // of the mode in view only: a link shows one mode. Another mode's slice lives
 // in the store for the visit (back/forward keep it, see store.ts) and is not
@@ -359,6 +490,13 @@ export function serialize(state: AppState): string {
       for (const [short] of FACT_PARAMS) params.delete(short);
       path = `/sandbox/${alias}`;
     }
+  } else if (state.mode === 'encounters') {
+    // a preset's name stands in for its situation record
+    const alias = encounterAlias(state.encounters.situation);
+    if (alias) path = `/encounters/${alias}`;
+    else
+      for (const [k, v] of situationPairs(state.encounters.situation))
+        params.set(k, v);
   } else if (state.mode === 'rules') {
     if (state.rules.path) path = `/rules/${encodeURIComponent(state.rules.path)}`;
   } else if (state.mode === 'quiz') {
@@ -390,7 +528,16 @@ export function deserialize(hash: string): AppState {
   const path = qIndex === -1 ? h : h.slice(0, qIndex);
   const query = qIndex === -1 ? '' : h.slice(qIndex + 1);
   const segments = path.split('/').filter(Boolean);
-  const modes: Mode[] = ['sandbox', 'identify', 'quiz', 'flashcards', 'rules', 'sound', 'vessels'];
+  const modes: Mode[] = [
+    'sandbox',
+    'identify',
+    'quiz',
+    'flashcards',
+    'rules',
+    'sound',
+    'vessels',
+    'encounters',
+  ];
   if (segments[0] && (modes as string[]).includes(segments[0])) {
     state.mode = segments[0] as Mode;
   }
@@ -418,6 +565,15 @@ export function deserialize(hash: string): AppState {
     .getAll('b')
     .map(decodeMember)
     .filter((m): m is FactRecord => m !== null);
+  // situation params refine the aliased encounter preset, or the default
+  const encounterPreset =
+    state.mode === 'encounters' && segments[1]
+      ? ENCOUNTER_PRESETS.find((p) => p.id === segments[1])
+      : undefined;
+  state.encounters.situation = situationFrom(
+    encounterPreset?.situation ?? DEFAULT_SITUATION,
+    (k) => params.get(k),
+  );
   const view = params.get('view');
   if (view === 'model' || view === 'plan') sb.view = view;
   // the bearing and profile views live in the 3D model now

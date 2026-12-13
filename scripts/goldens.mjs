@@ -57,6 +57,10 @@ const states = [
     'sandbox-seaplane',
     '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
   ],
+  // Encounters (#91): two ships crossing, own ship seeing the red sidelight
+  // of one on her starboard bow; and two yachts on opposite tacks
+  ['encounters', '#/encounters'],
+  ['encounters-sail', '#/encounters/sail-opposite-tacks'],
 ];
 // Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
 // no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
