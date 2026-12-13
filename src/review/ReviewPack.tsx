@@ -130,7 +130,9 @@ export function EntryPage({ page }: { page: ReviewPage }) {
       corpus: defaultCorpusFor(jurisdiction),
       facts: example.facts,
     })}`;
-  const modality = (entry as { modality?: string }).modality;
+  // the modality the app's rules panel shows: Rule 20(c) can shift it for
+  // the page's record
+  const modality = evaln?.modalities[entry.id] ?? entry.modality;
 
   return (
     <CorpusContext.Provider value={defaultCorpusFor(jurisdiction)}>
@@ -262,6 +264,18 @@ export function EntryPage({ page }: { page: ReviewPage }) {
               searoom finding
             </a>
           </p>
+          {!links.carriesRecord && (
+            <p className="review-warn" role="note">
+              This record is too long to ride in a link: copy it, and paste it
+              into the finding.{' '}
+              <button
+                type="button"
+                onClick={() => void navigator.clipboard.writeText(recordJson(page))}
+              >
+                Copy the record
+              </button>
+            </p>
+          )}
           <p className="review-url">Page: {PACK_URL + pageHash(page)}</p>
         </section>
       </main>

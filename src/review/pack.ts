@@ -99,8 +99,14 @@ export function isSignal(e: Entry): boolean {
 /** The data releases a page was built from, for a finding to quote. */
 export const VERSIONS = `colregs ${colregsVersion} · colregs-engine ${engineVersion} · nav-wright ${navWrightVersion}`;
 
-/** Where the pack is published; a finding links back to its page here. */
-export const PACK_URL = 'https://mark-brannan.github.io/searoom/review/';
+/**
+ * Where the pack is published, under the base it was built for (a preview
+ * site's own path included); a finding links back to its page here.
+ */
+export const PACK_URL = new URL(
+  `${import.meta.env.BASE_URL}review/`,
+  'https://mark-brannan.github.io/',
+).href;
 
 const COLREGS_ISSUES = 'https://github.com/mark-brannan/colregs/issues/new';
 const SEAROOM_ISSUES = 'https://github.com/mark-brannan/searoom/issues/new';
@@ -109,23 +115,21 @@ export const FINDINGS_TEMPLATE = 'expert-review.yml';
 
 /** The page's record as a finding carries it: the facts, or the entry's own
  *  conditions where no fixture fires it. */
-export function recordJson(p: ReviewPage): string {
-  return JSON.stringify(p.example?.facts ?? p.entry.when ?? {}, null, 2);
+export function recordJson(p: ReviewPage, indent = 2): string {
+  return JSON.stringify(p.example?.facts ?? p.entry.when ?? {}, null, indent);
 }
 
 function title(p: ReviewPage): string {
   return `Expert review: ${p.entry.cite} (${p.entry.id}, ${p.jurisdiction})`;
 }
 
-/**
- * The two ways a reviewer's note becomes an issue. The rule data is wrong:
- * a colregs issue carrying the failing record. The data is right and the
- * drawing or wording is wrong, or the reviewer is not sure which: the
- * searoom findings form, filled in with the page and the record.
- */
-export function findingLinks(p: ReviewPage): { colregs: string; searoom: string } {
+/** GitHub refuses a new-issue URL much past 8 KB. A finding link longer than
+ *  this drops the record, and the page offers the record to copy instead. */
+export const LINK_CAP = 8000;
+
+/** The two finding links, carrying the record compact, or none at all. */
+function linksWith(p: ReviewPage, record: string | undefined) {
   const page = PACK_URL + pageHash(p);
-  const record = recordJson(p);
   const colregsBody = [
     `Found in the searoom expert review pack: ${page}`,
     '',
@@ -134,9 +138,9 @@ export function findingLinks(p: ReviewPage): { colregs: string; searoom: string 
     `- Data: ${VERSIONS}`,
     p.example ? `- Record: fixture "${p.example.name}"` : '- Record: the entry\'s own conditions (no fixture fires it)',
     '',
-    '```json',
-    record,
-    '```',
+    ...(record === undefined
+      ? ['<!-- the record is too long for a link: copy it from the page and paste it here -->']
+      : ['```json', record, '```']),
     '',
     '## What the rule says, and what the data says instead',
     '',
@@ -152,8 +156,27 @@ export function findingLinks(p: ReviewPage): { colregs: string; searoom: string 
     title: title(p),
     page,
     entry: `${p.entry.id} (${p.entry.cite}), ${p.jurisdiction}`,
-    record,
+    ...(record === undefined ? {} : { record }),
     versions: VERSIONS,
   })}`;
   return { colregs, searoom };
+}
+
+/**
+ * The two ways a reviewer's note becomes an issue. The rule data is wrong:
+ * a colregs issue carrying the failing record. The data is right and the
+ * drawing or wording is wrong, or the reviewer is not sure which: the
+ * searoom findings form, filled in with the page and the record. Where the
+ * record would push a link past LINK_CAP, both links go without it and
+ * `carriesRecord` is false.
+ */
+export function findingLinks(p: ReviewPage): {
+  colregs: string;
+  searoom: string;
+  carriesRecord: boolean;
+} {
+  const full = linksWith(p, recordJson(p, 0));
+  if (Math.max(full.colregs.length, full.searoom.length) <= LINK_CAP)
+    return { ...full, carriesRecord: true };
+  return { ...linksWith(p, undefined), carriesRecord: false };
 }

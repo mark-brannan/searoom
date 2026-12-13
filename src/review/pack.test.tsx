@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { catalogs } from '../i18n';
 import { JURISDICTION_IDS, resolveEntries } from '../data/jurisdictions';
 import {
+  LINK_CAP,
   PACK_URL,
   PAGES,
   evaluationOf,
@@ -70,12 +71,26 @@ describe('expert review pack', () => {
     const { colregs, searoom } = findingLinks(p);
     const c = new URL(colregs);
     expect(c.pathname).toBe('/mark-brannan/colregs/issues/new');
-    expect(c.searchParams.get('body')).toContain('"fact:propulsion": "propulsion:sail"');
+    expect(c.searchParams.get('body')).toContain('"fact:propulsion":"propulsion:sail"');
     expect(c.searchParams.get('body')).toContain(PACK_URL + '#/intl/rule:25a');
     const s = new URL(searoom);
     expect(s.searchParams.get('template')).toBe('expert-review.yml');
     expect(s.searchParams.get('record')).toContain('propulsion:sail');
     expect(s.searchParams.get('page')).toBe(PACK_URL + '#/intl/rule:25a');
+  });
+
+  it('keeps every finding link under the cap, dropping a record too long to carry', () => {
+    for (const p of PAGES) {
+      const l = findingLinks(p);
+      expect(Math.max(l.colregs.length, l.searoom.length)).toBeLessThanOrEqual(LINK_CAP);
+    }
+    const p = PAGES.find((x) => !x.example)!;
+    const huge = { ...p, entry: { ...p.entry, when: { pad: 'x'.repeat(LINK_CAP) } } };
+    const l = findingLinks(huge as typeof p);
+    expect(l.carriesRecord).toBe(false);
+    expect(new URL(l.searoom).searchParams.has('record')).toBe(false);
+    expect(l.colregs).not.toContain('xxxx');
+    expect(html(<EntryPage page={huge as typeof p} />)).toContain('Copy the record');
   });
 
   it('renders a light entry with its record, views, displays and verbatim text', () => {
@@ -85,6 +100,18 @@ describe('expert review pack', () => {
     expect(out).toContain('25(a)');
     expect(out).toContain('rule-text');
     expect(out).toContain('colregs/issues/new');
+  });
+
+  it('heads a page with the modality the record resolves to, as the rules panel does', () => {
+    const shifted = PAGES.find((p) => {
+      const m = evaluationOf(p)?.modalities[p.entry.id];
+      return m !== undefined && m !== p.entry.modality;
+    });
+    expect(shifted).toBeDefined();
+    if (!shifted) return;
+    const m = evaluationOf(shifted)!.modalities[shifted.entry.id]!.replace(/^modality:/, '');
+    const meta = /<p class="review-meta">(.*?)<\/p>/.exec(html(<EntryPage page={shifted} />))![1];
+    expect(meta).toContain(catalogs.en[`modality.${m}`]);
   });
 
   it('renders an entry no fixture fires with its conditions and no views', () => {
