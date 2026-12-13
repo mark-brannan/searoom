@@ -23,6 +23,7 @@ import { pairScene, targetHeadingFor, withTargetHeading } from '../engine/situat
 import type { Situation } from '../engine/situation';
 import { placeLights } from '../render/navWright';
 import { useSceneLabels } from '../components/Scene';
+import { rovingKeyDown } from '../components/roving';
 import { situationPairs } from '../state/urlState';
 import { usePatch, useJurisdiction, useSlice } from '../state/store';
 
@@ -62,20 +63,25 @@ function EncounterPresets({
   onPick: (s: Situation) => void;
 }) {
   const intl = useIntl();
+  const current = ENCOUNTER_PRESETS.find((p) => sameSituation(situation, p.situation))?.id;
+  // one radio group, as the Sandbox's gallery is: arrows, Home and End move
   return (
     <div
       className="presets encounter-presets"
-      role="group"
+      role="radiogroup"
+      onKeyDown={rovingKeyDown}
       aria-label={intl.formatMessage({ id: 'encounters.presets.label' })}
     >
       {ENCOUNTER_PRESETS.map((p) => {
-        const on = sameSituation(situation, p.situation);
+        const on = current === p.id;
         return (
           <button
             key={p.id}
             type="button"
             className={`preset-card${on ? ' active' : ''}`}
-            aria-pressed={on}
+            role="radio"
+            aria-checked={on}
+            tabIndex={(current ?? ENCOUNTER_PRESETS[0]!.id) === p.id ? 0 : -1}
             data-preset={p.id}
             onClick={() => onPick(p.situation)}
           >

@@ -122,7 +122,8 @@ describe('Encounters scene', () => {
       const planSvg = html.slice(html.indexOf('scene-pair-svg'));
       const planOnly = planSvg.slice(0, planSvg.indexOf('</svg>'));
       expect(planOnly.match(/opacity="0.35"/g)?.length).toBe(rings);
-      expect(html).toContain(`aria-pressed="true" data-preset="${p.id}"`);
+      expect(html).toMatch(new RegExp(`aria-checked="true"[^>]*data-preset="${p.id}"`));
+      expect(html.match(/aria-checked="true"/g)?.length).toBe(1);
       expect(html).toContain('encounter-bearing');
     });
 
