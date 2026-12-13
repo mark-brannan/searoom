@@ -16,7 +16,7 @@ import { DisplayChips } from '../components/DisplayChips';
 import { RulesPanel } from '../components/RulesPanel';
 import { DataDrawer } from '../components/DataDrawer';
 import { TowScene } from '../components/TowScene';
-import { JurisdictionCompare } from '../components/JurisdictionCompare';
+import { JurisdictionCompare, lightsOf } from '../components/JurisdictionCompare';
 import { useDisplayText } from '../components/displayText';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { evaluateMembers, groupOf, leadRecord } from '../engine/group';
@@ -122,14 +122,10 @@ export function Sandbox() {
     if (sb.displayIndex !== current) patch({ displayIndex: current });
   }, [sb.displayIndex, current, patch]);
 
-  const display = evaln.displays[current];
-  const lights = useMemo(() => {
-    if (!display) return [];
-    const additionLights = evaln.optionalAdditions
-      .filter((a) => sb.additionsOn.includes(a.id))
-      .flatMap((a) => a.lights);
-    return [...display.lights, ...additionLights];
-  }, [display, evaln, sb.additionsOn]);
+  const lights = useMemo(
+    () => lightsOf(evaln, current, sb.additionsOn),
+    [evaln, current, sb.additionsOn],
+  );
 
   const [arcsShown, setArcsShown] = useArcsShown();
   // the arcs leave the tabs while they are on screen beside the scene
