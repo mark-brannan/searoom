@@ -221,7 +221,8 @@ export function Sandbox() {
       jurisdiction={jurisdiction}
       compare={sb.compare}
       onCompare={(c) => patch({ compare: c })}
-      facts={lead.facts}
+      facts={facts}
+      record={lead.facts}
       lights={lights}
       displayIndex={current}
       additionsOn={sb.additionsOn}

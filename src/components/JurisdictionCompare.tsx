@@ -47,6 +47,7 @@ export function JurisdictionCompare({
   compare,
   onCompare,
   facts,
+  record,
   lights,
   displayIndex,
   additionsOn,
@@ -58,8 +59,10 @@ export function JurisdictionCompare({
   /** the URL's second jurisdiction; '' is off */
   compare: string;
   onCompare: (compare: string) => void;
-  /** the record her display is evaluated from (a composite unit's lead) */
+  /** her own record, which the views draw her hull from, as the scene does */
   facts: FactRecord;
+  /** the record her display is evaluated from (a composite unit's lead) */
+  record: FactRecord;
   /** her lights under the jurisdiction in view, as the scene draws them */
   lights: DisplayLight[];
   displayIndex: number;
@@ -74,9 +77,9 @@ export function JurisdictionCompare({
   const otherLights = useMemo(
     () =>
       other
-        ? lightsOf(evaluateSignalsIn(other, facts), displayIndex, additionsOn)
+        ? lightsOf(evaluateSignalsIn(other, record), displayIndex, additionsOn)
         : [],
-    [other, facts, displayIndex, additionsOn],
+    [other, record, displayIndex, additionsOn],
   );
   const short = (id: string) =>
     intl.formatMessage({ id: `jurisdiction.short.${id}`, defaultMessage: id });
