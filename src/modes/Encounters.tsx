@@ -166,7 +166,8 @@ export function Encounters() {
     () => encounterIn(jurisdiction, situation),
     [jurisdiction, situation],
   );
-  const verdict = encounter && (
+  // a record the engine refuses says so, never a silently missing panel
+  const verdict = encounter ? (
     <>
       <RolesPanel situation={situation} encounter={encounter} jurisdiction={jurisdiction} />
       <RulesPanel
@@ -176,6 +177,10 @@ export function Encounters() {
         explainId="encounters.rules.explain"
       />
     </>
+  ) : (
+    <p className="panel" role="status">
+      <FormattedMessage id="encounters.unevaluated" />
+    </p>
   );
   const drawer = (
     <DataDrawer
@@ -207,7 +212,7 @@ export function Encounters() {
         <p className="panel" role="status">
           <FormattedMessage id="encounters.incomplete" />
         </p>
-        {verdict}
+        {encounter && verdict}
         {controls}
         {drawer}
       </div>

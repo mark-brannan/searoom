@@ -581,6 +581,8 @@
   "encounters.conduct.action": "itse toimenpide",
   "encounters.conduct.caveat": "aina",
   "encounters.conduct.other": "Toinen alus: {role}, kohdan {phase} mukaan.",
+  "encounters.unevaluated": "Sääntömoottori ei pystynyt lukemaan tätä tilannetta, joten ratkaisua ei ole. Valitse valmis tilanne tai muuta asetuksia.",
+  "encounters.why.failed": "Sääntömoottori ei pystynyt punnitsemaan muita sääntöjä tässä tilanteessa.",
   "encounters.why.title": "Miksi tämä eikä jokin muu",
   "encounters.why.holds": "Sääntö {rule} soveltuu: {cites}",
   "encounters.why.misses": "Sääntö {rule} ei sovellu.",

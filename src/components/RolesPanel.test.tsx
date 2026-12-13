@@ -34,6 +34,20 @@ function render(s: Situation): string {
 const badge = (html: string, seat: 'self' | 'other') =>
   new RegExp(`data-seat="${seat}"><span class="badge role ([a-z-]+)"`).exec(html)?.[1];
 
+/** One Rule's own block in the elimination, to the next Rule's, so a
+ * reason is read where it is shown and not under a later Rule. */
+function ruleBlock(html: string, rule: string): string {
+  const start = html.indexOf(`data-rule="${rule}"`);
+  expect(start).toBeGreaterThanOrEqual(0);
+  // the last Rule ends where the latch lines or the section do
+  const ends = [
+    html.indexOf('data-rule="', start + 1),
+    html.indexOf('class="elim why-latch"', start),
+    html.indexOf('</section>', start),
+  ].filter((i) => i >= 0);
+  return html.slice(start, Math.min(...ends));
+}
+
 describe('every encounter fixture renders its roles and the deciding paragraph', () => {
   for (const c of fixtures.cases.filter((x) => x.status === 'binding'))
     it(c.name, () => {
@@ -65,7 +79,9 @@ describe('the sloop under power', () => {
   it('power meets sail: Rule 18 decides, and Rule 15 fails on her propulsion', () => {
     const html = render(preset('power-sail'));
     expect(html).toContain('Rule 18 decides it');
-    expect(html).toMatch(/data-rule="15"[^]*The other vessel — Propulsion: Power-driven \(it is Sailing\)/);
+    expect(ruleBlock(html, '15')).toContain(
+      'The other vessel — Propulsion: Power-driven (it is Sailing)',
+    );
   });
 
   it('flips to crossing, with the reason visible', () => {
@@ -73,8 +89,8 @@ describe('the sloop under power', () => {
     expect(html).toContain('Crossing, Rule 15');
     expect(badge(html, 'self')).toBe('give-way');
     // why Rule 18 no longer decides: she is not a sailing vessel
-    expect(html).toMatch(
-      /data-rule="18"[^]*The other vessel — Rule 18 class: Sailing vessel \(it is Power-driven vessel\)/,
+    expect(ruleBlock(html, '18')).toContain(
+      'The other vessel — Rule 18 class: Sailing vessel (it is Power-driven vessel)',
     );
   });
 
@@ -84,7 +100,7 @@ describe('the sloop under power', () => {
     const both = withVesselFacts(withVesselFacts(s, 'self', underPower), 'other', underPower);
     const html = render(both);
     expect(html).toContain('Crossing, Rule 15');
-    expect(html).toMatch(/data-rule="12"[^]*Own ship — Propulsion: Sailing \(it is Power-driven\)/);
+    expect(ruleBlock(html, '12')).toContain('Own ship — Propulsion: Sailing (it is Power-driven)');
   });
 });
 
@@ -109,7 +125,7 @@ describe('the conduct strip', () => {
 
   it('crossing, not overtaking: the 22.5° abaft the beam test is named', () => {
     const html = render(preset('crossing-starboard'));
-    expect(html).toMatch(/data-rule="13"[^]*112\.5 \(22\.5° abaft the starboard beam\)/);
+    expect(ruleBlock(html, '13')).toContain('112.5 (22.5° abaft the starboard beam)');
     // and what the 13(d) latch would change
     expect(html).toContain('Had own ship been overtaking before (13(d)): Overtaking, Rule 13');
   });

@@ -329,9 +329,14 @@ export function latchChanges(
   for (const seat of SEATS) {
     if (!s[seat]) continue;
     const latched = s[seat]!.hist?.['hist:was_overtaking'] !== true;
-    const e = encounterIn(jurisdiction, withLatch(s, seat, latched));
-    if (!e) continue;
-    const verdict = verdictOf(e.evaluation);
+    // the verdict alone: the phases encounterIn also reads go unused here
+    let turned: CircumstancesEvaluation;
+    try {
+      turned = evaluateCircumstancesIn(jurisdiction, withLatch(s, seat, latched));
+    } catch {
+      continue;
+    }
+    const verdict = verdictOf(turned);
     if (!sameVerdict(now, verdict)) out.push({ seat, latched, verdict });
   }
   return out;

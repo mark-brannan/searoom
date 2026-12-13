@@ -38,13 +38,12 @@ const underPower: FactRecord = { ...sloop, 'fact:propulsion': 'propulsion:power'
 
 // the panel runs under whichever jurisdiction the reader picked, so the
 // verdict and the elimination are held to the engine under each of them
-for (const j of JURISDICTION_IDS)
-  describe(j, () => {
-    const J = j;
+for (const jurisdiction of JURISDICTION_IDS)
+  describe(jurisdiction, () => {
   describe('every fixture situation has a verdict', () => {
     for (const c of binding)
       it(c.name, () => {
-        const e = encounterIn(J, c.situation)!;
+        const e = encounterIn(jurisdiction, c.situation)!;
         expect(e).not.toBeNull();
         // where the case states roles, they are the ones the panel shows
         if (c.roles) {
@@ -66,8 +65,8 @@ for (const j of JURISDICTION_IDS)
   describe('the elimination agrees with the engine', () => {
     for (const c of binding)
       it(c.name, () => {
-        const { evaluation } = encounterIn(J, c.situation)!;
-        const { checks, derived } = eliminate(J, c.situation, evaluation);
+        const { evaluation } = encounterIn(jurisdiction, c.situation)!;
+        const { checks, derived } = eliminate(jurisdiction, c.situation, evaluation);
       // each vessel's Rule 18 class is read, whatever the jurisdiction
       expect(Object.keys(derived)).toContain('self:fact:rule18_class');
         expect(checks.map((x) => x.rule)).toEqual([...ENCOUNTER_RULES]);
@@ -92,6 +91,8 @@ for (const j of JURISDICTION_IDS)
   });
   });
 
+// the presets' cites and entry ids are the fixtures' own jurisdiction's;
+// the jurisdiction loop above holds the verdict and elimination elsewhere
 describe('the presets', () => {
   const at = (id: string) => {
     const s = preset(id);

@@ -5,6 +5,7 @@
 // and not another, Rule by Rule. Every word of the verdict is the engine's
 // (encounter.ts); this file only lays it out.
 
+import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { IntlShape } from 'react-intl';
@@ -322,10 +323,33 @@ function WhyNot({
   jurisdiction: string;
 }) {
   const intl = useIntl();
-  const { checks, derived } = eliminate(jurisdiction, situation, evaluation);
-  const latch = latchChanges(jurisdiction, situation, evaluation);
+  // a few engine passes each: once per record, not once per render; a
+  // seat-swapped or latched record the engine refuses loses this section
+  // only, never the mode
+  const reasons = useMemo(() => {
+    try {
+      return {
+        ...eliminate(jurisdiction, situation, evaluation),
+        latch: latchChanges(jurisdiction, situation, evaluation),
+      };
+    } catch {
+      return null;
+    }
+  }, [jurisdiction, situation, evaluation]);
   const roleText = (r?: VesselRole) =>
     intl.formatMessage({ id: `role.${suffix(r?.role ?? 'role:none')}` });
+  if (!reasons)
+    return (
+      <section className="why-not" aria-labelledby="why-title">
+        <h3 id="why-title">
+          <FormattedMessage id="encounters.why.title" />
+        </h3>
+        <p className="elim" role="status">
+          <FormattedMessage id="encounters.why.failed" />
+        </p>
+      </section>
+    );
+  const { checks, derived, latch } = reasons;
   return (
     <section className="why-not" aria-labelledby="why-title">
       <h3 id="why-title">
