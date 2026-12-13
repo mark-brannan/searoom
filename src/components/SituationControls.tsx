@@ -1,0 +1,336 @@
+// The situation record as controls (searoom#95), generated from the schema
+// key list in engine/situation.ts, which is typed against colregs-engine and
+// held to colregs facts.json: a key the pencil schema adds, drops or retypes
+// changes the controls with it, and no control here names a key by hand.
+// Each vessel is a Sandbox preset and the Sandbox's fact controls, then her
+// kin, geo, act and hist keys; the pair's geo and env keys follow. A key
+// the app can derive shows what it is derived to, live, until the user sets
+// it directly.
+
+import { useId } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { PRESETS } from '../data/presets';
+import {
+  SITUATION_KEYS,
+  derivedValues,
+  isDerivable,
+  keyId,
+  situationValue,
+  targetHeadingFor,
+  withSituationValue,
+  withTargetHeading,
+  withVesselFacts,
+} from '../engine/situation';
+import type { Situation, SituationClass, SituationKey, Subject } from '../engine/situation';
+import type { FactRecord } from '../engine/types';
+import { FactControls } from './FactControls';
+import { rovingKeyDown } from './roving';
+
+type Vessel = 'self' | 'other';
+const CLASS_ORDER: SituationClass[] = ['kin', 'geo', 'act', 'hist', 'env'];
+
+/** The catalog id of a key's label: other's relative bearing is her aspect. */
+export const keyLabelId = (k: SituationKey) =>
+  k.subject === 'other' && k.key === 'geo:rel_bearing_deg'
+    ? 'situation.key.aspect'
+    : `situation.key.${k.key.replace(':', '.')}`;
+
+const sameFacts = (a: FactRecord | undefined, b: FactRecord) =>
+  !!a && JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+
+/** One key's control, by its schema type. */
+function KeyControl({
+  k,
+  value,
+  derived,
+  direct,
+  onValue,
+  onDirect,
+}: {
+  k: SituationKey;
+  value: unknown;
+  /** what the app derives this key to, when it can */
+  derived?: number;
+  /** set: the key is derivable, and this says whether the user set it directly */
+  direct?: boolean;
+  onValue: (v: unknown) => void;
+  onDirect?: (on: boolean) => void;
+}) {
+  const intl = useIntl();
+  const id = `sit-${k.subject}-${k.key.replace(':', '-')}`;
+  const label = <FormattedMessage id={keyLabelId(k)} />;
+  const following = direct === false && derived !== undefined;
+  let control;
+  switch (k.type.kind) {
+    case 'number':
+      control = (
+        <input
+          id={id}
+          type="number"
+          step="any"
+          value={typeof value === 'number' ? value : ''}
+          readOnly={following}
+          aria-describedby={following ? `${id}-derived` : undefined}
+          onChange={(e) =>
+            onValue(e.target.value === '' ? undefined : Number(e.target.value))
+          }
+        />
+      );
+      break;
+    case 'boolean':
+      control = (
+        <select
+          id={id}
+          value={value === true ? 'yes' : value === false ? 'no' : ''}
+          onChange={(e) =>
+            onValue(e.target.value === '' ? undefined : e.target.value === 'yes')
+          }
+        >
+          <option value="">{intl.formatMessage({ id: 'situation.unset' })}</option>
+          <option value="yes">{intl.formatMessage({ id: 'situation.yes' })}</option>
+          <option value="no">{intl.formatMessage({ id: 'situation.no' })}</option>
+        </select>
+      );
+      break;
+    case 'enum':
+      control = (
+        <select
+          id={id}
+          value={typeof value === 'string' ? value : ''}
+          onChange={(e) => onValue(e.target.value === '' ? undefined : e.target.value)}
+        >
+          <option value="">{intl.formatMessage({ id: 'situation.unset' })}</option>
+          {k.type.values.map((v) => (
+            <option key={v} value={v}>
+              {intl.formatMessage({ id: v.replace(':', '.') })}
+            </option>
+          ))}
+        </select>
+      );
+      break;
+    case 'position': {
+      const p = value as { latitude: number; longitude: number } | undefined;
+      const set = (lat: number | undefined, lon: number | undefined) =>
+        onValue(
+          lat === undefined && lon === undefined
+            ? undefined
+            : { latitude: lat ?? 0, longitude: lon ?? 0 },
+        );
+      const num = (v: string) => (v === '' ? undefined : Number(v));
+      control = (
+        <span className="situation-position">
+          <input
+            id={id}
+            type="number"
+            step="any"
+            min={-90}
+            max={90}
+            aria-label={intl.formatMessage({ id: 'situation.lat' })}
+            placeholder={intl.formatMessage({ id: 'situation.lat' })}
+            value={p ? p.latitude : ''}
+            onChange={(e) => set(num(e.target.value), p?.longitude)}
+          />
+          <input
+            type="number"
+            step="any"
+            min={-180}
+            max={180}
+            aria-label={intl.formatMessage({ id: 'situation.lon' })}
+            placeholder={intl.formatMessage({ id: 'situation.lon' })}
+            value={p ? p.longitude : ''}
+            onChange={(e) => set(p?.latitude, num(e.target.value))}
+          />
+          {p && (
+            <button type="button" onClick={() => onValue(undefined)}>
+              <FormattedMessage id="situation.clear" />
+            </button>
+          )}
+        </span>
+      );
+      break;
+    }
+  }
+  return (
+    <div className="situation-key" data-key={keyId(k)}>
+      <label className="fact-label" htmlFor={id}>
+        {label}
+      </label>
+      {control}
+      {/* the choice is there only where there is something to derive */}
+      {(direct === true || (direct === false && derived !== undefined)) && (
+        <label className="check-row situation-direct">
+          <input
+            type="checkbox"
+            checked={direct}
+            onChange={(e) => onDirect?.(e.target.checked)}
+          />
+          <FormattedMessage id="situation.direct" />
+        </label>
+      )}
+      {following && (
+        <span id={`${id}-derived`} className="situation-derived">
+          <FormattedMessage id="situation.derived" />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** A subject's keys, one group per class, in schema order. */
+function SubjectKeys({
+  subject,
+  situation,
+  direct,
+  onSituation,
+  onDirect,
+}: {
+  subject: Subject;
+  situation: Situation;
+  direct: string[];
+  onSituation: (s: Situation) => void;
+  onDirect: (direct: string[]) => void;
+}) {
+  const derived = derivedValues(situation, direct);
+  const keys = SITUATION_KEYS.filter((k) => k.subject === subject);
+  return (
+    <>
+      {CLASS_ORDER.filter((c) => keys.some((k) => k.cls === c)).map((cls) => (
+        <fieldset key={cls} className="situation-class" data-class={cls}>
+          <legend>
+            <FormattedMessage id={`situation.class.${cls}`} />
+          </legend>
+          {keys
+            .filter((k) => k.cls === cls)
+            .map((k) => {
+              const id = keyId(k);
+              const derivable = isDerivable(id);
+              const onValue = (v: unknown) => {
+                // the aspect is derived from the headings: setting it turns her
+                if (id === 'other:geo:rel_bearing_deg' && typeof v === 'number') {
+                  const h = targetHeadingFor(situation, v);
+                  if (h !== undefined) return onSituation(withTargetHeading(situation, h));
+                }
+                onSituation(withSituationValue(situation, k, v));
+              };
+              return (
+                <KeyControl
+                  key={id}
+                  k={k}
+                  value={situationValue(situation, k)}
+                  derived={derivable ? derived[id] : undefined}
+                  direct={derivable ? direct.includes(id) : undefined}
+                  onValue={onValue}
+                  onDirect={(on) =>
+                    onDirect(on ? [...direct, id] : direct.filter((d) => d !== id))
+                  }
+                />
+              );
+            })}
+        </fieldset>
+      ))}
+    </>
+  );
+}
+
+/** One vessel: a Sandbox preset in one click, her fact record, her keys. */
+function VesselControls({
+  vessel,
+  situation,
+  direct,
+  onSituation,
+  onDirect,
+}: {
+  vessel: Vessel;
+  situation: Situation;
+  direct: string[];
+  onSituation: (s: Situation) => void;
+  onDirect: (direct: string[]) => void;
+}) {
+  const intl = useIntl();
+  const headingId = useId();
+  const facts = situation[vessel]?.fact;
+  const current = PRESETS.find((p) => sameFacts(facts, p.facts))?.id;
+  const setFacts = (f: FactRecord) => onSituation(withVesselFacts(situation, vessel, f));
+  return (
+    <section className="situation-vessel" data-vessel={vessel} aria-labelledby={headingId}>
+      <h3 id={headingId}>
+        <FormattedMessage id={`situation.${vessel}`} />
+      </h3>
+      <div
+        className="presets vessel-presets"
+        role="radiogroup"
+        onKeyDown={rovingKeyDown}
+        aria-label={intl.formatMessage(
+          { id: 'situation.presets.label' },
+          { vessel: intl.formatMessage({ id: `situation.${vessel}` }) },
+        )}
+      >
+        {PRESETS.map((p) => {
+          const on = current === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`preset-card${on ? ' active' : ''}`}
+              role="radio"
+              aria-checked={on}
+              tabIndex={(current ?? PRESETS[0]!.id) === p.id ? 0 : -1}
+              data-preset={p.id}
+              onClick={() => setFacts(p.facts)}
+            >
+              <span className="preset-name">
+                {intl.formatMessage({ id: `preset.${p.id}` })}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <details className="situation-facts">
+        <summary>
+          <FormattedMessage id="drawer.factRecord" />
+        </summary>
+        <FactControls facts={facts ?? ({} as FactRecord)} onFacts={setFacts} idPrefix={`${vessel}-`} />
+      </details>
+      <SubjectKeys
+        subject={vessel}
+        situation={situation}
+        direct={direct}
+        onSituation={onSituation}
+        onDirect={onDirect}
+      />
+    </section>
+  );
+}
+
+export function SituationControls({
+  situation,
+  direct,
+  onSituation,
+  onDirect,
+}: {
+  situation: Situation;
+  /** the derivable keys set directly, by id */
+  direct: string[];
+  onSituation: (s: Situation) => void;
+  onDirect: (direct: string[]) => void;
+}) {
+  const pairHeading = useId();
+  const props = { situation, direct, onSituation, onDirect };
+  return (
+    <section className="panel situation-controls">
+      <h2>
+        <FormattedMessage id="situation.title" />
+      </h2>
+      <div className="situation-vessels">
+        <VesselControls vessel="self" {...props} />
+        <VesselControls vessel="other" {...props} />
+      </div>
+      <section className="situation-pair" aria-labelledby={pairHeading}>
+        <h3 id={pairHeading}>
+          <FormattedMessage id="situation.pair" />
+        </h3>
+        <SubjectKeys subject="pair" {...props} />
+      </section>
+    </section>
+  );
+}

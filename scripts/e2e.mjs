@@ -222,6 +222,24 @@ if ((await encDial.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
   );
 } else check('Encounters dial renders', false);
 
+// Encounters situation controls (searoom#95): the other vessel is a Sandbox
+// preset in one click, and her heading typed in moves the derived CPA
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const otherTrawler = page.locator('.situation-vessel[data-vessel="other"] [data-preset="trawler"]');
+if ((await otherTrawler.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await otherTrawler.click();
+  const trawled = await settles(() => /other\.fact\.activity=trawling(&|$)/.test(location.hash));
+  await page.locator('#sit-other-kin-heading_deg').fill('250');
+  check(
+    'Encounters controls: a preset per vessel, and the CPA follows her heading',
+    trawled &&
+      (await settles(() => {
+        const cpa = /pair\.geo\.cpa_m=(\d+)/.exec(location.hash);
+        return cpa !== null && Number(cpa[1]) > 100;
+      })),
+  );
+} else check('Encounters situation controls render', false);
+
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILURES`);

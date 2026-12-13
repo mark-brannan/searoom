@@ -1,0 +1,119 @@
+// The situation controls (searoom#95) against colregs'
+// fixtures/situation-fixtures.json: every binding case, rebuilt one key at a
+// time through the setters the controls call, selects the entries the case
+// expects; its stated geometry is what the app derives from its kinematics;
+// and the record survives the URL.
+import { describe, expect, it } from 'vitest';
+import fixturesJson from 'colregs/fixtures/situation-fixtures.json' with { type: 'json' };
+import factsJson from 'colregs/data/facts.json' with { type: 'json' };
+import { evaluateCircumstancesIn } from './evaluate';
+import {
+  DERIVABLE,
+  SITUATION_KEYS,
+  derivedValues,
+  keyId,
+  situationValue,
+  withDerived,
+  withSituationValue,
+  withVesselFacts,
+} from './situation';
+import type { Derivable, Situation } from './situation';
+import type { FactRecord } from './types';
+import { deserialize, serialize, stateWith } from '../state/urlState';
+
+type ExpectItem = string | { entry: string };
+interface Case {
+  name: string;
+  status: 'binding' | 'illustrative';
+  expect: ExpectItem[];
+  situation: Situation;
+}
+const fixtures = fixturesJson as unknown as { jurisdiction: string; cases: Case[] };
+const binding = fixtures.cases.filter((c) => c.status === 'binding');
+const entryOf = (e: ExpectItem) => (typeof e === 'string' ? e : e.entry);
+const sorted = (ids: string[]) => [...new Set(ids)].sort();
+
+/** The keys a case states that the app would otherwise derive: an exam
+ * problem's "set directly". */
+const statedDerivable = (s: Situation) =>
+  DERIVABLE.filter((id) => {
+    const k = SITUATION_KEYS.find((x) => keyId(x) === id)!;
+    return situationValue(s, k) !== undefined && situationValue(s, k) !== null;
+  });
+
+/** The case's record as the controls build it: each vessel's fact record
+ * (a preset, then its fact controls), then every key a control sets, from
+ * an empty encounter. A null is a control left unset. */
+function built(s: Situation): Situation {
+  let out = { self: { fact: {} as FactRecord } } as Situation;
+  out = withVesselFacts(out, 'self', s.self.fact);
+  if (s.other) out = withVesselFacts(out, 'other', s.other.fact);
+  for (const k of SITUATION_KEYS) {
+    const v = situationValue(s, k);
+    if (v !== undefined && v !== null) out = withSituationValue(out, k, v);
+  }
+  return withDerived(out, statedDerivable(s));
+}
+
+describe('situation fixtures replay from UI-built records', () => {
+  it('has binding cases to replay', () => {
+    expect(binding.length).toBeGreaterThan(80);
+  });
+  for (const c of binding)
+    it(c.name, () => {
+      const got = evaluateCircumstancesIn(fixtures.jurisdiction, built(c.situation));
+      expect(sorted(got.applied)).toEqual(sorted(c.expect.map(entryOf)));
+    });
+});
+
+describe('derived geometry reproduces what the fixtures state', () => {
+  const tol = (
+    factsJson as unknown as {
+      situation: { geometry: { consistency: { tolerances: Record<string, number> } } };
+    }
+  ).situation.geometry.consistency.tolerances;
+  const within = (stated: number, got: number, abs: number, frac = 0) =>
+    Math.abs(stated - got) <= Math.max(abs, frac * Math.abs(stated));
+  const angle = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+  const checks: [Derivable, (stated: number, got: number) => boolean][] = [
+    ['pair:geo:range_m', (s, g) => within(s, g, tol.range_m!, tol.range_fraction)],
+    ['self:geo:rel_bearing_deg', (s, g) => angle(s, g) <= tol.bearing_deg!],
+    ['pair:geo:cpa_m', (s, g) => within(s, g, tol.cpa_m!, tol.cpa_fraction)],
+    ['pair:geo:tcpa_s', (s, g) => within(s, g, tol.tcpa_s!, tol.tcpa_fraction)],
+    [
+      'pair:geo:bearing_change_deg_min',
+      (s, g) => within(s, g, tol.bearing_change_deg_min!),
+    ],
+  ];
+  let compared = 0;
+  for (const c of fixtures.cases)
+    for (const [id, ok] of checks) {
+      const k = SITUATION_KEYS.find((x) => keyId(x) === id)!;
+      const stated = situationValue(c.situation, k);
+      // derive from what the case states, the quantity itself left out
+      const rest = withSituationValue(c.situation, k, undefined);
+      const got = derivedValues(rest, statedDerivable(rest))[id];
+      if (typeof stated !== 'number' || got === undefined) continue;
+      compared++;
+      it(`${c.name}: ${id}`, () => {
+        expect(ok(stated, got), `stated ${stated}, derived ${got}`).toBe(true);
+      });
+    }
+  it('compares a real number of stated quantities', () => {
+    expect(compared).toBeGreaterThan(20);
+  });
+});
+
+describe('every fixture situation survives the URL', () => {
+  for (const c of binding)
+    it(c.name, () => {
+      const s = built(c.situation);
+      const direct = statedDerivable(c.situation);
+      const back = deserialize(
+        serialize(stateWith({ mode: 'encounters', encounters: { situation: s, direct } })),
+      ).encounters;
+      expect(back.situation).toEqual(s);
+      expect([...back.direct].sort()).toEqual([...direct].sort());
+    });
+});

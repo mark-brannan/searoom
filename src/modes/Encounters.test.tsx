@@ -11,7 +11,13 @@ import { catalogs } from '../i18n';
 import { lights as lightCatalog } from '../data/colregs';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import { evaluateSignalsIn } from '../engine/evaluate';
-import { pairScene, withTargetHeading } from '../engine/situation';
+import {
+  SITUATION_KEYS,
+  keyId,
+  pairScene,
+  withDerived,
+  withTargetHeading,
+} from '../engine/situation';
 import type { Situation } from '../engine/situation';
 import type { FactRecord } from '../engine/types';
 import { placeLights } from '../render/navWright';
@@ -123,7 +129,9 @@ describe('Encounters scene', () => {
       const planOnly = planSvg.slice(0, planSvg.indexOf('</svg>'));
       expect(planOnly.match(/opacity="0.35"/g)?.length).toBe(rings);
       expect(html).toMatch(new RegExp(`aria-checked="true"[^>]*data-preset="${p.id}"`));
-      expect(html.match(/aria-checked="true"/g)?.length).toBe(1);
+      // one encounter preset on; the vessel presets below are their own groups
+      const gallery = html.slice(0, html.indexOf('situation-controls'));
+      expect(gallery.match(/aria-checked="true"/g)?.length).toBe(1);
       expect(html).toContain('encounter-bearing');
     });
 
@@ -150,7 +158,8 @@ describe('Encounters URL state', () => {
   });
 
   it('any other situation travels one param per schema key, and round-trips', () => {
-    const s = withTargetHeading(preset('sail-same-tack-windward'), 330);
+    // as the mode writes it: the derived geometry follows her new heading
+    const s = withDerived(withTargetHeading(preset('sail-same-tack-windward'), 330));
     const hash = serialize(state(s));
     expect(hash).toMatch(/^#\/encounters\?/);
     const params = new URLSearchParams(hash.slice(hash.indexOf('?') + 1));
@@ -206,5 +215,34 @@ describe('Encounters URL state', () => {
       encounters: { situation: withTargetHeading(preset('head-on'), 170) },
     });
     expect(serialize(s)).not.toContain('kin.');
+  });
+});
+
+// searoom#95's done-when: every key in the situation schema is settable in
+// the UI, and derived values update live.
+describe('Encounters situation controls', () => {
+  it('renders one control for every key in the situation schema', () => {
+    const html = render(preset('crossing-starboard'));
+    for (const k of SITUATION_KEYS) expect(html).toContain(`data-key="${keyId(k)}"`);
+    expect(html.match(/class="situation-key"/g)?.length).toBe(SITUATION_KEYS.length);
+    // and each vessel's fact record, with a Sandbox preset per vessel
+    expect(html).toContain('id="self-length"');
+    expect(html).toContain('id="other-length"');
+    expect(html.match(/data-preset="trawler"/g)?.length).toBe(2);
+  });
+
+  it('shows a derived key as derived, and an unset one as not stated', () => {
+    const html = render(preset('crossing-starboard'));
+    const cpa = html.slice(html.indexOf('data-key="pair:geo:cpa_m"'));
+    expect(cpa.slice(0, cpa.indexOf('</div>'))).toMatch(/readOnly|readonly/);
+    expect(html).toContain(catalogs.en['situation.derived']);
+    const sight = html.slice(html.indexOf('data-key="pair:geo:in_sight"'));
+    expect(sight.slice(0, sight.indexOf('</select>'))).toMatch(/value="" selected/);
+  });
+
+  it('still offers the controls when the record lacks what the scene needs', () => {
+    const html = render({ ...preset('head-on'), pair: {} });
+    expect(html).toContain(catalogs.en['encounters.incomplete']);
+    expect(html).toContain('data-key="pair:geo:range_m"');
   });
 });

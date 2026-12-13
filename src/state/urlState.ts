@@ -9,8 +9,9 @@ import { PRESETS } from '../data/presets';
 import { DEFAULT_SITUATION, ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import {
   SITUATION_KEYS,
+  isDerivable,
   situationValue,
-  withAspect,
+  withDerived,
   withSituationValue,
 } from '../engine/situation';
 import type { Situation, SituationKey, Subject } from '../engine/situation';
@@ -80,6 +81,10 @@ export interface QuizView {
 /** The Encounters mode's state: the two-vessel situation record in view. */
 export interface EncountersView {
   situation: Situation;
+  /** The derivable keys (engine/situation.ts DERIVABLE) the user set
+   * directly, by id (`pair:geo:cpa_m`); the rest follow what they are
+   * derived from. */
+  direct: string[];
 }
 
 /** The Rules reader's view state. */
@@ -172,7 +177,7 @@ export const DEFAULT_QUIZ: QuizView = {
 
 export const DEFAULT_RULES: RulesView = { path: null };
 
-export const DEFAULT_ENCOUNTERS: EncountersView = { situation: DEFAULT_SITUATION };
+export const DEFAULT_ENCOUNTERS: EncountersView = { situation: DEFAULT_SITUATION, direct: [] };
 
 export const DEFAULT_STATE: AppState = {
   mode: 'sandbox',
@@ -261,6 +266,10 @@ const FACT_PARAMS: [string, string, 'enum' | 'num' | 'bool', string[]?][] = [
   ['nc', 'fact:near_channel', 'bool'],
   ['ob', 'fact:obstruction_exists', 'bool'],
   ['obs', 'fact:obstruction_side', 'enum', ['port', 'starboard']],
+  // read by Part B's encounter entries (9(b), 10(j), 27(c)), set in Encounters
+  ['cc', 'fact:confined_to_channel', 'bool'],
+  ['ftl', 'fact:following_traffic_lane', 'bool'],
+  ['trd', 'fact:tow_restricts_deviation', 'bool'],
 ];
 
 // enum values travel as their suffix ("propulsion:sail" -> "sail")
@@ -445,11 +454,26 @@ export function situationFrom(
     const v = situationParamValue(k, raw);
     if (v !== undefined) s = withSituationValue(s, k, v);
   }
-  // the aspect is redundant with the headings and self's bearing; a link
-  // that turns one of them without it must not hand the engine a record no
-  // two vessels can occupy
-  return withAspect(s);
+  return s;
 }
+
+/** The derivable key ids a `dk` param names, `pair.geo.cpa_m` for
+ * `pair:geo:cpa_m`, comma-separated; anything else dropped. */
+function directFrom(v: string | null): string[] {
+  if (!v) return [];
+  return v
+    .split(',')
+    .map((p) => p.replace(/\./g, ':'))
+    .filter(isDerivable);
+}
+const directParam = (direct: string[]) => direct.map((id) => id.replace(/:/g, '.')).join(',');
+/** Whether a query names any situation key: then it spells out the whole
+ * record, and a key it leaves out is unset, not the default's. */
+const namesSituation = (params: URLSearchParams) =>
+  [...params.keys()].some((k) => /^(self|other|pair)\./.test(k));
+
+/** An encounter with nothing said: own ship with an empty fact record. */
+const EMPTY_SITUATION = { self: { fact: {} as FactRecord } } as Situation;
 
 const situationQuery = (s: Situation) => new URLSearchParams(situationPairs(s)).toString();
 
@@ -501,6 +525,8 @@ export function serialize(state: AppState): string {
     else
       for (const [k, v] of situationPairs(state.encounters.situation))
         params.set(k, v);
+    if (state.encounters.direct.length > 0)
+      params.set('dk', directParam(state.encounters.direct));
   } else if (state.mode === 'rules') {
     if (state.rules.path) path = `/rules/${encodeURIComponent(state.rules.path)}`;
   } else if (state.mode === 'quiz') {
@@ -569,14 +595,22 @@ export function deserialize(hash: string): AppState {
     .getAll('b')
     .map(decodeMember)
     .filter((m): m is FactRecord => m !== null);
-  // situation params refine the aliased encounter preset, or the default
+  // situation params refine the aliased encounter preset; without one they
+  // spell out the whole record, and a bare link opens the default. The
+  // derived keys are then brought into agreement with what they are derived
+  // from, so a link that turns a heading without them must not hand the
+  // engine a record no two vessels can occupy.
   const encounterPreset =
     state.mode === 'encounters' && segments[1]
       ? ENCOUNTER_PRESETS.find((p) => p.id === segments[1])
       : undefined;
-  state.encounters.situation = situationFrom(
-    encounterPreset?.situation ?? DEFAULT_SITUATION,
-    (k) => params.get(k),
+  const situationBase =
+    encounterPreset?.situation ??
+    (namesSituation(params) ? EMPTY_SITUATION : DEFAULT_SITUATION);
+  state.encounters.direct = directFrom(params.get('dk'));
+  state.encounters.situation = withDerived(
+    situationFrom(situationBase, (k) => params.get(k)),
+    state.encounters.direct,
   );
   const view = params.get('view');
   if (view === 'model' || view === 'plan') sb.view = view;
