@@ -34,20 +34,29 @@ export interface Encounter {
   phases: Partial<Record<Seat, string>>;
 }
 
+/** colregs-engine refuses a record with a plain Error and exports no type
+ * for a refusal; anything else caught (a TypeError, a RangeError) is a
+ * fault, logged so it never passes silently as a refusal. */
+export function unlessRefusal(e: unknown): void {
+  if (!(e instanceof Error && e.constructor === Error)) console.error(e);
+}
+
 /** The encounter a situation is; null for a record the engine refuses, as
  * a half-built one from the controls can be. */
 export function encounterIn(jurisdiction: string, s: Situation): Encounter | null {
   let evaluation: CircumstancesEvaluation;
   try {
     evaluation = evaluateCircumstancesIn(jurisdiction, s);
-  } catch {
+  } catch (e) {
+    unlessRefusal(e);
     return null;
   }
   const phases: Partial<Record<Seat, string>> = {};
   try {
     for (const p of phasesIn(jurisdiction, s)) phases[p.subject] = p.phase;
-  } catch {
+  } catch (e) {
     // a record the compliance verb refuses still has its verdict
+    unlessRefusal(e);
   }
   return { evaluation, phases };
 }
@@ -333,7 +342,8 @@ export function latchChanges(
     let turned: CircumstancesEvaluation;
     try {
       turned = evaluateCircumstancesIn(jurisdiction, withLatch(s, seat, latched));
-    } catch {
+    } catch (e) {
+      unlessRefusal(e);
       continue;
     }
     const verdict = verdictOf(turned);

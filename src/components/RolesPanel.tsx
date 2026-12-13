@@ -22,10 +22,12 @@ import {
   eliminate,
   flatValue,
   latchChanges,
+  unlessRefusal,
   verdictOf,
 } from '../engine/encounter';
 import type { Clause, Encounter, Seat, Verdict } from '../engine/encounter';
-import type { Situation } from '../engine/situation';
+import type { Situation, SituationKey } from '../engine/situation';
+import { keyLabelId } from './SituationControls';
 
 const suffix = (id: string) => id.replace(/^[a-z_0-9]+:/, '');
 
@@ -48,27 +50,34 @@ const SUBJECT: Record<string, string> = {
   pair: 'situation.pair',
 };
 
-/** A flat `<subject>:<class>:<key>` key in the reader's words, its
- * subject named from the seat the entry was read from. */
-function keyText(intl: IntlShape, flatKey: string, seat: Seat): string {
+/** The vessel a flat `<subject>:<class>:<key>` key is about, and the
+ * catalog id of its label, as the controls label it (keyLabelId): read
+ * from her side, the entry's `self` is the other vessel. */
+export function keyLabel(flatKey: string, seat: Seat): { who: string; id: string } {
   const [subject, cls, ...rest] = flatKey.split(':');
   const key = rest.join(':');
-  // read from her side, the entry's `self` is the other vessel
   const who =
     seat === 'other' && subject === 'self'
       ? 'other'
       : seat === 'other' && subject === 'other'
         ? 'self'
         : subject!;
-  const label =
+  const id =
     cls === 'fact'
       ? `fact.${key.replace(/_m$/, '').replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())}`
-      : `situation.key.${cls}.${key}`;
+      : keyLabelId({ subject: who, key: `${cls}:${key}` } as SituationKey);
+  return { who, id };
+}
+
+/** A flat key in the reader's words, its subject named from the seat the
+ * entry was read from. */
+function keyText(intl: IntlShape, flatKey: string, seat: Seat): string {
+  const { who, id } = keyLabel(flatKey, seat);
   return intl.formatMessage(
     { id: 'encounters.why.key' },
     {
       subject: intl.formatMessage({ id: SUBJECT[who] ?? who, defaultMessage: who }),
-      key: intl.formatMessage({ id: label, defaultMessage: `${cls}:${key}` }),
+      key: intl.formatMessage({ id, defaultMessage: flatKey.replace(/^[a-z]+:/, '') }),
     },
   );
 }
@@ -262,6 +271,11 @@ function ConductStrip({
       <h3 id="conduct-title">
         <FormattedMessage id="encounters.conduct.title" />
       </h3>
+      {duties.length === 0 && (
+        <p className="elim conduct-none">
+          <FormattedMessage id="encounters.conduct.none" />
+        </p>
+      )}
       <ol className="conduct-strip">
         {duties.map((cite) => (
           <StripItem
@@ -332,7 +346,8 @@ function WhyNot({
         ...eliminate(jurisdiction, situation, evaluation),
         latch: latchChanges(jurisdiction, situation, evaluation),
       };
-    } catch {
+    } catch (e) {
+      unlessRefusal(e);
       return null;
     }
   }, [jurisdiction, situation, evaluation]);

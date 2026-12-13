@@ -554,6 +554,7 @@
   "encounters.conduct.action": "the action itself",
   "encounters.conduct.caveat": "always",
   "encounters.conduct.other": "The other vessel: {role}, under {phase}.",
+  "encounters.conduct.none": "No Rule here gives own ship a duty of her own. Only these hold, as they always do:",
   "encounters.unevaluated": "The rules engine could not read this situation, so there is no verdict. Pick a preset or change the controls.",
   "encounters.why.failed": "The rules engine could not weigh the other Rules for this situation.",
   "encounters.why.title": "Why this and not another",

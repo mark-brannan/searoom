@@ -2,7 +2,7 @@
 // fixtures/situation-fixtures.json and the Encounters presets: the verdict
 // is the engine's, the elimination agrees with it entry for entry, and the
 // phase each vessel is in is the one the compliance verb names.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fixturesJson from 'colregs/fixtures/situation-fixtures.json' with { type: 'json' };
 import type { VesselRole } from 'colregs-engine';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
@@ -16,6 +16,7 @@ import {
   eliminate,
   encounterIn,
   latchChanges,
+  unlessRefusal,
   verdictOf,
   withLatch,
 } from './encounter';
@@ -203,5 +204,17 @@ describe('the presets', () => {
     // and the latched record, read whole, agrees
     const latched = encounterIn(J, withLatch(s, 'self', true))!;
     expect(latched.phases.self).toBe('13(d)');
+  });
+});
+
+describe('a refusal and a fault', () => {
+  it('logs a fault, never an engine refusal', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    unlessRefusal(new Error('unknown self key'));
+    expect(log).not.toHaveBeenCalled();
+    const fault = new TypeError("cannot read properties of undefined (reading 'when')");
+    unlessRefusal(fault);
+    expect(log).toHaveBeenCalledWith(fault);
+    log.mockRestore();
   });
 });

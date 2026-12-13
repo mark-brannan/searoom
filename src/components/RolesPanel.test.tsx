@@ -5,11 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
 import fixturesJson from 'colregs/fixtures/situation-fixtures.json' with { type: 'json' };
-import { RolesPanel } from './RolesPanel';
+import { RolesPanel, keyLabel } from './RolesPanel';
 import { catalogs } from '../i18n';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import { PRESETS } from '../data/presets';
-import { citeOf, encounterIn, verdictOf } from '../engine/encounter';
+import { ruleOf } from '../data/cites';
+import { JURISDICTION_IDS, resolveEntries } from '../data/jurisdictions';
+import { ENCOUNTER_RULES, citeOf, encounterIn, verdictOf } from '../engine/encounter';
 import { withVesselFacts } from '../engine/situation';
 import type { Situation } from '../engine/situation';
 import type { FactRecord } from '../engine/types';
@@ -104,8 +106,52 @@ describe('the sloop under power', () => {
   });
 });
 
+describe('every key a clause can name has a label', () => {
+  /** The flat keys an encounter Rule's predicate names, any_of included. */
+  const keysOf = (when: Record<string, unknown>): string[] =>
+    Object.entries(when).flatMap(([k, c]) =>
+      k === 'any_of' ? (c as Record<string, unknown>[]).flatMap(keysOf) : [k],
+    );
+  for (const j of JURISDICTION_IDS)
+    it(j, () => {
+      const keys = new Set(
+        resolveEntries(j)
+          .filter((e) => (ENCOUNTER_RULES as readonly string[]).includes(ruleOf(e.cite)))
+          .flatMap((e) => keysOf((e.when ?? {}) as Record<string, unknown>)),
+      );
+      expect(keys.size).toBeGreaterThan(0);
+      for (const k of keys)
+        for (const seat of ['self', 'other'] as const) {
+          const { id } = keyLabel(k, seat);
+          expect(en[id], `${k} from ${seat}: ${id}`).toBeDefined();
+          expect(catalogs.fi[id], `${k} from ${seat}: ${id} (fi)`).toBeDefined();
+        }
+    });
+
+  it("13(b) reads the other's bearing of own ship as her aspect", () => {
+    const html = render(ENCOUNTER_PRESETS.find((p) => p.id === 'crossing-starboard')!.situation);
+    expect(ruleBlock(html, '13')).toContain('The other vessel — Aspect: own ship off her bow (°)');
+  });
+});
+
 describe('the conduct strip', () => {
   const preset = (id: string) => ENCOUNTER_PRESETS.find((p) => p.id === id)!.situation;
+
+  it('no role, no duty: says so before Rule 8 and Rule 2', () => {
+    const s = preset('crossing-starboard');
+    const html = render({
+      ...s,
+      pair: { ...s.pair, geo: { ...s.pair?.geo, 'geo:risk_of_collision': false } },
+    } as Situation);
+    expect(html).toContain(en['encounters.roles.none']);
+    const strip = html.slice(html.indexOf('class="conduct"'));
+    expect(strip).toContain(en['encounters.conduct.none']);
+    expect(strip).not.toContain('aria-current="step"');
+  });
+
+  it('a duty: no such line', () => {
+    expect(render(preset('crossing-starboard'))).not.toContain(en['encounters.conduct.none']);
+  });
 
   it('give-way: Rule 16 now, then Rule 8 and Rule 2', () => {
     const html = render(preset('crossing-starboard'));

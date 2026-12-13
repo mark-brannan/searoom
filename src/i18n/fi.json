@@ -581,6 +581,7 @@
   "encounters.conduct.action": "itse toimenpide",
   "encounters.conduct.caveat": "aina",
   "encounters.conduct.other": "Toinen alus: {role}, kohdan {phase} mukaan.",
+  "encounters.conduct.none": "Mikään sääntö ei tässä anna omalle alukselle omaa velvollisuutta. Voimassa ovat vain nämä, kuten aina:",
   "encounters.unevaluated": "Sääntömoottori ei pystynyt lukemaan tätä tilannetta, joten ratkaisua ei ole. Valitse valmis tilanne tai muuta asetuksia.",
   "encounters.why.failed": "Sääntömoottori ei pystynyt punnitsemaan muita sääntöjä tässä tilanteessa.",
   "encounters.why.title": "Miksi tämä eikä jokin muu",
