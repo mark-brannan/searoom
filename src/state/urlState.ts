@@ -10,6 +10,7 @@ import { DEFAULT_SITUATION, ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import {
   SITUATION_KEYS,
   situationValue,
+  withAspect,
   withSituationValue,
 } from '../engine/situation';
 import type { Situation, SituationKey, Subject } from '../engine/situation';
@@ -444,7 +445,10 @@ export function situationFrom(
     const v = situationParamValue(k, raw);
     if (v !== undefined) s = withSituationValue(s, k, v);
   }
-  return s;
+  // the aspect is redundant with the headings and self's bearing; a link
+  // that turns one of them without it must not hand the engine a record no
+  // two vessels can occupy
+  return withAspect(s);
 }
 
 const situationQuery = (s: Situation) => new URLSearchParams(situationPairs(s)).toString();

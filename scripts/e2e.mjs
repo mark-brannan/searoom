@@ -220,7 +220,7 @@ if ((await encDial.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
     'Encounters dial turns the target (heading in the URL)',
     await settles(() => /other\.kin\.heading_deg=255(&|$)/.test(location.hash)),
   );
-} else check('Encounters dial is focusable', false);
+} else check('Encounters dial renders', false);
 
 check('no uncaught page errors', errors.length === 0);
 await browser.close();

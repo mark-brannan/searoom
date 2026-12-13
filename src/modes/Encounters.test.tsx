@@ -196,6 +196,8 @@ describe('Encounters URL state', () => {
       .situation;
     expect(s.other!.kin!['kin:heading_deg']).toBe(170);
     expect(s.self).toEqual(preset('head-on').self);
+    // her aspect follows her heading, so the record stays one two vessels can occupy
+    expect(s.other!.geo!['geo:rel_bearing_deg']).toBe(10);
   });
 
   it('another mode keeps the situation out of its URL', () => {
