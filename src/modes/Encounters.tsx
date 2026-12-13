@@ -118,10 +118,11 @@ export function Encounters() {
     (s: Situation) => patchApp({ encounters: { situation: withDerived(s, direct) } }),
     [patchApp, direct],
   );
-  const setDirect = useCallback(
-    (d: string[]) =>
-      patchApp({ encounters: { direct: d, situation: withDerived(situation, d) } }),
-    [patchApp, situation],
+  // the controls change the record and what is set directly as one
+  const change = useCallback(
+    (s: Situation, d: string[]) =>
+      patchApp({ encounters: { direct: d, situation: withDerived(s, d) } }),
+    [patchApp],
   );
   // a preset is a whole situation: nothing in it is set directly
   const pickPreset = useCallback(
@@ -160,8 +161,7 @@ export function Encounters() {
     <SituationControls
       situation={situation}
       direct={direct}
-      onSituation={setSituation}
-      onDirect={setDirect}
+      onChange={change}
     />
   );
   if (!scene || !own || !target)

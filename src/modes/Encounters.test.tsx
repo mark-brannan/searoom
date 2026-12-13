@@ -7,6 +7,7 @@ import { IntlProvider } from 'react-intl';
 import { bearingLabel, bearingTheta, lightsInView, selectHull } from 'nav-wright';
 import type { Aspect } from 'nav-wright';
 import { Encounters } from './Encounters';
+import { withKeyValue } from '../components/SituationControls';
 import { catalogs } from '../i18n';
 import { lights as lightCatalog } from '../data/colregs';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
@@ -238,6 +239,34 @@ describe('Encounters situation controls', () => {
     expect(html).toContain(catalogs.en['situation.derived']);
     const sight = html.slice(html.indexOf('data-key="pair:geo:in_sight"'));
     expect(sight.slice(0, sight.indexOf('</select>'))).toMatch(/value="" selected/);
+  });
+
+  it('a value typed before its inputs are complete is kept once they are', () => {
+    const key = (subject: string, k: string) =>
+      SITUATION_KEYS.find((x) => x.subject === subject && x.key === k)!;
+    // an exam problem: range, bearing and CPA stated, the motion entered after
+    let s: Situation = { self: { fact: preset('head-on').self.fact } } as Situation;
+    let direct: string[] = [];
+    const set = (subject: string, k: string, v: unknown) => {
+      const next = withKeyValue(s, direct, key(subject, k), v);
+      s = withDerived(next.situation, next.direct);
+      direct = next.direct;
+    };
+    set('pair', 'geo:range_m', 3704);
+    set('self', 'geo:rel_bearing_deg', 45);
+    set('pair', 'geo:cpa_m', 0);
+    expect(direct).toContain('pair:geo:cpa_m');
+    set('self', 'kin:heading_deg', 0);
+    set('self', 'kin:sog_kn', 12);
+    set('other', 'kin:heading_deg', 250);
+    set('other', 'kin:sog_kn', 12);
+    expect(s.pair!.geo!['geo:cpa_m']).toBe(0);
+    // the TCPA was never typed, so it follows the motion
+    expect(s.pair!.geo!['geo:tcpa_s']).toBeGreaterThan(0);
+    // clearing the CPA hands it back to the derivation
+    set('pair', 'geo:cpa_m', undefined);
+    expect(direct).not.toContain('pair:geo:cpa_m');
+    expect(s.pair!.geo!['geo:cpa_m']).toBeGreaterThan(100);
   });
 
   it('still offers the controls when the record lacks what the scene needs', () => {

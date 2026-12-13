@@ -176,19 +176,43 @@ function KeyControl({
   );
 }
 
+/** A change to the record and the keys set directly, made as one. */
+type OnChange = (s: Situation, direct: string[]) => void;
+
+/**
+ * The record and the direct set after a control sets key `k` to `v`. A
+ * value typed into a derivable key is the user's: it is set directly from
+ * then on, so a derivation that becomes possible later does not replace it.
+ * Clearing the key hands it back to the derivation. The aspect is derived
+ * from the headings, so setting it turns the target.
+ */
+export function withKeyValue(
+  s: Situation,
+  direct: string[],
+  k: SituationKey,
+  v: unknown,
+): { situation: Situation; direct: string[] } {
+  const id = keyId(k);
+  if (id === 'other:geo:rel_bearing_deg' && typeof v === 'number') {
+    const h = targetHeadingFor(s, v);
+    if (h !== undefined) return { situation: withTargetHeading(s, h), direct };
+  }
+  const without = direct.filter((d) => d !== id);
+  const nextDirect = !isDerivable(id) ? direct : v === undefined ? without : [...without, id];
+  return { situation: withSituationValue(s, k, v), direct: nextDirect };
+}
+
 /** A subject's keys, one group per class, in schema order. */
 function SubjectKeys({
   subject,
   situation,
   direct,
-  onSituation,
-  onDirect,
+  onChange,
 }: {
   subject: Subject;
   situation: Situation;
   direct: string[];
-  onSituation: (s: Situation) => void;
-  onDirect: (direct: string[]) => void;
+  onChange: OnChange;
 }) {
   const derived = derivedValues(situation, direct);
   const keys = SITUATION_KEYS.filter((k) => k.subject === subject);
@@ -205,12 +229,8 @@ function SubjectKeys({
               const id = keyId(k);
               const derivable = isDerivable(id);
               const onValue = (v: unknown) => {
-                // the aspect is derived from the headings: setting it turns her
-                if (id === 'other:geo:rel_bearing_deg' && typeof v === 'number') {
-                  const h = targetHeadingFor(situation, v);
-                  if (h !== undefined) return onSituation(withTargetHeading(situation, h));
-                }
-                onSituation(withSituationValue(situation, k, v));
+                const next = withKeyValue(situation, direct, k, v);
+                onChange(next.situation, next.direct);
               };
               return (
                 <KeyControl
@@ -221,7 +241,10 @@ function SubjectKeys({
                   direct={derivable ? direct.includes(id) : undefined}
                   onValue={onValue}
                   onDirect={(on) =>
-                    onDirect(on ? [...direct, id] : direct.filter((d) => d !== id))
+                    onChange(
+                      situation,
+                      on ? [...direct, id] : direct.filter((d) => d !== id),
+                    )
                   }
                 />
               );
@@ -237,20 +260,19 @@ function VesselControls({
   vessel,
   situation,
   direct,
-  onSituation,
-  onDirect,
+  onChange,
 }: {
   vessel: Vessel;
   situation: Situation;
   direct: string[];
-  onSituation: (s: Situation) => void;
-  onDirect: (direct: string[]) => void;
+  onChange: OnChange;
 }) {
   const intl = useIntl();
   const headingId = useId();
   const facts = situation[vessel]?.fact;
   const current = PRESETS.find((p) => sameFacts(facts, p.facts))?.id;
-  const setFacts = (f: FactRecord) => onSituation(withVesselFacts(situation, vessel, f));
+  const setFacts = (f: FactRecord) =>
+    onChange(withVesselFacts(situation, vessel, f), direct);
   return (
     <section className="situation-vessel" data-vessel={vessel} aria-labelledby={headingId}>
       <h3 id={headingId}>
@@ -295,8 +317,7 @@ function VesselControls({
         subject={vessel}
         situation={situation}
         direct={direct}
-        onSituation={onSituation}
-        onDirect={onDirect}
+        onChange={onChange}
       />
     </section>
   );
@@ -305,17 +326,16 @@ function VesselControls({
 export function SituationControls({
   situation,
   direct,
-  onSituation,
-  onDirect,
+  onChange,
 }: {
   situation: Situation;
   /** the derivable keys set directly, by id */
   direct: string[];
-  onSituation: (s: Situation) => void;
-  onDirect: (direct: string[]) => void;
+  /** the record and the keys set directly, as one change */
+  onChange: OnChange;
 }) {
   const pairHeading = useId();
-  const props = { situation, direct, onSituation, onDirect };
+  const props = { situation, direct, onChange };
   return (
     <section className="panel situation-controls">
       <h2>
