@@ -14,8 +14,10 @@ import { gzipSync } from 'node:zlib';
 // the arc drawing (#117, +1734 B, measured 569252 B). And the Encounters mode
 // (#91, +5402 B over main's 569119 B: nav-wright's pair scene, the mode's
 // chunk, and the situation codec and presets the URL state reads; measured
-// 574521 B).
-const CEILING = { main: 125757, total: 576300 };
+// 574521 B). And the situation controls (#95, +5358 B: the panel, the
+// derived geometry and its catalog strings in both languages; measured
+// 579879 B).
+const CEILING = { main: 125757, total: 581700 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

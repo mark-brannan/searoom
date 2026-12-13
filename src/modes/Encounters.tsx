@@ -2,8 +2,10 @@
 // (colregs ADR 0005: self, other, pair) is the state; the plan draws both
 // vessels with their arcs, vectors and the line of bearing, and the bearing
 // view is what own ship sees of the target: θ comes from the pair geometry,
-// so turning the target turns which of her lights own ship sees. Who gives
-// way is not said here yet; the roles panel is later work.
+// so turning the target turns which of her lights own ship sees. Below
+// them, every key of the record as a control (searoom#95), the derived ones
+// following what they are derived from. Who gives way is not said here yet;
+// the roles panel is later work.
 
 import { useCallback, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -19,10 +21,16 @@ import { lights as lightCatalog } from '../data/colregs';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import type { FactRecord } from '../engine/types';
-import { pairScene, targetHeadingFor, withTargetHeading } from '../engine/situation';
+import {
+  pairScene,
+  targetHeadingFor,
+  withDerived,
+  withTargetHeading,
+} from '../engine/situation';
 import type { Situation } from '../engine/situation';
 import { placeLights } from '../render/navWright';
 import { useSceneLabels } from '../components/Scene';
+import { SituationControls } from '../components/SituationControls';
 import { rovingKeyDown } from '../components/roving';
 import { situationPairs } from '../state/urlState';
 import { usePatch, useJurisdiction, useSlice } from '../state/store';
@@ -34,21 +42,26 @@ const HULL_HINT = 0.3;
 const VECTOR_MINUTES = 6;
 
 /** A vessel as the scene draws her: her hull and the lights of her first
- * lawful display, placed on it. */
+ * lawful display, placed on it. Null for a fact record the engine refuses,
+ * as a half-built one from the controls can be. */
 function sceneVessel(
   jurisdiction: string,
   facts: FactRecord,
   heading: number,
   speedMps: number | undefined,
-): SceneVessel {
-  const hull = selectHull(facts);
-  const lights = evaluateSignalsIn(jurisdiction, facts).displays[0]?.lights ?? [];
-  return {
-    hull,
-    placed: placeLights(lights, hull.spec, facts, lightCatalog),
-    heading,
-    speedMps,
-  };
+): SceneVessel | null {
+  try {
+    const hull = selectHull(facts);
+    const lights = evaluateSignalsIn(jurisdiction, facts).displays[0]?.lights ?? [];
+    return {
+      hull,
+      placed: placeLights(lights, hull.spec, facts, lightCatalog),
+      heading,
+      speedMps,
+    };
+  } catch {
+    return null;
+  }
 }
 
 const sameSituation = (a: Situation, b: Situation) =>
@@ -98,10 +111,22 @@ function EncounterPresets({
 export function Encounters() {
   const intl = useIntl();
   const jurisdiction = useJurisdiction();
-  const { situation } = useSlice('encounters');
+  const { situation, direct } = useSlice('encounters');
   const patchApp = usePatch();
+  // every change brings the derived keys along, so the record agrees with itself
   const setSituation = useCallback(
-    (s: Situation) => patchApp({ encounters: { situation: s } }),
+    (s: Situation) => patchApp({ encounters: { situation: withDerived(s, direct) } }),
+    [patchApp, direct],
+  );
+  // the controls change the record and what is set directly as one
+  const change = useCallback(
+    (s: Situation, d: string[]) =>
+      patchApp({ encounters: { direct: d, situation: withDerived(s, d) } }),
+    [patchApp],
+  );
+  // a preset is a whole situation: nothing in it is set directly
+  const pickPreset = useCallback(
+    (s: Situation) => patchApp({ encounters: { situation: s, direct: [] } }),
     [patchApp],
   );
   const labels = useSceneLabels();
@@ -131,7 +156,14 @@ export function Encounters() {
     [jurisdiction, scene],
   );
 
-  const presets = <EncounterPresets situation={situation} onPick={setSituation} />;
+  const presets = <EncounterPresets situation={situation} onPick={pickPreset} />;
+  const controls = (
+    <SituationControls
+      situation={situation}
+      direct={direct}
+      onChange={change}
+    />
+  );
   if (!scene || !own || !target)
     return (
       <div className="encounters">
@@ -139,6 +171,7 @@ export function Encounters() {
         <p className="panel" role="status">
           <FormattedMessage id="encounters.incomplete" />
         </p>
+        {controls}
       </div>
     );
 
@@ -209,6 +242,7 @@ export function Encounters() {
           />
         </section>
       </div>
+      {controls}
     </div>
   );
 }

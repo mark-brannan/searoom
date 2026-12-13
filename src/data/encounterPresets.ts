@@ -6,7 +6,7 @@
 // geometry wants closer.
 
 import type { FactRecord } from '../engine/types';
-import { withAspect } from '../engine/situation';
+import { withDerived } from '../engine/situation';
 import type { Situation } from '../engine/situation';
 
 export interface EncounterPreset {
@@ -61,7 +61,7 @@ function pair({
   ownGeo?: NonNullable<Situation['self']['geo']>;
   targetGeo?: NonNullable<Situation['self']['geo']>;
 }): Situation {
-  return withAspect({
+  return withDerived({
     self: {
       fact: own,
       kin: { 'kin:heading_deg': ownHeading, 'kin:sog_kn': ownSog, ...ownKin },
