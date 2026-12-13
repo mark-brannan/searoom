@@ -1,0 +1,116 @@
+// searoom#128's done-when: every encounter fixture colregs ships renders
+// with the right roles and the deciding paragraph, and switching the sloop
+// to power flips a sail verdict to crossing with the reason visible.
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { IntlProvider } from 'react-intl';
+import fixturesJson from 'colregs/fixtures/situation-fixtures.json' with { type: 'json' };
+import { RolesPanel } from './RolesPanel';
+import { catalogs } from '../i18n';
+import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
+import { PRESETS } from '../data/presets';
+import { citeOf, encounterIn, verdictOf } from '../engine/encounter';
+import { withVesselFacts } from '../engine/situation';
+import type { Situation } from '../engine/situation';
+import type { FactRecord } from '../engine/types';
+
+const fixtures = fixturesJson as unknown as {
+  jurisdiction: string;
+  cases: { name: string; status: string; situation: Situation }[];
+};
+const J = fixtures.jurisdiction;
+const en = catalogs.en;
+
+function render(s: Situation): string {
+  const encounter = encounterIn(J, s)!;
+  return renderToStaticMarkup(
+    <IntlProvider locale="en" messages={en} defaultLocale="en">
+      <RolesPanel situation={s} encounter={encounter} jurisdiction={J} />
+    </IntlProvider>,
+  );
+}
+
+/** The role badge shown in a seat, by its class. */
+const badge = (html: string, seat: 'self' | 'other') =>
+  new RegExp(`data-seat="${seat}"><span class="badge role ([a-z-]+)"`).exec(html)?.[1];
+
+describe('every encounter fixture renders its roles and the deciding paragraph', () => {
+  for (const c of fixtures.cases.filter((x) => x.status === 'binding'))
+    it(c.name, () => {
+      const html = render(c.situation);
+      const v = verdictOf(encounterIn(J, c.situation)!.evaluation);
+      expect(badge(html, 'self')).toBe((v.self?.role ?? 'role:none').replace('role:', ''));
+      expect(badge(html, 'other')).toBe((v.other?.role ?? 'role:none').replace('role:', ''));
+      if (v.by) {
+        expect(html).toContain(`class="deciding" data-entry="${v.by}"`);
+        expect(html).toContain(
+          en['encounters.roles.decidedBy']!.replace('{cite}', citeOf(v.by)),
+        );
+        // the paragraph itself, quoted
+        expect(html).toMatch(/class="deciding"[^]*class="rule-text/);
+      } else {
+        expect(html).toContain(en['encounters.roles.none']);
+      }
+      // every Rule that decides encounters is accounted for
+      for (const rule of ['12', '13', '14', '15', '18'])
+        expect(html).toContain(`data-rule="${rule}"`);
+    });
+});
+
+describe('the sloop under power', () => {
+  const preset = (id: string) => ENCOUNTER_PRESETS.find((p) => p.id === id)!.situation;
+  const sloop = PRESETS.find((p) => p.id === 'sloop')!.facts;
+  const underPower: FactRecord = { ...sloop, 'fact:propulsion': 'propulsion:power' };
+
+  it('power meets sail: Rule 18 decides, and Rule 15 fails on her propulsion', () => {
+    const html = render(preset('power-sail'));
+    expect(html).toContain('Rule 18 decides it');
+    expect(html).toMatch(/data-rule="15"[^]*The other vessel — Propulsion: Power-driven \(it is Sailing\)/);
+  });
+
+  it('flips to crossing, with the reason visible', () => {
+    const html = render(withVesselFacts(preset('power-sail'), 'other', underPower));
+    expect(html).toContain('Crossing, Rule 15');
+    expect(badge(html, 'self')).toBe('give-way');
+    // why Rule 18 no longer decides: she is not a sailing vessel
+    expect(html).toMatch(
+      /data-rule="18"[^]*The other vessel — Rule 18 class: Sailing vessel \(it is Power-driven vessel\)/,
+    );
+  });
+
+  it('two sloops on opposite tacks, both under power, are crossing', () => {
+    const s = preset('sail-opposite-tacks');
+    expect(render(s)).toContain('Rule 12 decides it');
+    const both = withVesselFacts(withVesselFacts(s, 'self', underPower), 'other', underPower);
+    const html = render(both);
+    expect(html).toContain('Crossing, Rule 15');
+    expect(html).toMatch(/data-rule="12"[^]*Own ship — Propulsion: Sailing \(it is Power-driven\)/);
+  });
+});
+
+describe('the conduct strip', () => {
+  const preset = (id: string) => ENCOUNTER_PRESETS.find((p) => p.id === id)!.situation;
+
+  it('give-way: Rule 16 now, then Rule 8 and Rule 2', () => {
+    const html = render(preset('crossing-starboard'));
+    const strip = html.slice(html.indexOf('class="conduct-strip"'));
+    expect(strip).toMatch(/aria-current="step"><div class="conduct-head"><strong>16</);
+    expect(strip.indexOf('<strong>16<')).toBeLessThan(strip.indexOf('<strong>8<'));
+    expect(strip).toContain('<strong>2(a)<');
+    expect(html).toContain('The other vessel: Stand on, under 17(a)(i).');
+  });
+
+  it('stand-on: 17(a) to (d), the phase she is in marked', () => {
+    const html = render(preset('crossing-port'));
+    for (const p of ['17(a)(i)', '17(a)(ii)', '17(b)', '17(c)', '17(d)'])
+      expect(html).toContain(`<strong>${p}</strong>`);
+    expect(html).toMatch(/aria-current="step"><div class="conduct-head"><strong>17\(a\)\(i\)</);
+  });
+
+  it('crossing, not overtaking: the 22.5° abaft the beam test is named', () => {
+    const html = render(preset('crossing-starboard'));
+    expect(html).toMatch(/data-rule="13"[^]*112\.5 \(22\.5° abaft the starboard beam\)/);
+    // and what the 13(d) latch would change
+    expect(html).toContain('Had own ship been overtaking before (13(d)): Overtaking, Rule 13');
+  });
+});
