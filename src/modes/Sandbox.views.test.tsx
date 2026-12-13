@@ -107,6 +107,38 @@ describe('Sandbox views', () => {
     expect(html).not.toContain('role="tablist"');
   });
 
+  it('compares nothing until a second jurisdiction is named', () => {
+    const html = render('model');
+    expect(html).toContain('compare-panel');
+    expect(html).not.toContain('compare-side');
+  });
+
+  it('a vessel pushing ahead: a sternlight under International, two yellow towing lights in its place under US Inland', () => {
+    Object.assign(useApp.getInitialState(), {
+      state: stateWith({
+        facts: {
+          'fact:propulsion': 'propulsion:power',
+          'fact:activity': 'activity:pushing',
+          'fact:position': 'position:underway',
+          'fact:making_way': true,
+          'fact:length_m': 30,
+          'fact:composite_unit': false,
+        },
+        sandbox: { compare: 'us/inland' },
+      }),
+    });
+    const html = renderToStaticMarkup(
+      <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
+        <Sandbox />
+      </IntlProvider>,
+    );
+    const side = (j: string) =>
+      html.match(new RegExp(`data-jurisdiction="${j}"[\\s\\S]*?</figcaption>`))?.[0] ?? '';
+    expect(side('intl')).toMatch(/sternlight/);
+    expect(side('us/inland')).toMatch(/towing light/);
+    expect(html).toContain('light her differently');
+  });
+
   it('hiding the arcs panel brings the Arcs tab back beside the 3D view', () => {
     withArcsHidden(() => {
       const html = render('plan');

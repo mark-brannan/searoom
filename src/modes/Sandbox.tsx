@@ -16,6 +16,7 @@ import { DisplayChips } from '../components/DisplayChips';
 import { RulesPanel } from '../components/RulesPanel';
 import { DataDrawer } from '../components/DataDrawer';
 import { TowScene } from '../components/TowScene';
+import { JurisdictionCompare } from '../components/JurisdictionCompare';
 import { useDisplayText } from '../components/displayText';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { evaluateMembers, groupOf, leadRecord } from '../engine/group';
@@ -214,10 +215,27 @@ export function Sandbox() {
     </section>
   );
 
+  // the same vessel under a second jurisdiction, beside this one
+  const compare = (
+    <JurisdictionCompare
+      jurisdiction={jurisdiction}
+      compare={sb.compare}
+      onCompare={(c) => patch({ compare: c })}
+      facts={lead.facts}
+      lights={lights}
+      displayIndex={current}
+      additionsOn={sb.additionsOn}
+      theta={sb.theta}
+      onTheta={(theta) => patch({ theta })}
+      sky={sb.sky}
+    />
+  );
+
   const layoutEl = layout === 'c' ? (
     <LayoutC
       scene={scene}
       tow={tow}
+      compare={compare}
       bearing={bearing}
       arcs={arcs}
       arcsShown={arcsShown}
@@ -231,6 +249,7 @@ export function Sandbox() {
     <LayoutA
       scene={scene}
       tow={tow}
+      compare={compare}
       bearing={bearing}
       bearingShown={sb.bearingAside}
       arcs={arcs}
@@ -252,6 +271,7 @@ export function Sandbox() {
 type Pieces = {
   scene: ReactNode;
   tow: ReactNode;
+  compare: ReactNode;
   bearing: ReactNode;
   arcs: ReactNode;
   arcsShown: boolean;
@@ -265,6 +285,7 @@ type Pieces = {
 function LayoutA({
   scene,
   tow,
+  compare,
   bearing,
   bearingShown,
   arcs,
@@ -303,6 +324,7 @@ function LayoutA({
         <div className="sandbox-stage">
           {scene}
           {tow}
+          {compare}
         </div>
         <div className="sandbox-side">
           {bearing}
@@ -330,6 +352,7 @@ function LayoutA({
 function LayoutC({
   scene,
   tow,
+  compare,
   bearing,
   arcs,
   arcsShown,
@@ -358,6 +381,7 @@ function LayoutC({
       </div>
       {tow}
       {bearing}
+      {compare}
       {chips}
       <div className="fact-row">
         <FactControls />

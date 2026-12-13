@@ -57,6 +57,13 @@ const states = [
     'sandbox-seaplane',
     '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
   ],
+  // the same vessel under two jurisdictions (#127): pushing ahead, seen from
+  // astern, her white sternlight under International, yellow towing lights in
+  // its place under US Inland (33 CFR 83.24(c))
+  [
+    'sandbox-compare',
+    '#/sandbox?p=power&a=pushing&pos=underway&mw=1&len=30&cu=0&th=180&cmp=us%2Finland',
+  ],
   // Encounters (#91): two ships crossing, own ship seeing the red sidelight
   // of one on her starboard bow; and two yachts on opposite tacks
   ['encounters', '#/encounters'],

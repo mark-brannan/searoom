@@ -63,6 +63,9 @@ export interface SandboxView {
   /** The lights-only view beside the 3D view. */
   bearingAside: boolean;
   drawer: boolean;
+  /** A second jurisdiction to show her under, beside the one in view; ''
+   *  is off. */
+  compare: string;
 }
 
 /** The Quiz's view state. */
@@ -165,6 +168,7 @@ export const DEFAULT_SANDBOX: SandboxView = {
   mesh: '',
   bearingAside: true,
   drawer: false,
+  compare: '',
 };
 
 export const DEFAULT_QUIZ: QuizView = {
@@ -517,6 +521,7 @@ export function serialize(state: AppState): string {
     if (sb.mesh) params.set('ms', sb.mesh);
     if (!sb.bearingAside) params.set('ba', '0');
     if (sb.drawer) params.set('dd', '1');
+    if (sb.compare) params.set('cmp', sb.compare);
     // a preset's name stands in for its fact record
     const alias = presetAlias(state.facts);
     if (alias) {
@@ -648,6 +653,9 @@ export function deserialize(hash: string): AppState {
   sb.mesh = params.get('ms') ?? '';
   if (params.get('ba') === '0') sb.bearingAside = false;
   if (params.get('dd') === '1') sb.drawer = true;
+  // a jurisdiction the data does not carry is dropped, as `j` is
+  const cmp = params.get('cmp');
+  if (cmp && isJurisdiction(cmp)) sb.compare = cmp;
   const qm = params.get('qm');
   if (qm === 'drill' || qm === 'exam') quiz.mode = qm;
   const qr = params.get('qr');

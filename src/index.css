@@ -623,6 +623,38 @@ select {
   margin-top: 8px;
 }
 
+/* the same vessel under two jurisdictions: two bearing views side by side,
+   stacked where there is no room for both */
+.compare-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.compare-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.compare-side {
+  margin: 0;
+}
+
+.compare-side figcaption {
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+
+.compare-verdict {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+
 .profile-side {
   margin: 4px 0 0;
   font-size: 12.5px;
