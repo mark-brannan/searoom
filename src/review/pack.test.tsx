@@ -1,0 +1,100 @@
+// The expert review pack (searoom #124): a page for every entry of every
+// jurisdiction, each reachable at its own hash, each able to file a finding
+// that carries its record.
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { IntlProvider } from 'react-intl';
+import type { ReactNode } from 'react';
+import { catalogs } from '../i18n';
+import { JURISDICTION_IDS, resolveEntries } from '../data/jurisdictions';
+import {
+  PACK_URL,
+  PAGES,
+  evaluationOf,
+  exampleFor,
+  findingLinks,
+  pageAt,
+  pageHash,
+} from './pack';
+import { EntryPage, Index } from './ReviewPack';
+
+const html = (n: ReactNode) =>
+  renderToStaticMarkup(
+    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
+      {n}
+    </IntlProvider>,
+  );
+
+const page = (j: string, id: string) => {
+  const p = pageAt(`#/${j}/${id}`);
+  if (!p) throw new Error(`no page ${j} ${id}`);
+  return p;
+};
+
+describe('expert review pack', () => {
+  it('has one page per entry per jurisdiction', () => {
+    for (const j of JURISDICTION_IDS) {
+      const ids = PAGES.filter((p) => p.jurisdiction === j).map((p) => p.entry.id);
+      expect(ids).toEqual(resolveEntries(j).map((e) => e.id));
+    }
+    expect(new Set(PAGES.map(pageHash)).size).toBe(PAGES.length);
+  });
+
+  it('finds every page by its own hash, a slashed jurisdiction included', () => {
+    for (const p of PAGES) expect(pageAt(pageHash(p))).toBe(p);
+    expect(pageAt('#/us/inland/rule:25a')?.jurisdiction).toBe('us/inland');
+    expect(pageAt('#/')).toBeUndefined();
+    expect(pageAt('#/intl/rule:nope')).toBeUndefined();
+  });
+
+  it('prefers the fixture written for the jurisdiction in view', () => {
+    const own = PAGES.filter(
+      (p) => p.jurisdiction !== 'intl' && p.example?.jurisdiction === p.jurisdiction,
+    );
+    expect(own.length).toBeGreaterThan(0);
+    expect(exampleFor('rule:25a', 'intl')?.jurisdiction).toBe('intl');
+  });
+
+  it('shows a record that fires the entry wherever a fixture is written for it', () => {
+    const misses = PAGES.filter(
+      (p) =>
+        p.example?.jurisdiction === p.jurisdiction &&
+        !evaluationOf(p)!.applied.includes(p.entry.id),
+    ).map(pageHash);
+    expect(misses).toEqual([]);
+  });
+
+  it('files a colregs finding with the failing record, a searoom one on the form', () => {
+    const p = page('intl', 'rule:25a');
+    const { colregs, searoom } = findingLinks(p);
+    const c = new URL(colregs);
+    expect(c.pathname).toBe('/mark-brannan/colregs/issues/new');
+    expect(c.searchParams.get('body')).toContain('"fact:propulsion": "propulsion:sail"');
+    expect(c.searchParams.get('body')).toContain(PACK_URL + '#/intl/rule:25a');
+    const s = new URL(searoom);
+    expect(s.searchParams.get('template')).toBe('expert-review.yml');
+    expect(s.searchParams.get('record')).toContain('propulsion:sail');
+    expect(s.searchParams.get('page')).toBe(PACK_URL + '#/intl/rule:25a');
+  });
+
+  it('renders a light entry with its record, views, displays and verbatim text', () => {
+    const out = html(<EntryPage page={page('intl', 'rule:25a')} />);
+    expect(out).toContain('The three views');
+    expect(out).toContain('Lawful displays (3)');
+    expect(out).toContain('25(a)');
+    expect(out).toContain('rule-text');
+    expect(out).toContain('colregs/issues/new');
+  });
+
+  it('renders an entry no fixture fires with its conditions and no views', () => {
+    const p = PAGES.find((x) => !x.example)!;
+    const out = html(<EntryPage page={p} />);
+    expect(out).toContain('No fixture fires this entry');
+    expect(out).not.toContain('The three views');
+  });
+
+  it('indexes every page', () => {
+    const out = html(<Index />);
+    expect(out.match(/data-review-page=/g)?.length).toBe(PAGES.length);
+  });
+});
