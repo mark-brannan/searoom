@@ -1675,6 +1675,7 @@ nav details > summary {
 
 .encounters-grid > .panel {
   min-width: 0;
+  margin: 0;
 }
 
 /* own ship is the one outlined, so the plan says which is which */
