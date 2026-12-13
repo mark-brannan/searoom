@@ -1,22 +1,25 @@
 // The two-vessel situation record (colregs ADR 0005): `self` and `other`,
-// each a fact record with her kinematics, geometry, acts and history, and
-// `pair`, the encounter's symmetric geometry and its water. The key list
+// each a fact record with her kinematics, geometry, acts and history,
+// `pair`, the encounter's symmetric geometry and its water, and `others`,
+// the rest of the traffic reduced per sector around self (ADR 0023),
+// a key `others:<sector>:<key>` with the sector in the class's place. The key list
 // below is typed against colregs-engine's generated situation types, so a
 // key the pencil schema adds, drops or retypes fails the typecheck here;
 // situation.test.ts holds it to colregs data/facts.json, values and all.
 // (facts.json itself is not read at run time: it would put 14 kB on the
 // chunk every mode loads, for a list of thirty keys.)
 
-import type { Situation, Vessel } from 'colregs-engine';
+import type { OthersSector, OthersSectorFacts, Situation, Vessel } from 'colregs-engine';
 import type { FactRecord } from './types';
 
 export type { Situation, Vessel };
-export type Subject = 'self' | 'other' | 'pair';
-/** The classes a subject holds beside its fact record. */
-export type SituationClass = 'kin' | 'geo' | 'hist' | 'act' | 'env';
+export type Subject = 'self' | 'other' | 'pair' | 'others';
+/** The classes a subject holds beside its fact record; under `others`, the
+ * sectors. */
+export type SituationClass = 'kin' | 'geo' | 'hist' | 'act' | 'env' | OthersSector;
 
 export type SituationKeyType =
-  | { kind: 'number' }
+  | { kind: 'number'; nullable?: true }
   | { kind: 'boolean' }
   | { kind: 'enum'; values: readonly string[] }
   | { kind: 'position' };
@@ -37,8 +40,13 @@ type SpecOf<V> = [V] extends [string]
     : [V] extends [boolean]
       ? { kind: 'boolean' }
       : { kind: 'position' };
-/** One spec per key of a class, every key required. */
-type ClassSpec<T> = { [K in keyof T]-?: SpecOf<NonNullable<T[K]>> };
+/** One spec per key of a class, every key required; a key whose type
+ * admits null says so. */
+type ClassSpec<T> = {
+  [K in keyof T]-?: null extends T[K]
+    ? SpecOf<NonNullable<T[K]>> & { nullable: true }
+    : SpecOf<NonNullable<T[K]>>;
+};
 
 type Pair = NonNullable<Situation['pair']>;
 const NUMBER = { kind: 'number' } as const;
@@ -85,7 +93,7 @@ const ACT: ClassSpec<NonNullable<Vessel['act']>> = {
 };
 const HIST: ClassSpec<NonNullable<Vessel['hist']>> = {
   'hist:was_overtaking': BOOLEAN,
-  'hist:latched_at_s': NUMBER,
+  'hist:latched_at_s': { kind: 'number', nullable: true },
 };
 const GEO_PAIR: ClassSpec<NonNullable<Pair['geo']>> = {
   'geo:range_m': NUMBER,
@@ -99,11 +107,19 @@ const ENV: ClassSpec<NonNullable<Pair['env']>> = {
   'env:narrow_channel': BOOLEAN,
   'env:traffic_lane': BOOLEAN,
 };
+const OTHERS: ClassSpec<OthersSectorFacts> = {
+  count: NUMBER,
+  nearest_nm: NUMBER,
+  foreclosed: BOOLEAN,
+};
+/** facts.json's sectors, in its order. */
+const SECTORS: OthersSector[] = ['ahead', 'starboard', 'astern', 'port'];
 
 const entries = (spec: Record<string, SituationKeyType>) =>
   Object.entries(spec) as [string, SituationKeyType][];
 
-/** Every situation key, in schema order: self's, then other's, then the pair's. */
+/** Every situation key, in schema order: self's, then other's, then the
+ * pair's, then the other traffic's, sector by sector. */
 export const SITUATION_KEYS: SituationKey[] = (() => {
   const vessel: [SituationClass, [string, SituationKeyType][]][] = [
     ['kin', entries(KIN)],
@@ -121,6 +137,8 @@ export const SITUATION_KEYS: SituationKey[] = (() => {
       for (const [key, type] of keys) out.push({ subject, cls, key, type });
   for (const [cls, keys] of pair)
     for (const [key, type] of keys) out.push({ subject: 'pair', cls, key, type });
+  for (const cls of SECTORS)
+    for (const [key, type] of entries(OTHERS)) out.push({ subject: 'others', cls, key, type });
   return out;
 })();
 
@@ -136,7 +154,8 @@ export function situationValue(s: Situation, k: SituationKey): unknown {
 export function withSituationValue(s: Situation, k: SituationKey, v: unknown): Situation {
   // a vessel the record does not hold yet starts with an empty fact record
   const holder = {
-    ...((s[k.subject] as Bag | undefined) ?? (k.subject === 'pair' ? {} : { fact: {} })),
+    ...((s[k.subject] as Bag | undefined) ??
+      (k.subject === 'self' || k.subject === 'other' ? { fact: {} } : {})),
   };
   const cls = { ...((holder[k.cls] as Bag | undefined) ?? {}) };
   if (v === undefined) delete cls[k.key];
@@ -253,8 +272,9 @@ export function targetHeadingFor(s: Situation, theta: number): number | undefine
 // bearing, the ARPA that hands over a CPA. The aspect is always derived, by
 // the headings equation; setting it turns the target.
 
-/** A key's id across subjects: `pair:geo:cpa_m`. */
-export const keyId = (k: Pick<SituationKey, 'subject' | 'key'>) => `${k.subject}:${k.key}`;
+/** A key's id across subjects: `pair:geo:cpa_m`, `others:ahead:count`. */
+export const keyId = (k: Pick<SituationKey, 'subject' | 'cls' | 'key'>) =>
+  k.subject === 'others' ? `others:${k.cls}:${k.key}` : `${k.subject}:${k.key}`;
 
 /** The keys the app derives unless set directly, in the order it derives them. */
 export const DERIVABLE = [

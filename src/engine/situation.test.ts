@@ -6,6 +6,7 @@ import factsJson from 'colregs/data/facts.json' with { type: 'json' };
 import {
   SITUATION_KEYS,
   derivedValues,
+  keyId,
   withDerived,
   withSituationValue,
   withTargetHeading,
@@ -48,6 +49,16 @@ describe('situation keys match colregs facts.json', () => {
   });
   it('pair env', () => {
     expect(ours('pair', 'env')).toEqual(declared(situation.environment!, 'env'));
+  });
+  it('others, sector by sector', () => {
+    const theirs = Object.entries(situation.others as Spec)
+      .filter(([k]) => k.startsWith('others:'))
+      .map(([key, v]) => ({ key, kind: v.type }));
+    const mine = SITUATION_KEYS.filter((k) => k.subject === 'others').map((k) => ({
+      key: keyId(k),
+      kind: k.type.kind,
+    }));
+    expect(mine).toEqual(theirs);
   });
 });
 

@@ -3,7 +3,8 @@
 // held to colregs facts.json: a key the pencil schema adds, drops or retypes
 // changes the controls with it, and no control here names a key by hand.
 // Each vessel is a Sandbox preset and the Sandbox's fact controls, then her
-// kin, geo, act and hist keys; the pair's geo and env keys follow. A key
+// kin, geo, act and hist keys; the pair's geo and env keys follow, then the
+// other traffic, sector by sector (ADR 0023). A key
 // the app can derive shows what it is derived to, live, until the user sets
 // it directly.
 
@@ -21,19 +22,21 @@ import {
   withTargetHeading,
   withVesselFacts,
 } from '../engine/situation';
-import type { Situation, SituationClass, SituationKey, Subject } from '../engine/situation';
+import type { Situation, SituationKey, Subject } from '../engine/situation';
 import type { FactRecord } from '../engine/types';
 import { FactControls } from './FactControls';
 import { rovingKeyDown } from './roving';
 
 type Vessel = 'self' | 'other';
-const CLASS_ORDER: SituationClass[] = ['kin', 'geo', 'act', 'hist', 'env'];
 
-/** The catalog id of a key's label: other's relative bearing is her aspect. */
+/** The catalog id of a key's label: other's relative bearing is her aspect,
+ * and a sector's keys read the same in every sector. */
 export const keyLabelId = (k: SituationKey) =>
   k.subject === 'other' && k.key === 'geo:rel_bearing_deg'
     ? 'situation.key.aspect'
-    : `situation.key.${k.key.replace(':', '.')}`;
+    : k.subject === 'others'
+      ? `situation.key.others.${k.key}`
+      : `situation.key.${k.key.replace(':', '.')}`;
 
 const sameFacts = (a: FactRecord | undefined, b: FactRecord) =>
   !!a && JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
@@ -57,24 +60,38 @@ function KeyControl({
   onDirect?: (on: boolean) => void;
 }) {
   const intl = useIntl();
-  const id = `sit-${k.subject}-${k.key.replace(':', '-')}`;
+  const id = `sit-${keyId(k).replace(/:/g, '-')}`;
   const label = <FormattedMessage id={keyLabelId(k)} />;
   const following = direct === false && derived !== undefined;
   let control;
   switch (k.type.kind) {
     case 'number':
       control = (
-        <input
-          id={id}
-          type="number"
-          step="any"
-          value={typeof value === 'number' ? value : ''}
-          readOnly={following}
-          aria-describedby={following ? `${id}-derived` : undefined}
-          onChange={(e) =>
-            onValue(e.target.value === '' ? undefined : Number(e.target.value))
-          }
-        />
+        <>
+          <input
+            id={id}
+            type="number"
+            step="any"
+            value={typeof value === 'number' ? value : ''}
+            readOnly={following}
+            disabled={value === null}
+            aria-describedby={following ? `${id}-derived` : undefined}
+            onChange={(e) =>
+              onValue(e.target.value === '' ? undefined : Number(e.target.value))
+            }
+          />
+          {/* a key whose schema admits null: "none yet" is a value, not silence */}
+          {k.type.nullable && (
+            <label className="check-row situation-null">
+              <input
+                type="checkbox"
+                checked={value === null}
+                onChange={(e) => onValue(e.target.checked ? null : undefined)}
+              />
+              <FormattedMessage id="situation.noneYet" />
+            </label>
+          )}
+        </>
       );
       break;
     case 'boolean':
@@ -218,7 +235,7 @@ function SubjectKeys({
   const keys = SITUATION_KEYS.filter((k) => k.subject === subject);
   return (
     <>
-      {CLASS_ORDER.filter((c) => keys.some((k) => k.cls === c)).map((cls) => (
+      {[...new Set(keys.map((k) => k.cls))].map((cls) => (
         <fieldset key={cls} className="situation-class" data-class={cls}>
           <legend>
             <FormattedMessage id={`situation.class.${cls}`} />
@@ -335,6 +352,7 @@ export function SituationControls({
   onChange: OnChange;
 }) {
   const pairHeading = useId();
+  const othersHeading = useId();
   const props = { situation, direct, onChange };
   return (
     <section className="panel situation-controls">
@@ -350,6 +368,12 @@ export function SituationControls({
           <FormattedMessage id="situation.pair" />
         </h3>
         <SubjectKeys subject="pair" {...props} />
+      </section>
+      <section className="situation-pair" aria-labelledby={othersHeading}>
+        <h3 id={othersHeading}>
+          <FormattedMessage id="situation.others" />
+        </h3>
+        <SubjectKeys subject="others" {...props} />
       </section>
     </section>
   );

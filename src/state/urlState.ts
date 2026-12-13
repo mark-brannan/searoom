@@ -10,6 +10,7 @@ import { DEFAULT_SITUATION, ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import {
   SITUATION_KEYS,
   isDerivable,
+  keyId,
   situationValue,
   withDerived,
   withSituationValue,
@@ -355,16 +356,19 @@ function sortedFacts(f: FactRecord): [string, unknown][] {
 // The Encounters situation travels one URL param per schema key, the key's
 // colons as dots under its subject: `self:kin:heading_deg` is
 // `self.kin.heading_deg`, and a vessel's fact `fact:length_m` is
-// `self.fact.length_m`. Values as the fact params spell them: an enum by its
-// suffix, a boolean 1 or 0, a position `lat,lon`.
+// `self.fact.length_m`, and the other traffic's `others:ahead:count` is
+// `others.ahead.count`. Values as the fact params spell them: an enum by its
+// suffix, a boolean 1 or 0, a position `lat,lon`; a null the schema allows,
+// `null`.
 const FACT_SUBJECTS = ['self', 'other'] as const;
 const situationParam = (subject: Subject, key: string) =>
   `${subject}.${key.replace(/:/g, '.')}`;
-const keyParam = (k: SituationKey) => situationParam(k.subject, k.key);
+const keyParam = (k: SituationKey) => keyId(k).replace(/:/g, '.');
 
 function situationValueParam(k: SituationKey, v: unknown): string | null {
   switch (k.type.kind) {
     case 'number':
+      if (v === null && k.type.nullable) return 'null';
       return typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
     case 'boolean':
       return typeof v === 'boolean' ? (v ? '1' : '0') : null;
@@ -384,6 +388,7 @@ function situationValueParam(k: SituationKey, v: unknown): string | null {
 function situationParamValue(k: SituationKey, v: string): unknown {
   switch (k.type.kind) {
     case 'number': {
+      if (v === 'null' && k.type.nullable) return null;
       if (v.trim() === '') return undefined;
       const n = Number(v);
       return Number.isFinite(n) ? n : undefined;
@@ -470,7 +475,7 @@ const directParam = (direct: string[]) => direct.map((id) => id.replace(/:/g, '.
 /** Whether a query names any situation key: then it spells out the whole
  * record, and a key it leaves out is unset, not the default's. */
 const namesSituation = (params: URLSearchParams) =>
-  [...params.keys()].some((k) => /^(self|other|pair)\./.test(k));
+  [...params.keys()].some((k) => /^(self|other|pair|others)\./.test(k));
 
 /** An encounter with nothing said: own ship with an empty fact record. */
 const EMPTY_SITUATION = { self: { fact: {} as FactRecord } } as Situation;

@@ -43,14 +43,14 @@ const statedDerivable = (s: Situation) =>
 
 /** The case's record as the controls build it: each vessel's fact record
  * (a preset, then its fact controls), then every key a control sets, from
- * an empty encounter. A null is a control left unset. */
+ * an empty encounter, a null where the schema allows one included. */
 function built(s: Situation): Situation {
   let out = { self: { fact: {} as FactRecord } } as Situation;
   out = withVesselFacts(out, 'self', s.self.fact);
   if (s.other) out = withVesselFacts(out, 'other', s.other.fact);
   for (const k of SITUATION_KEYS) {
     const v = situationValue(s, k);
-    if (v !== undefined && v !== null) out = withSituationValue(out, k, v);
+    if (v !== undefined) out = withSituationValue(out, k, v);
   }
   return withDerived(out, statedDerivable(s));
 }
@@ -105,11 +105,26 @@ describe('derived geometry reproduces what the fixtures state', () => {
   });
 });
 
+/** The record with its empty class objects dropped. */
+function withoutEmpty(s: Situation): Situation {
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const [subject, holder] of Object.entries(s))
+    out[subject] = Object.fromEntries(
+      Object.entries(holder as Record<string, unknown>).filter(
+        ([cls, v]) => cls === 'fact' || Object.keys(v as object).length > 0,
+      ),
+    );
+  return out as unknown as Situation;
+}
+
 describe('every fixture situation survives the URL', () => {
   for (const c of binding)
     it(c.name, () => {
       const s = built(c.situation);
       const direct = statedDerivable(c.situation);
+      // the record as the controls built it is the case's own, key for key
+      // (an empty class, `act: {}`, says nothing and is not built)
+      expect(s).toEqual(withoutEmpty(withDerived(c.situation, direct)));
       const back = deserialize(
         serialize(stateWith({ mode: 'encounters', encounters: { situation: s, direct } })),
       ).encounters;
