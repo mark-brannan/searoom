@@ -72,7 +72,12 @@ export function pageHash(p: Pick<ReviewPage, 'jurisdiction' | 'entry'>): string 
 
 /** The page a hash names; undefined for the index or an unknown page. */
 export function pageAt(hash: string): ReviewPage | undefined {
-  const path = decodeURIComponent(hash.replace(/^#\/?/, ''));
+  let path: string;
+  try {
+    path = decodeURIComponent(hash.replace(/^#\/?/, ''));
+  } catch {
+    return undefined;
+  }
   const cut = path.lastIndexOf('/');
   if (cut <= 0) return undefined;
   const jurisdiction = path.slice(0, cut);

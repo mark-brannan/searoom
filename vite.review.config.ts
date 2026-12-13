@@ -13,7 +13,8 @@ import react from '@vitejs/plugin-react';
 // index.html: a preview site builds with --base /searoom/preview/<slug>/,
 // and that flag reaches the app's build only.
 const appHtml = readFileSync('dist/index.html', 'utf8');
-const base = /src="([^"]*)assets\/index-/.exec(appHtml)?.[1] ?? '/searoom/';
+const base = /src="([^"]*)assets\/index-/.exec(appHtml)?.[1];
+if (!base) throw new Error('dist/index.html names no assets/index-*.js: build the app first');
 
 // The hull meshes are 35 MB. The app's build already emitted every one under
 // the same content-hashed name, so the pack loads the app's copies rather
