@@ -45,6 +45,7 @@ describe('expert review pack', () => {
     expect(pageAt('#/us/inland/rule:25a')?.jurisdiction).toBe('us/inland');
     expect(pageAt('#/')).toBeUndefined();
     expect(pageAt('#/intl/rule:nope')).toBeUndefined();
+    expect(pageAt('#/intl/rule%E0')).toBeUndefined();
   });
 
   it('prefers the fixture written for the jurisdiction in view', () => {
