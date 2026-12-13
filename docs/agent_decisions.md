@@ -177,3 +177,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261211t194503z
 - tow group in URL as one b param per member in the lead's short params; barge default unpowered being_towed 60 m tied by lead; composite lead at unit length; group clears off towing/pushing and on preset; tow slider 0-600 m; omission text read from data ([#318](https://github.com/mark-brannan/searoom/pull/318))
+
+### 20261213t021626z
+- situation controls: presets carry derived CPA/TCPA/bearing rate; a link without a preset spells the whole record; derived keys follow the record unless set directly (dk param); aspect always derived, setting it turns the target; Part B facts cc/ftl/trd added as fact params ([#334](https://github.com/mark-brannan/searoom/pull/334))
