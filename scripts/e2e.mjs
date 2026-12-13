@@ -62,6 +62,7 @@ const MODES = [
   ['Flashcards', '#/flashcards', '.flashcard'],
   ['Rules', '#/rules', '[id^="rule-"]'],
   ['Sound', '#/sound', '.panel'],
+  ['Encounters', '#/encounters', '.encounters-grid'],
 ];
 const text = (sel) => page.evaluate((s) => document.querySelector(s)?.innerText ?? '', sel);
 // reads fn() once it holds still for half a second, so a lazy chunk landing
@@ -207,6 +208,19 @@ const lastOn = await presetsEl.nth(nPresets - 1).getAttribute('aria-checked');
 await page.keyboard.press('Home');
 const presetHome = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
 check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPresets > 1 && presetEnd && lastOn === 'true' && presetHome && (await presetsEl.first().getAttribute('tabindex')) === '0');
+
+// Encounters: the bearing view's dial turns the target, so she leaves the
+// preset and her heading travels in the URL
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const encDial = page.locator('.encounter-bearing input#theta');
+if ((await encDial.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await encDial.focus();
+  await page.keyboard.press('PageUp');
+  check(
+    'Encounters dial turns the target (heading in the URL)',
+    await settles(() => /other\.kin\.heading_deg=255(&|$)/.test(location.hash)),
+  );
+} else check('Encounters dial renders', false);
 
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
