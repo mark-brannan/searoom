@@ -106,7 +106,10 @@ function conditionText(intl: IntlShape, cond: unknown, flatKey: string): string 
           { n: boundText(intl, o[op] as number, flatKey) },
         ),
       );
-    return parts.join(` ${intl.formatMessage({ id: 'encounters.cond.and' })} `);
+    // an operator this does not know still shows, never a blank need
+    return parts.length > 0
+      ? parts.join(` ${intl.formatMessage({ id: 'encounters.cond.and' })} `)
+      : JSON.stringify(cond);
   }
   return valueText(intl, cond);
 }

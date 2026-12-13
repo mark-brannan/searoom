@@ -8,6 +8,7 @@ import type { VesselRole } from 'colregs-engine';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import { PRESETS } from '../data/presets';
 import { ruleOf } from '../data/cites';
+import { JURISDICTION_IDS } from '../data/jurisdictions';
 import {
   ENCOUNTER_RULES,
   citeOf,
@@ -35,53 +36,61 @@ const preset = (id: string) => ENCOUNTER_PRESETS.find((p) => p.id === id)!.situa
 const sloop = PRESETS.find((p) => p.id === 'sloop')!.facts;
 const underPower: FactRecord = { ...sloop, 'fact:propulsion': 'propulsion:power' };
 
-describe('every fixture situation has a verdict', () => {
-  for (const c of binding)
-    it(c.name, () => {
-      const e = encounterIn(J, c.situation)!;
-      expect(e).not.toBeNull();
-      // where the case states roles, they are the ones the panel shows
-      if (c.roles) {
-        expect(e.evaluation.roles.self).toEqual(c.roles.self);
-        expect(e.evaluation.roles.other).toEqual(c.roles.other);
-      }
-      // the deciding paragraph is the entry behind a role, or the
-      // classification that named the encounter
-      const by = decidingEntry(e.evaluation);
-      const roleBy = [...e.evaluation.roles.self, ...e.evaluation.roles.other].map(
-        (r) => r.by,
-      );
-      if (roleBy.length > 0) expect(roleBy).toContain(by);
-      else if (e.evaluation.situation) expect(e.evaluation.applied).toContain(by);
-      else expect(by).toBeUndefined();
-    });
-});
-
-describe('the elimination agrees with the engine', () => {
-  for (const c of binding)
-    it(c.name, () => {
-      const { evaluation } = encounterIn(J, c.situation)!;
-      const { checks } = eliminate(J, c.situation, evaluation);
-      expect(checks.map((x) => x.rule)).toEqual([...ENCOUNTER_RULES]);
-      for (const check of checks) {
-        // a Rule the engine applied, or gave a role by, is one that holds
-        const engine = new Set([
-          ...evaluation.applied,
-          ...evaluation.roles.self.map((r) => r.by),
-          ...evaluation.roles.other.map((r) => r.by),
-        ]);
-        const fired = [...engine].filter((id) => ruleOf(citeOf(id)) === check.rule);
-        for (const id of fired) expect(check.holds).toContain(id);
-        // and nothing holds that the engine did not apply, or set aside
-        const aside = new Set(evaluation.overridden.map((o) => o.id));
-        for (const id of check.holds) expect(engine.has(id) || aside.has(id)).toBe(true);
-        if (check.holds.length === 0) {
-          expect(check.nearest.length).toBeGreaterThan(0);
-          for (const m of check.nearest) expect(m.failing.length).toBeGreaterThan(0);
+// the panel runs under whichever jurisdiction the reader picked, so the
+// verdict and the elimination are held to the engine under each of them
+for (const j of JURISDICTION_IDS)
+  describe(j, () => {
+    const J = j;
+  describe('every fixture situation has a verdict', () => {
+    for (const c of binding)
+      it(c.name, () => {
+        const e = encounterIn(J, c.situation)!;
+        expect(e).not.toBeNull();
+        // where the case states roles, they are the ones the panel shows
+        if (c.roles) {
+          expect(e.evaluation.roles.self).toEqual(c.roles.self);
+          expect(e.evaluation.roles.other).toEqual(c.roles.other);
         }
-      }
-    });
-});
+        // the deciding paragraph is the entry behind a role, or the
+        // classification that named the encounter
+        const by = decidingEntry(e.evaluation);
+        const roleBy = [...e.evaluation.roles.self, ...e.evaluation.roles.other].map(
+          (r) => r.by,
+        );
+        if (roleBy.length > 0) expect(roleBy).toContain(by);
+        else if (e.evaluation.situation) expect(e.evaluation.applied).toContain(by);
+        else expect(by).toBeUndefined();
+      });
+  });
+
+  describe('the elimination agrees with the engine', () => {
+    for (const c of binding)
+      it(c.name, () => {
+        const { evaluation } = encounterIn(J, c.situation)!;
+        const { checks, derived } = eliminate(J, c.situation, evaluation);
+      // each vessel's Rule 18 class is read, whatever the jurisdiction
+      expect(Object.keys(derived)).toContain('self:fact:rule18_class');
+        expect(checks.map((x) => x.rule)).toEqual([...ENCOUNTER_RULES]);
+        for (const check of checks) {
+          // a Rule the engine applied, or gave a role by, is one that holds
+          const engine = new Set([
+            ...evaluation.applied,
+            ...evaluation.roles.self.map((r) => r.by),
+            ...evaluation.roles.other.map((r) => r.by),
+          ]);
+          const fired = [...engine].filter((id) => ruleOf(citeOf(id)) === check.rule);
+          for (const id of fired) expect(check.holds).toContain(id);
+          // and nothing holds that the engine did not apply, or set aside
+          const aside = new Set(evaluation.overridden.map((o) => o.id));
+          for (const id of check.holds) expect(engine.has(id) || aside.has(id)).toBe(true);
+          if (check.holds.length === 0) {
+            expect(check.nearest.length).toBeGreaterThan(0);
+            for (const m of check.nearest) expect(m.failing.length).toBeGreaterThan(0);
+          }
+        }
+      });
+  });
+  });
 
 describe('the presets', () => {
   const at = (id: string) => {
