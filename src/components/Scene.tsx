@@ -34,7 +34,6 @@ import type { ProfileSide } from '../render/profileSide';
 import { BearingModelView, bearingHullOpacity } from 'nav-wright/benchy';
 import type { BenchyLabels } from 'nav-wright/benchy';
 import {
-  BENCHY_MODEL_URL,
   FALLBACK_MODEL_URL,
   modelVariants,
   stepMesh,
@@ -51,7 +50,7 @@ import type { SandboxView, View } from '../state/urlState';
 
 export type SceneSettings = Pick<
   SandboxView,
-  'view' | 'theta' | 'tilt' | 'hullHint' | 'range' | 'sky' | 'mesh' | 'benchy'
+  'view' | 'theta' | 'tilt' | 'hullHint' | 'range' | 'sky' | 'mesh'
 >;
 
 const ASPECTS: Aspect[] = [
@@ -514,9 +513,8 @@ function FullScene({
   const meshVariant =
     variants.find((v) => v.name === settings.mesh) ?? variants[0];
   const meshUrl = meshVariant?.url ?? FALLBACK_MODEL_URL;
-  const meshOff =
-    view === 'plan' || dayProfile || (view === 'model' && settings.benchy);
   const nightOff = view === 'plan' || dayProfile;
+  const meshOff = nightOff;
   // the scene's text equivalent: her display, then what θ shows of it, top
   // to bottom only: the 3D camera lays the lights out across in its own
   // perspective, which the flat bearing view's left and right would misstate
@@ -605,12 +603,8 @@ function FullScene({
         )}
         {view === 'model' && !dayProfile && (
           <BearingModelView
-            modelUrl={
-              settings.benchy
-                ? BENCHY_MODEL_URL
-                : meshUrl
-            }
-            mesh={settings.benchy ? undefined : meshVariant?.record}
+            modelUrl={meshUrl}
+            mesh={meshVariant?.record}
             hull={hull}
             placed={placed}
             facts={facts}
@@ -736,19 +730,6 @@ function FullScene({
           >
             {'›'}
           </button>
-        </label>
-        <label
-          className={`benchy-toggle${view === 'model' && !dayProfile ? '' : ' disabled'}`}
-          htmlFor="benchy"
-        >
-          <input
-            id="benchy"
-            type="checkbox"
-            checked={settings.benchy}
-            disabled={view !== 'model' || dayProfile}
-            onChange={(e) => onChange({ benchy: e.target.checked })}
-          />
-          <FormattedMessage id="scene.benchy.toggle" />
         </label>
       </div>
     </div>
