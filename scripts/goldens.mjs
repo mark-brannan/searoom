@@ -61,6 +61,19 @@ const states = [
   // of one on her starboard bow; and two yachts on opposite tacks
   ['encounters', '#/encounters'],
   ['encounters-sail', '#/encounters/sail-opposite-tacks'],
+  // the crossing played out (#96): own ship ordered to 060 at 2:00, shot at
+  // 2:30 half way through her turn, the CPA opening
+  [
+    'encounters-helm',
+    '#/encounters/crossing-starboard',
+    {
+      fill: [
+        ['#encounter-time', '120'],
+        ['#helm-course', '60'],
+        ['#encounter-time', '150'],
+      ],
+    },
+  ],
 ];
 // Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
 // no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
@@ -200,6 +213,8 @@ for (const [w, h] of widths) {
     seeded = Boolean(setup?.seed);
     for (const [sel, value] of Object.entries(setup?.select ?? {}))
       await page.selectOption(sel, value);
+    // and fill inputs, in order: a run's time, then a helm order, then time
+    for (const [sel, value] of setup?.fill ?? []) await page.fill(sel, value);
     await ready(page);
     // Past the viewport: at 360 px the first screen holds only the fact
     // record, so a viewport shot never sees the vessel drawing or the
