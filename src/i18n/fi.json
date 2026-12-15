@@ -36,6 +36,7 @@
   "fact.towRigidity": "Miten se on kiinni",
   "group.title": "Hinattava tai työnnettävä ryhmä",
   "group.title.composite": "Yhdistelmäyksikkö",
+  "group.night": "Ryhmä piirretään vain yöllä: päivälläkin nämä näkymät näyttävät sen valot, eivät päivämerkkejä.",
   "group.empty": "Hinauksessa ei vielä ole mitään: lisää proomu piirtääksesi ryhmän.",
   "group.member": "Proomu {n}",
   "group.member.inUnit": "valaistu osana yksikköä, 24(b):n mukaan",

@@ -100,6 +100,19 @@ describe('by night', () => {
   });
 });
 
+describe('a tow group by day', () => {
+  // nav-wright's tow views take no time: the group panel says it is night
+  const TOW =
+    '#/sandbox?p=power&a=towing&pos=underway&mw=1&len=30&tow=250' +
+    '&b=a.being_towed-pos.underway-len.60-rig.line';
+  it('says its views are drawn at night', () => {
+    expect(render(`${TOW}&t=day`)).toContain('class="elim tow-night"');
+  });
+  it('says nothing of it by night', () => {
+    expect(render(TOW)).not.toContain('tow-night');
+  });
+});
+
 // The Sandbox's reach: records spelled in its URL params (which its controls
 // write), round-tripped through the URL so a fact it cannot carry fails here.
 const BASE = {

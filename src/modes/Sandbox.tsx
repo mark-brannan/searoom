@@ -204,6 +204,7 @@ export function Sandbox() {
         lights={lights}
         group={members}
         members={memberEvals}
+        day={day}
       />
     ) : null;
   // the lights-only view, beside the scene; shown unless the URL

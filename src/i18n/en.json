@@ -36,6 +36,7 @@
   "fact.towRigidity": "How she is held",
   "group.title": "Tow or pushed group",
   "group.title.composite": "Composite unit",
+  "group.night": "The group is drawn at night only: by day these views still show its lights, not its shapes.",
   "group.empty": "Nothing in tow yet: add a barge to draw the group.",
   "group.member": "Barge {n}",
   "group.member.inUnit": "lit as part of the unit, under 24(b)",
