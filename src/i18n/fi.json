@@ -97,7 +97,7 @@
   "scene.plan.alt": "Sektorinäkymä: kunkin valon näkyvyyssektori rungon ympärillä",
   "scene.plan.abaftBeam": "22,5° poikkisuunnan takana",
   "scene.plan.rose.ahead": "keula",
-  "scene.plan.rose.starboard": "styyrpuuri",
+  "scene.plan.rose.starboard": "tyyrpuuri",
   "scene.plan.rose.astern": "perä",
   "scene.plan.rose.port": "paapuuri",
   "scene.plan.sector": "{names}, {from}°–{to}°",

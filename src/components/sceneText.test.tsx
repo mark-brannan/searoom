@@ -28,7 +28,12 @@ const at = (id: string, display = 0) => {
   const facts = factsOf(id);
   const evaln = evaluateSignalsIn(jurisdiction, facts);
   const lights = evaln.displays[display]!.lights;
-  const placed = placeLights(lights, selectHull(facts).spec, facts, lightCatalog);
+  const placed = placeLights(
+    lights,
+    selectHull(facts).spec,
+    facts,
+    lightCatalog,
+  );
   return { facts, evaln, lights, placed };
 };
 const en = createIntl({ locale: 'en', messages: catalogs.en });
@@ -233,5 +238,49 @@ describe('Sandbox announcement', () => {
     expect(ship).toMatch(new RegExp(`^${count(factsOf('ship'))}\\.`));
     expect(sloop).toMatch(new RegExp(`^${count(factsOf('sloop'))}\\.`));
     expect(sloop).not.toBe(ship);
+  });
+});
+
+// The Arcs view's rose and labelled lines (#100) draw searoom's words; the
+// goldens show the inset too small to read them, so the markup is the check.
+describe('the Arcs view as a chart inset: its words', () => {
+  const { facts, lights } = at('ship');
+  const plan = (locale: 'en' | 'fi') =>
+    renderToStaticMarkup(
+      <IntlProvider
+        locale={locale}
+        messages={catalogs[locale]}
+        defaultLocale="en"
+      >
+        <Scene
+          facts={facts}
+          lights={lights}
+          settings={{ view: 'plan', theta: 45 }}
+        />
+      </IntlProvider>,
+    );
+
+  it('puts the rose words and the abaft-the-beam caption in English', () => {
+    const out = plan('en');
+    for (const w of [
+      'ahead',
+      'stbd beam',
+      'astern',
+      'port beam',
+      '22.5° abaft the beam',
+    ])
+      expect(out).toContain(w);
+  });
+
+  it('puts them in Finnish', () => {
+    const out = plan('fi');
+    for (const w of [
+      'keula',
+      'tyyrpuuri',
+      'perä',
+      'paapuuri',
+      '22,5° poikkisuunnan takana',
+    ])
+      expect(out).toContain(w);
   });
 });
