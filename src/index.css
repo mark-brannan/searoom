@@ -1694,6 +1694,53 @@ nav details > summary {
   display: block;
 }
 
+/* who does what (searoom#132): a role reads as the badge of its duty */
+.encounter-situation {
+  margin: 0 0 6px;
+}
+
+.encounter-role-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.role-line + .role-line {
+  margin-left: 10px;
+}
+
+.badge.role-give-way,
+.badge.role-keep-clear {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.badge.role-stand-on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.badge.role-shall-not-impede,
+.badge.in-force {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.encounter-water h3 {
+  font-size: 14px;
+  margin: 10px 0 2px;
+}
+
+.encounter-water summary {
+  cursor: pointer;
+}
+
+.encounter-water .entry:not([data-live]) summary {
+  color: var(--dim);
+}
+
 /* the situation controls (searoom#95): the two vessels side by side, then
    the pair; every key a label over its control */
 .situation-controls {

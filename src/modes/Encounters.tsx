@@ -4,8 +4,8 @@
 // view is what own ship sees of the target: θ comes from the pair geometry,
 // so turning the target turns which of her lights own ship sees. Below
 // them, every key of the record as a control (searoom#95), the derived ones
-// following what they are derived from. Who gives way is not said here yet;
-// the roles panel is later work.
+// following what they are derived from. Beside the scene, who does what:
+// each vessel's roles and the Rules of the water she is in.
 
 import { useCallback, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -30,6 +30,7 @@ import {
 import type { Situation } from '../engine/situation';
 import { placeLights } from '../render/navWright';
 import { useSceneLabels } from '../components/Scene';
+import { EncounterRoles } from '../components/EncounterRoles';
 import { SituationControls } from '../components/SituationControls';
 import { rovingKeyDown } from '../components/roving';
 import { situationPairs } from '../state/urlState';
@@ -241,6 +242,7 @@ export function Encounters() {
             labels={labels}
           />
         </section>
+        <EncounterRoles jurisdiction={jurisdiction} situation={situation} />
       </div>
       {controls}
     </div>

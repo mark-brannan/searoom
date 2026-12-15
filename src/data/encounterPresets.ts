@@ -1,9 +1,13 @@
-// Encounters presets: six situations that open the mode, each a situation
+// Encounters presets: the situations that open the mode, each a situation
 // record and nothing more, so picking one loads the state a shared URL
 // would. Own ship heads north in the power-driven ones; in the sailing ones
 // the wind is from the north, and each vessel's `kin:wind_side` is the side
 // it comes over at her heading. Ranges are 2 nautical miles unless the
-// geometry wants closer.
+// geometry wants closer. Every pair is in sight with no overtaking behind
+// it, and with risk of collision unless the preset is about the duty
+// before risk, so the Rules give each one its roles. In the
+// channel and lane ones (searoom#132) the corridor runs along own ship's
+// course, as the plan draws it.
 
 import type { FactRecord } from '../engine/types';
 import { withDerived } from '../engine/situation';
@@ -17,13 +21,22 @@ export interface EncounterPreset {
 
 const NM = 1852;
 
-const ship = (length_m: number): FactRecord => ({
+const ship = (length_m: number, extra: FactRecord = {}): FactRecord => ({
   'fact:propulsion': 'propulsion:power',
   'fact:activity': 'activity:none',
   'fact:position': 'position:underway',
   'fact:making_way': true,
   'fact:length_m': length_m,
+  ...extra,
 });
+
+const trawler: FactRecord = {
+  'fact:propulsion': 'propulsion:power',
+  'fact:activity': 'activity:trawling',
+  'fact:position': 'position:underway',
+  'fact:making_way': true,
+  'fact:length_m': 30,
+};
 
 const yacht: FactRecord = {
   'fact:propulsion': 'propulsion:sail',
@@ -47,6 +60,8 @@ function pair({
   targetKin = {},
   ownGeo = {},
   targetGeo = {},
+  env,
+  risk = true,
 }: {
   own: FactRecord;
   target: FactRecord;
@@ -60,19 +75,28 @@ function pair({
   targetKin?: NonNullable<Situation['self']['kin']>;
   ownGeo?: NonNullable<Situation['self']['geo']>;
   targetGeo?: NonNullable<Situation['self']['geo']>;
+  env?: NonNullable<NonNullable<Situation['pair']>['env']>;
+  /** `pair:geo:risk_of_collision` as stated */
+  risk?: boolean;
 }): Situation {
+  const hist = { 'hist:was_overtaking': false };
   return withDerived({
     self: {
       fact: own,
       kin: { 'kin:heading_deg': ownHeading, 'kin:sog_kn': ownSog, ...ownKin },
       geo: { 'geo:rel_bearing_deg': relativeBearing, ...ownGeo },
+      hist,
     },
     other: {
       fact: target,
       kin: { 'kin:heading_deg': targetHeading, 'kin:sog_kn': targetSog, ...targetKin },
       geo: { ...targetGeo },
+      hist,
     },
-    pair: { geo: { 'geo:range_m': rangeM } },
+    pair: {
+      geo: { 'geo:range_m': rangeM, 'geo:in_sight': true, 'geo:risk_of_collision': risk },
+      ...(env ? { env } : {}),
+    },
   });
 }
 
@@ -165,6 +189,57 @@ export const ENCOUNTER_PRESETS: EncounterPreset[] = [
       targetKin: { 'kin:wind_side': 'wind_side:starboard' },
       ownGeo: { 'geo:windward': true },
       targetGeo: { 'geo:windward': false },
+    }),
+  },
+  {
+    // Rule 9(b): we are under sail in the channel, she can navigate only
+    // within it; each keeps to her own starboard side (9(a))
+    id: 'channel-sail-ship',
+    situation: pair({
+      own: yacht,
+      target: ship(150, { 'fact:confined_to_channel': true }),
+      ownHeading: 0,
+      targetHeading: 180,
+      relativeBearing: 350,
+      rangeM: 1 * NM,
+      ownSog: 5,
+      targetSog: 10,
+      env: { 'env:narrow_channel': true },
+    }),
+  },
+  {
+    // Rule 10(c): we follow the lane north, a ferry crosses it at right
+    // angles from our port bow, so she has us on her starboard side (15(a))
+    id: 'tss-ferry-crossing',
+    situation: pair({
+      own: ship(150, { 'fact:following_traffic_lane': true }),
+      target: ship(60),
+      ownHeading: 0,
+      targetHeading: 90,
+      relativeBearing: 315,
+      rangeM: 2 * NM,
+      ownSog: 12,
+      targetSog: 15,
+      targetKin: { 'kin:dynamics': 'dynamics:ferry' },
+      env: { 'env:traffic_lane': true },
+    }),
+  },
+  {
+    // Rule 10(i): a trawler in the lane shall not impede us following it,
+    // where outside a scheme we would keep out of her way (18(a)(iii)); not
+    // impeding is early action, before risk of collision (8(f))
+    id: 'tss-fishing-lane',
+    situation: pair({
+      own: ship(150, { 'fact:following_traffic_lane': true }),
+      target: trawler,
+      ownHeading: 0,
+      targetHeading: 300,
+      relativeBearing: 20,
+      rangeM: 1.5 * NM,
+      ownSog: 12,
+      targetSog: 3,
+      env: { 'env:traffic_lane': true },
+      risk: false,
     }),
   },
 ];

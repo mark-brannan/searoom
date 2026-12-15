@@ -240,6 +240,30 @@ if ((await otherTrawler.waitFor({ timeout: 5000 }).then(() => true, () => false)
   );
 } else check('Encounters situation controls render', false);
 
+// Encounters in a channel (searoom#132): the sailing vessel's 9(b) with the
+// channel drawn; take the channel away and plain Rule 18 is what is left
+await page.goto(`${base}#/encounters/channel-sail-ship`, { waitUntil: 'networkidle' });
+const ownRoles = page.locator('.encounter-roles [data-subject="self"]');
+if ((await ownRoles.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const inChannel =
+    (await page.locator('.encounter-plan [data-env="narrow-channel"]').count()) === 1 &&
+    /9\(b\)/.test(await ownRoles.innerText()) &&
+    (await ownRoles.locator('[data-role="shall-not-impede"]').count()) === 1;
+  await page.locator('#sit-pair-env-narrow_channel').selectOption('no');
+  check(
+    'Encounters channel: 9(b) with the channel drawn, plain Rule 18 without it',
+    inChannel &&
+      (await settles(() => {
+        const own = document.querySelector('.encounter-roles [data-subject="self"]');
+        return (
+          !document.querySelector('.encounter-plan [data-env-backdrop]') &&
+          own?.querySelector('[data-role="stand-on"]') != null &&
+          /18\(a\)\(iv\)/.test(own.textContent ?? '')
+        );
+      })),
+  );
+} else check('Encounters roles render', false);
+
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILURES`);
