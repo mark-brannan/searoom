@@ -13,17 +13,21 @@ export function DisplayChips({
   onDisplayIndex,
   additionsOn,
   onAdditionsOn,
+  day = false,
 }: {
   evaln: DisplayEvaluation;
   displayIndex: number;
   onDisplayIndex: (i: number) => void;
   additionsOn: string[];
   onAdditionsOn: (ids: string[]) => void;
+  /** by day a chip names the display's shapes, not its lights */
+  day?: boolean;
 }) {
   const intl = useIntl();
   const current = Math.min(displayIndex, evaln.displays.length - 1);
 
-  const { lightText, whyText, additionWhyText } = useDisplayText(evaln);
+  const { lightText, shapeText, shownText, whyText, additionWhyText } =
+    useDisplayText(evaln, day);
 
   // elimination lines for the alternatives in play
   const elimination: React.ReactNode[] = [];
@@ -97,7 +101,7 @@ export function DisplayChips({
             onClick={() => onDisplayIndex(i)}
           >
             <span className="chip-what">
-              {lightText(d.lights)}
+              {shownText(d)}
               {i === 0 && evaln.displays.length > 1 && (
                 <span className="badge usual">
                   <FormattedMessage id="sandbox.display.usual" />
@@ -113,9 +117,13 @@ export function DisplayChips({
           <FormattedMessage id="sandbox.display.usual.why" />
         </p>
       )}
-      {evaln.displays[current]?.lights.length === 0 && (
+      {(day
+        ? evaln.displays[current]?.shapes.length === 0
+        : evaln.displays[current]?.lights.length === 0) && (
         <p className="elim">
-          <FormattedMessage id="sandbox.noDisplays" />
+          <FormattedMessage
+            id={day ? 'sandbox.noDisplays.day' : 'sandbox.noDisplays'}
+          />
         </p>
       )}
       {elimination.length > 0 && (
@@ -150,7 +158,11 @@ export function DisplayChips({
                     )
                   }
                 >
-                  <span className="chip-what">{lightText(a.lights)}</span>
+                  <span className="chip-what">
+                    {day && a.shapes.length > 0
+                      ? shapeText(a.shapes)
+                      : lightText(a.lights)}
+                  </span>
                   <span className="chip-why">
                     {additionWhyText(a.id, a.cite)}
                   </span>
