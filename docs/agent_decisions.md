@@ -180,3 +180,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261213t021626z
 - situation controls: presets carry derived CPA/TCPA/bearing rate; a link without a preset spells the whole record; derived keys follow the record unless set directly (dk param); aspect always derived, setting it turns the target; Part B facts cc/ftl/trd added as fact params ([#334](https://github.com/mark-brannan/searoom/pull/334))
+
+### 20261215t060951z
+- searoom#96 playback built in the Encounters mode, not the Sandbox: the card's default said Sandbox 'as #96 reads', but #96 plays the two-vessel scene, bearing view and situation record of #91/#95, which live in Encounters; the Sandbox holds one vessel Undo: move EncounterPlayer and useRun into the Sandbox ([#96](https://github.com/mark-brannan/searoom/issues/96)) (no PR, branch claude/playback-kinematics-helm)
