@@ -170,7 +170,8 @@ async function ready(page) {
     await document.fonts.ready;
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     let last = -1;
-    for (let same = 0; same < 10; ) {
+    for (let same = 0, n = 0; same < 10; n++) {
+      if (n > 1800) throw new Error('layout never settled: page height kept changing');
       await frame();
       const h = document.documentElement.scrollHeight;
       same = h === last ? same + 1 : 0;
