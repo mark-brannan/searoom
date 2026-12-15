@@ -246,6 +246,7 @@ await page.goto(`${base}#/encounters/channel-sail-ship`, { waitUntil: 'networkid
 const ownRoles = page.locator('.encounter-roles [data-subject="self"]');
 if ((await ownRoles.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
   const inChannel =
+    (await page.locator('.encounter-plan [data-env-backdrop]').count()) === 1 &&
     (await page.locator('.encounter-plan [data-env="narrow-channel"]').count()) === 1 &&
     /9\(b\)/.test(await ownRoles.innerText()) &&
     (await ownRoles.locator('[data-role="shall-not-impede"]').count()) === 1;

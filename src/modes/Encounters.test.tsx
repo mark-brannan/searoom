@@ -239,6 +239,7 @@ describe('Encounters: channels and traffic separation schemes', () => {
     expect(verdict(s).overridden).toContainEqual({ cite: '18(a)(iv)', by: '9(b)' });
     const html = render(s);
     expect(html).toContain('data-env="narrow-channel"');
+    expect(html).toContain('data-env-backdrop');
     expect(html).toContain('data-water="narrow_channel"');
     expect(html).toMatch(/data-subject="self".*?data-role="shall-not-impede"/);
     expect(html).toMatch(/data-cite="9\(b\)" data-live="true"/);
