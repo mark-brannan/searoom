@@ -240,6 +240,24 @@ if ((await otherTrawler.waitFor({ timeout: 5000 }).then(() => true, () => false)
   );
 } else check('Encounters situation controls render', false);
 
+// Encounters playback (searoom#96): the run closes the crossing pair, and own
+// ship's helm, put to starboard, opens the CPA
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const encTime = page.locator('#encounter-time');
+if ((await encTime.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const nm = (sel, re) => page.evaluate(([s, r]) => Number(new RegExp(r).exec(document.querySelector(s)?.textContent ?? '')?.[1] ?? NaN), [sel, re]);
+  await encTime.fill('60');
+  const closed = (await nm('.encounter-readout', '([\\d.]+) nm')) < 2;
+  const cpaBefore = await nm('.player-cpa', 'CPA ([\\d.]+) nm');
+  await page.locator('#helm-course').fill('60');
+  await encTime.fill('180');
+  const cpaAfter = await nm('.player-cpa', 'CPA ([\\d.]+) nm');
+  check(
+    `Encounters playback: the pair closes, and altering to starboard opens the CPA (${cpaBefore} -> ${cpaAfter} nm)`,
+    closed && cpaBefore < 0.05 && cpaAfter > 0.25,
+  );
+} else check('Encounters playback renders', false);
+
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILURES`);
