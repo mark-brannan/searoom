@@ -604,7 +604,7 @@ function FullScene({
         <SceneToggle
           id="lights-only"
           messageId="scene.lightsOnly"
-          checked={settings.lightsOnly}
+          checked={lightsOnly}
           disabled={view !== 'model'}
           onChange={(on) => onChange({ lightsOnly: on })}
         />

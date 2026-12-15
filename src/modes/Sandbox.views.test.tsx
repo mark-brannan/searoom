@@ -121,6 +121,17 @@ describe('Sandbox views', () => {
     );
   });
 
+  it('lights only is a 3D-view setting: in plan the box and the side panel both drop it', () => {
+    withArcsHidden(() => {
+      const plan = render('plan', { sky: 40, lightsOnly: true });
+      expect(/id="lights-only"[^>]*checked=""/.test(plan)).toBe(false);
+      const panel = plan.slice(
+        plan.indexOf('bearing-panel'),
+        plan.indexOf('arcs-panel'),
+      );
+      expect(panel).toContain(`fill="${skyColor(0.4)}"`);
+    });
+  });
 
   it('a stale profile view still lands on the 3D view, never the side profile', () => {
     const html = render('profile');
