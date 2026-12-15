@@ -655,6 +655,10 @@ select {
   color: var(--dim);
 }
 
+.compare-verdict:empty {
+  margin: 0;
+}
+
 .profile-side {
   margin: 4px 0 0;
   font-size: 12.5px;

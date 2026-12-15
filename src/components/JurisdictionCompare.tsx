@@ -107,34 +107,36 @@ export function JurisdictionCompare({
         </label>
       </div>
       {other && (
-        <>
-          <div className="compare-pair">
-            {[
-              [jurisdiction, lights] as const,
-              [other, otherLights] as const,
-            ].map(([id, ls]) => (
-              <figure key={id} className="compare-side" data-jurisdiction={id}>
-                <figcaption>
-                  <strong>{short(id)}</strong> {lightText(ls)}
-                </figcaption>
-                <BearingAside
-                  facts={facts}
-                  lights={[...ls]}
-                  theta={theta}
-                  onTheta={onTheta}
-                  sky={sky}
-                />
-              </figure>
-            ))}
-          </div>
-          <p className="compare-verdict" role="status">
-            <FormattedMessage
-              id={same ? 'compare.same' : 'compare.differ'}
-              values={{ a: short(jurisdiction), b: short(other) }}
-            />
-          </p>
-        </>
+        <div className="compare-pair">
+          {[
+            [jurisdiction, lights] as const,
+            [other, otherLights] as const,
+          ].map(([id, ls]) => (
+            <figure key={id} className="compare-side" data-jurisdiction={id}>
+              <figcaption>
+                <strong>{short(id)}</strong> {lightText(ls)}
+              </figcaption>
+              <BearingAside
+                facts={facts}
+                lights={[...ls]}
+                theta={theta}
+                onTheta={onTheta}
+                sky={sky}
+              />
+            </figure>
+          ))}
+        </div>
       )}
+      {/* the live region stays mounted, empty when off, so a screen reader
+          announces the verdict when a jurisdiction is picked */}
+      <p className="compare-verdict" role="status">
+        {other ? (
+          <FormattedMessage
+            id={same ? 'compare.same' : 'compare.differ'}
+            values={{ a: short(jurisdiction), b: short(other) }}
+          />
+        ) : null}
+      </p>
     </section>
   );
 }
