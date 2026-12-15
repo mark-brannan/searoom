@@ -19,6 +19,25 @@ describe('situationAt: the pair on steady courses', () => {
     expect(geo(at0)['geo:cpa_m']).toBe(geo(s)['geo:cpa_m']);
   });
 
+  it('a start that states own ship altering plays as stated until a course order', () => {
+    const base = preset('crossing-port');
+    const s: Situation = {
+      ...base,
+      self: {
+        ...base.self,
+        kin: { ...base.self.kin, 'kin:rot_deg_min': 30 },
+        act: { ...base.self.act, 'act:alter_course': 'alter_course:starboard' },
+      },
+    };
+    expect(situationAt(s, [], 0)).toBe(s);
+    const later = situationAt(s, [], 60);
+    expect(later.self.kin!['kin:rot_deg_min']).toBe(30);
+    expect(later.self.act!['act:alter_course']).toBe('alter_course:starboard');
+    const ordered = situationAt(s, [{ atS: 0, headingDeg: s.self.kin!['kin:heading_deg'] }], 60);
+    expect(ordered.self.kin!['kin:rot_deg_min']).toBe(0);
+    expect(ordered.self.act?.['act:alter_course']).toBeUndefined();
+  });
+
   it('the crossing preset closes on a steady bearing to CPA at its TCPA', () => {
     const s = preset('crossing-starboard');
     const tcpa = geo(s)['geo:tcpa_s']!;

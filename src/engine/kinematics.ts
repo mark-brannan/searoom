@@ -82,11 +82,16 @@ export function situationAt(
   let heading = scene.ownHeading;
   let sog = ownSog0;
   let ordered = heading;
+  // until a course order, own ship's rate of turn and alteration are the start's
+  let steered = false;
   let next = 0;
   const obey = (t: number) => {
     for (; next < sorted.length && sorted[next]!.atS <= t; next++) {
       const o = sorted[next]!;
-      if (o.headingDeg !== undefined) ordered = wrap(o.headingDeg);
+      if (o.headingDeg !== undefined) {
+        ordered = wrap(o.headingDeg);
+        steered = true;
+      }
       if (o.sogKn !== undefined) sog = Math.max(0, o.sogKn);
     }
   };
@@ -106,6 +111,8 @@ export function situationAt(
     t += dt;
   }
   obey(end);
+  // nothing has moved and nothing been ordered: the start as it was stated
+  if (end === 0 && next === 0) return start;
 
   const turning = Math.abs(turn(heading, ordered)) > 1e-9;
   const side = turn(heading, ordered) > 0 ? 'alter_course:starboard' : 'alter_course:port';
@@ -123,7 +130,11 @@ export function situationAt(
         ...start.self.kin,
         'kin:heading_deg': round(heading, 0.1) % 360,
         'kin:sog_kn': sog,
-        'kin:rot_deg_min': turning ? Math.sign(turn(heading, ordered)) * TURN_RATE_DEG_MIN : 0,
+        'kin:rot_deg_min': !steered
+          ? (start.self.kin?.['kin:rot_deg_min'] ?? 0)
+          : turning
+            ? Math.sign(turn(heading, ordered)) * TURN_RATE_DEG_MIN
+            : 0,
         ...(both ? { 'kin:position': moved(ownPos, ownRun) } : {}),
       },
       geo: {
@@ -131,7 +142,7 @@ export function situationAt(
         'geo:rel_bearing_deg':
           round(wrap(Math.atan2(rel.e, rel.n) / RAD - heading), 0.1) % 360,
       },
-      act: turning ? { ...acts, 'act:alter_course': side } : acts,
+      act: !steered ? start.self.act : turning ? { ...acts, 'act:alter_course': side } : acts,
     },
     other: both
       ? {

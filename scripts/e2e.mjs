@@ -256,6 +256,7 @@ if ((await encTime.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
   const closed = (await nm('.encounter-readout', '([\\d.]+) nm')) < 2;
   const cpaBefore = await nm('.player-cpa', 'CPA ([\\d.]+) nm');
   await page.locator('#helm-course').fill('60');
+  await page.locator('#helm-course').press('Enter');
   await encTime.fill('180');
   const cpaAfter = await nm('.player-cpa', 'CPA ([\\d.]+) nm');
   check(

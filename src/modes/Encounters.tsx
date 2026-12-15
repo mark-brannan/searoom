@@ -87,7 +87,7 @@ function useRun(start: Situation) {
     if (!run.playing) return;
     let last = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      const dt = ((now - last) / 1000) * rate;
+      const dt = (Math.max(0, now - last) / 1000) * rate;
       last = now;
       setState((r) => {
         if (!r.playing) return r;
@@ -249,8 +249,11 @@ export function Encounters() {
   const aspect = labels.aspect[bearingLabel(theta)];
   // turning the dial turns the target, never own ship or the line of bearing;
   // she holds her heading through a run, so the turn is the start's, and the
-  // run begins again
+  // run begins again. Once a run has moved or own ship has been ordered, the
+  // θ shown is the played scene's, not the start's: the dial holds still
+  // until the run is back at its start with no orders
   const onTheta = (t: number) => {
+    if (player.run.t > 0 || player.run.orders.length > 0) return;
     const heading = targetHeadingFor(situation, t);
     if (heading !== undefined) setSituation(withTargetHeading(situation, heading));
   };

@@ -2,6 +2,7 @@
 // for the run, and own ship's helm. The run itself is the mode's state; this
 // draws its controls and says what the helm and the CPA come to.
 
+import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 
 export const PLAY_RATES = [1, 10, 30, 60] as const;
@@ -15,6 +16,43 @@ export function clock(s: number): string {
 }
 
 const wrap = (d: number) => ((d % 360) + 360) % 360;
+
+/** A helm number box. What is typed is a draft; the order is given once, on
+ * Enter or on leaving the box, so typing 270 orders 270, never 2 and 27. */
+function HelmNumber({
+  id,
+  max,
+  value,
+  onOrder,
+}: {
+  id: string;
+  max: number;
+  value: number;
+  onOrder: (v: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const give = () => {
+    if (draft === null) return;
+    setDraft(null);
+    const v = Number(draft);
+    if (draft.trim() !== '' && Number.isFinite(v) && v !== value) onOrder(v);
+  };
+  return (
+    <input
+      type="number"
+      id={id}
+      min={0}
+      max={max}
+      step={1}
+      value={draft ?? value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={give}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') give();
+      }}
+    />
+  );
+}
 
 export function EncounterPlayer({
   t,
@@ -132,17 +170,11 @@ export function EncounterPlayer({
         </button>
         <label>
           <FormattedMessage id="encounters.helm.course" />{' '}
-          <input
-            type="number"
+          <HelmNumber
             id="helm-course"
-            min={0}
             max={359}
-            step={1}
             value={Math.round(ordered) % 360}
-            onChange={(e) => {
-              const v = e.target.valueAsNumber;
-              if (Number.isFinite(v)) onHelm({ headingDeg: wrap(v) });
-            }}
+            onOrder={(v) => onHelm({ headingDeg: wrap(v) })}
           />
         </label>
         <button
@@ -154,17 +186,11 @@ export function EncounterPlayer({
         </button>
         <label>
           <FormattedMessage id="encounters.helm.speed" />{' '}
-          <input
-            type="number"
+          <HelmNumber
             id="helm-speed"
-            min={0}
             max={40}
-            step={1}
             value={sog}
-            onChange={(e) => {
-              const v = e.target.valueAsNumber;
-              if (Number.isFinite(v)) onHelm({ sogKn: Math.max(0, v) });
-            }}
+            onOrder={(v) => onHelm({ sogKn: Math.max(0, v) })}
           />
         </label>
         <span className="player-heading">
