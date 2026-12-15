@@ -184,7 +184,14 @@ export function Sandbox() {
       day={day}
     />
   );
-  const rules = <RulesPanel evaln={evaln} jurisdiction={jurisdiction} />;
+  const rules = (
+    <RulesPanel
+      evaln={evaln}
+      jurisdiction={jurisdiction}
+      facts={facts}
+      lights={lights}
+    />
+  );
   const drawer = (
     <DataDrawer
       evaln={evaln}

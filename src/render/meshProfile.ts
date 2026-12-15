@@ -43,6 +43,14 @@ import type { StationProfile } from 'nav-wright/profile';
 export const KNOWN_MISFITS: ReadonlyMap<string, string> = new Map([
   // masthead x +0.46, aft masthead x +0.19
   ['open', 'loft-open.glb'],
+  // masthead x +0.48, aft masthead x -0.35
+  ['dragon-boat', 'loft-dragon-boat.glb'],
+  // aft masthead x +0.18, sidelight x +0.12
+  ['longship', 'loft-longship.glb'],
+  // aft masthead x +0.21, sidelight x +0.21
+  ['trireme', 'loft-trireme.glb'],
+  // aft masthead x +0.29, sidelight x +0.26
+  ['tessarakonteres', 'loft-tessarakonteres.glb'],
   // aft masthead x +0.22, sternlight x -0.07
   ['power-small', 'loft-power-small.glb'],
   // masthead x -0.38, sidelight x +0.26

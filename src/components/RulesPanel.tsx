@@ -1,23 +1,81 @@
+import { useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { selectHull } from 'nav-wright';
+import type { PlacedLight } from 'nav-wright';
 import { RuleParagraphs } from './RuleParagraphs';
 import { entryById } from './entryById';
 import { paragraphsForCite } from '../data/cites';
 import { corpusHandle, resolveParagraphs } from '../data/corpusText';
+import { lights as lightCatalog } from '../data/colregs';
+import { placeLights } from '../render/navWright';
 import { useCorpusId } from '../state/corpusContext';
-import type { DisplayEvaluation, Entry } from '../engine/types';
+import type {
+  DisplayEvaluation,
+  DisplayLight,
+  Entry,
+  FactRecord,
+} from '../engine/types';
 
 function imageUrl(name: string): string {
   return `${import.meta.env.BASE_URL}rule-images/${name}`;
+}
+
+/** The lights an entry put up whose height Annex I set, highest first,
+ * keyed by the entry that required them. */
+function annexIHeights(placed: readonly PlacedLight[]) {
+  const byEntry = new Map<string, PlacedLight[]>();
+  for (const l of placed) {
+    if (!l.basis?.length || l.heightM === undefined) continue;
+    byEntry.set(l.sourceEntry, [...(byEntry.get(l.sourceEntry) ?? []), l]);
+  }
+  for (const ls of byEntry.values())
+    ls.sort((a, b) => b.heightM! - a.heightM!);
+  return byEntry;
+}
+
+/** Where Annex I put each of an entry's lights, and the paragraphs that put
+ * it there (searoom#94): read with the entry's text, not instead of it. */
+function AnnexIBasis({ heights }: { heights: readonly PlacedLight[] }) {
+  const intl = useIntl();
+  return (
+    <div className="annex-basis">
+      <h3>
+        <FormattedMessage id="sandbox.rules.annexI.title" />
+      </h3>
+      <ul>
+        {heights.map((l) => (
+          <li key={l.key}>
+            {intl.formatMessage(
+              { id: 'sandbox.rules.annexI.height' },
+              {
+                light: intl.formatMessage({
+                  id: `light.${l.lightId.replace(/^light:/, '')}`,
+                }),
+                height: intl.formatNumber(l.heightM!, {
+                  maximumFractionDigits: 1,
+                }),
+                cites: intl.formatList(
+                  l.basis!.map((c) => c.replace(/^AnxI\./, '')),
+                ),
+              },
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function EntryRow({
   entry,
   evaln,
   jurisdiction,
+  heights,
 }: {
   entry: Entry;
   evaln: DisplayEvaluation;
   jurisdiction: string;
+  heights?: readonly PlacedLight[];
 }) {
   const intl = useIntl();
   // closed vocabularies are prefixed identifiers (colregs ADR 0017); the
@@ -71,20 +129,35 @@ function EntryRow({
             loading="lazy"
           />
         ))}
+        {heights && <AnnexIBasis heights={heights} />}
       </details>
     </div>
   );
 }
 
 /** The entries that applied, each with its modality badge and its text:
- * any evaluation result, any mode. */
+ * any evaluation result, any mode. Given the lights on show, an entry whose
+ * lights Annex I placed also cites the paragraphs behind their heights. */
 export function RulesPanel({
   evaln,
   jurisdiction,
+  facts,
+  lights,
 }: {
   evaln: DisplayEvaluation;
   jurisdiction: string;
+  facts?: FactRecord;
+  lights?: DisplayLight[];
 }) {
+  const heights = useMemo(
+    () =>
+      facts && lights
+        ? annexIHeights(
+            placeLights(lights, selectHull(facts).spec, facts, lightCatalog),
+          )
+        : new Map<string, PlacedLight[]>(),
+    [facts, lights],
+  );
   return (
     <div className="panel">
       <h2>
@@ -101,6 +174,7 @@ export function RulesPanel({
             entry={e}
             evaln={evaln}
             jurisdiction={jurisdiction}
+            heights={heights.get(e.id)}
           />
         ))}
     </div>

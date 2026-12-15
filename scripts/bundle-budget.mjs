@@ -18,7 +18,10 @@ import { gzipSync } from 'node:zlib';
 // derived geometry and its catalog strings in both languages; measured
 // 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
 // placement and its Annex I sizing, measured 586275 B).
-const CEILING = { main: 125757, total: 588000 };
+// 571932 B at nav-wright 43a57d6 (its oared hulls and Annex I placement), in
+// CI, before #90 and #117. 591044 B with #91 and #95 merged in; 627300 is
+// that plus #85's 6396 B, +5% (a sum, not a measurement).
+const CEILING = { main: 125757, total: 627300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

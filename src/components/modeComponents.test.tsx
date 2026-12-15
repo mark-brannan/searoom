@@ -11,6 +11,7 @@ import { DataDrawer } from './DataDrawer';
 import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { DEFAULT_STATE } from '../state/urlState';
+import { PRESETS } from '../data/presets';
 
 const { facts, jurisdiction } = DEFAULT_STATE;
 const evaln = evaluateSignalsIn(jurisdiction, facts);
@@ -56,6 +57,27 @@ describe('mode components', () => {
   it('RulesPanel renders an entry per applied rule', () => {
     const out = html(<RulesPanel evaln={evaln} jurisdiction={jurisdiction} />);
     expect(out.match(/class="entry"/g)?.length).toBe(evaln.applied.length);
+  });
+
+  it('RulesPanel cites the Annex I paragraph behind a masthead light', () => {
+    const ship = PRESETS.find((p) => p.id === 'ship')!.facts;
+    const shipEval = evaluateSignalsIn(jurisdiction, ship);
+    const out = html(
+      <RulesPanel
+        evaln={shipEval}
+        jurisdiction={jurisdiction}
+        facts={ship}
+        lights={shipEval.displays[0]!.lights}
+      />,
+    );
+    expect(out).toContain('class="annex-basis"');
+    expect(out).toMatch(
+      /Masthead light: [\d.]+ m above the hull, Annex I 2\(a\)\(i\)/i,
+    );
+    // without the lights on show there is nothing to cite
+    expect(
+      html(<RulesPanel evaln={shipEval} jurisdiction={jurisdiction} />),
+    ).not.toContain('annex-basis');
   });
 
   it('DataDrawer shows the fact record', () => {

@@ -16,7 +16,7 @@ import {
   withSituationValue,
 } from '../engine/situation';
 import type { Situation, SituationKey, Subject } from '../engine/situation';
-import { DEFAULT_TILT, MAX_TILT } from 'nav-wright/benchy';
+import { DEFAULT_TILT, MAX_TILT } from 'nav-wright/model';
 import {
   DEFAULT_CORPUS_ID,
   corpusById,
