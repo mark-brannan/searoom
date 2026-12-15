@@ -272,14 +272,18 @@ interface NotSwept {
 // activity:none), so she shows no light at all.
 const smallVessel27g: NotSwept = {
   why: 'Rule 27(g) exempts the Rule 27 lights and nothing replaces them',
-  covers: (_f, ev) => ev.applied.includes('rule:27g'),
+  covers: (f, ev) =>
+    ev.applied.includes('rule:27g') && Number(f['fact:length_m']) < 12,
 };
 // A power-driven vessel pushing ahead, not a composite unit: an empty
 // alternative beside the 24(c) display. colregs#223's shape, on a `shall`
 // entry the report does not cover.
 const pushingEmptyAlt: NotSwept = {
   why: 'an empty alternative beside 24(c) and 24(d)',
-  covers: (_f, ev) => ev.applied.includes('rule:24d'),
+  covers: (f, ev) =>
+    ev.applied.includes('rule:24d') &&
+    f['fact:activity'] === 'activity:pushing' &&
+    f['fact:composite_unit'] === false,
 };
 const NOT_SWEPT: Record<string, NotSwept[]> = {
   '[..]: dark all round, no lights': [smallVessel27g],
