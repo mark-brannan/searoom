@@ -57,6 +57,13 @@ const states = [
     'sandbox-seaplane',
     '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
   ],
+  // the same vessel under two jurisdictions (#127): pushing ahead, seen from
+  // astern, her white sternlight under International, yellow towing lights in
+  // its place under US Inland (33 CFR 83.24(c))
+  [
+    'sandbox-compare',
+    '#/sandbox?p=power&a=pushing&pos=underway&mw=1&len=30&cu=0&th=180&cmp=us%2Finland',
+  ],
   // by day (#85): her day shapes on the daylight ground, her lights hidden.
   // The anchored sloop's ball, and the trawler's two cones apexes together.
   ['sandbox-day-anchored', '#/sandbox?p=sail&a=none&pos=anchored&len=12&nc=1&t=day'],
