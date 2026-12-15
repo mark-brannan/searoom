@@ -16,8 +16,9 @@ import { gzipSync } from 'node:zlib';
 // chunk, and the situation codec and presets the URL state reads; measured
 // 574521 B). And the situation controls (#95, +5358 B: the panel, the
 // derived geometry and its catalog strings in both languages; measured
-// 579879 B).
-const CEILING = { main: 125757, total: 581700 };
+// 579879 B). And the encounter playback (#96, +2796 B: the kinematics, the
+// player and its strings; measured 583178 B).
+const CEILING = { main: 125757, total: 584496 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

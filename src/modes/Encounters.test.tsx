@@ -223,7 +223,7 @@ describe('Encounters playback (searoom#96)', () => {
   it('opens at the start of the run, paused, with the CPA and the helm', () => {
     const html = render(preset('crossing-starboard'));
     expect(html).toContain('id="encounter-time"');
-    expect(html).toMatch(/aria-pressed="false"/);
+    expect(html).toContain('data-playing="false"');
     expect(html).toContain('data-helm="starboard"');
     expect(html).toMatch(/id="helm-course"[^>]*value="0"|value="0"[^>]*id="helm-course"/);
     expect(html).toContain('0:00');

@@ -61,7 +61,7 @@ export function EncounterPlayer({
         <button
           type="button"
           className="player-play"
-          aria-pressed={playing}
+          data-playing={playing}
           onClick={() => {
             // play from the end starts the run again
             if (!playing && atEnd) onSeek(0);

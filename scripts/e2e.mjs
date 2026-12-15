@@ -246,6 +246,12 @@ await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networki
 const encTime = page.locator('#encounter-time');
 if ((await encTime.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
   const nm = (sel, re) => page.evaluate(([s, r]) => Number(new RegExp(r).exec(document.querySelector(s)?.textContent ?? '')?.[1] ?? NaN), [sel, re]);
+  await page.locator('.player-play').click();
+  check(
+    'Encounters playback: Play runs the clock',
+    await settles(() => Number(document.querySelector('#encounter-time')?.value) > 0),
+  );
+  await page.locator('.player-play').click();
   await encTime.fill('60');
   const closed = (await nm('.encounter-readout', '([\\d.]+) nm')) < 2;
   const cpaBefore = await nm('.player-cpa', 'CPA ([\\d.]+) nm');

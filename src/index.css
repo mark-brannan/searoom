@@ -1708,8 +1708,21 @@ nav details > summary {
   gap: 8px 12px;
 }
 
+.player-transport button,
+.player-helm button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 12px;
+  min-height: 36px;
+}
+
 .player-play {
   min-width: 5.5em;
+}
+
+.player-play[data-playing='true'] {
+  border-color: var(--green);
+  background: rgba(70, 217, 110, 0.12);
 }
 
 .player-scrub {
