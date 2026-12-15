@@ -186,3 +186,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261215t060954z
 - searoom#96 helm: own ship turns at a fixed 60 deg/min and takes a speed order at once; while turning the record carries kin:rot_deg_min and act:alter_course; the run lives in component state, not the URL Undo: change TURN_RATE_DEG_MIN or model speed changes in src/engine/kinematics.ts ([#96](https://github.com/mark-brannan/searoom/issues/96)) (no PR, branch claude/playback-kinematics-helm)
+
+### 20261215t130504z
+- bundle ceiling set to 595400 B after merging main: measured 593528 B, about the headroom the last two raises took Undo: change CEILING.total in scripts/bundle-budget.mjs ([#335](https://github.com/mark-brannan/searoom/pull/335))
