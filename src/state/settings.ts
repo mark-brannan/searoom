@@ -121,6 +121,9 @@ export function stateFromHash(
     state.sandbox.mesh = pickInitialMesh(state.facts, rand);
   if (hash.replace(/^#/, '') !== '') return state;
   if (stored.locale) state.locale = stored.locale;
+  // the stored default time starts the visit; a link always names its own
+  if (stored.dayNight === 'day')
+    state.facts = { ...state.facts, 'fact:time': 'time:day' };
   if (stored.jurisdiction || stored.corpus) {
     // a stored jurisdiction brings its reference corpus unless a stored corpus
     // of that jurisdiction is named; one of another jurisdiction is dropped

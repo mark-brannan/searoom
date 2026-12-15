@@ -64,6 +64,10 @@ const states = [
     'sandbox-compare',
     '#/sandbox?p=power&a=pushing&pos=underway&mw=1&len=30&cu=0&th=180&cmp=us%2Finland',
   ],
+  // by day (#85): her day shapes on the daylight ground, her lights hidden.
+  // The anchored sloop's ball, and the trawler's two cones apexes together.
+  ['sandbox-day-anchored', '#/sandbox?p=sail&a=none&pos=anchored&len=12&nc=1&t=day'],
+  ['sandbox-day-trawler', '#/sandbox/trawler?t=day'],
   // Encounters (#91): two ships crossing, own ship seeing the red sidelight
   // of one on her starboard bow; and two yachts on opposite tacks
   ['encounters', '#/encounters'],

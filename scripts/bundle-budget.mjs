@@ -16,9 +16,11 @@ import { gzipSync } from 'node:zlib';
 // chunk, and the situation codec and presets the URL state reads; measured
 // 574521 B). And the situation controls (#95, +5358 B: the panel, the
 // derived geometry and its catalog strings in both languages; measured
-// 579879 B). And the two-jurisdiction comparison (#127, +2291 B: the panel
-// and its catalog strings in both languages; measured 582170 B on CI).
-const CEILING = { main: 125757, total: 583000 };
+// 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
+// placement and its Annex I sizing, measured 586275 B). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; measured 587045 B with #85).
+const CEILING = { main: 125757, total: 590000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
