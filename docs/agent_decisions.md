@@ -183,3 +183,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261215t060951z
 - searoom#96 playback built in the Encounters mode, not the Sandbox: the card's default said Sandbox 'as #96 reads', but #96 plays the two-vessel scene, bearing view and situation record of #91/#95, which live in Encounters; the Sandbox holds one vessel Undo: move EncounterPlayer and useRun into the Sandbox ([#96](https://github.com/mark-brannan/searoom/issues/96)) (no PR, branch claude/playback-kinematics-helm)
+
+### 20261215t060954z
+- searoom#96 helm: own ship turns at a fixed 60 deg/min and takes a speed order at once; while turning the record carries kin:rot_deg_min and act:alter_course; the run lives in component state, not the URL Undo: change TURN_RATE_DEG_MIN or model speed changes in src/engine/kinematics.ts ([#96](https://github.com/mark-brannan/searoom/issues/96)) (no PR, branch claude/playback-kinematics-helm)
