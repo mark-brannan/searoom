@@ -22,6 +22,7 @@ import {
   VERSIONS,
   evaluationOf,
   findingLinks,
+  firesHere,
   isSignal,
   pageAt,
   pageHash,
@@ -112,7 +113,7 @@ export function EntryPage({ page }: { page: ReviewPage }) {
   const patch = (s: Partial<SceneSettings>) => setSettings((o) => ({ ...o, ...s }));
   const { prev, next, n } = neighbours(page);
   const links = findingLinks(page);
-  const fires = evaln?.applied.includes(entry.id) ?? false;
+  const fires = firesHere(page);
   const display = evaln?.displays[Math.min(displayIndex, evaln.displays.length - 1)];
   const lights = useMemo(() => {
     if (!evaln || !display) return [];
@@ -174,8 +175,12 @@ export function EntryPage({ page }: { page: ReviewPage }) {
               </p>
               {!fires && (
                 <p className="review-warn" role="note">
-                  This record does not fire {entry.id} under {jurisdiction}:
-                  the fixture was written for {example.jurisdiction}.
+                  This record does not fire {entry.id} under {jurisdiction}
+                  {example.jurisdiction === jurisdiction
+                    ? ', though the fixture was written for it: a data gap, please flag it. '
+                    : `: the fixture was written for ${example.jurisdiction}. `}
+                  The views and displays below are this record&apos;s, not the
+                  entry&apos;s.
                 </p>
               )}
             </>

@@ -90,6 +90,11 @@ export function evaluationOf(p: ReviewPage): DisplayEvaluation | undefined {
   return p.example ? evaluateSignalsIn(p.jurisdiction, p.example.facts) : undefined;
 }
 
+/** True when the page's record fires its entry under the page's jurisdiction. */
+export function firesHere(p: ReviewPage): boolean {
+  return evaluationOf(p)?.applied.includes(p.entry.id) ?? false;
+}
+
 /** True when the entry draws something: lights or day shapes. */
 export function isSignal(e: Entry): boolean {
   const x = e as { lights?: unknown[]; shapes?: unknown[] };
@@ -127,16 +132,25 @@ function title(p: ReviewPage): string {
  *  this drops the record, and the page offers the record to copy instead. */
 export const LINK_CAP = 8000;
 
+/** What a finding says the record is: a record that does not fire the entry
+ *  is named as such, so the maintainer does not debug it as the failing one. */
+function recordNote(p: ReviewPage, fires: boolean): string {
+  if (!p.example) return "the entry's own conditions (no fixture fires it)";
+  const named = `fixture "${p.example.name}"`;
+  return fires ? named : `${named}, which does NOT fire this entry under ${p.jurisdiction}`;
+}
+
 /** The two finding links, carrying the record compact, or none at all. */
-function linksWith(p: ReviewPage, record: string | undefined) {
+function linksWith(p: ReviewPage, fires: boolean, record: string | undefined) {
   const page = PACK_URL + pageHash(p);
+  const note = recordNote(p, fires);
   const colregsBody = [
     `Found in the searoom expert review pack: ${page}`,
     '',
     `- Entry: \`${p.entry.id}\`, cited ${p.entry.cite}`,
     `- Jurisdiction: \`${p.jurisdiction}\``,
     `- Data: ${VERSIONS}`,
-    p.example ? `- Record: fixture "${p.example.name}"` : '- Record: the entry\'s own conditions (no fixture fires it)',
+    `- Record: ${note}`,
     '',
     ...(record === undefined
       ? ['<!-- the record is too long for a link: copy it from the page and paste it here -->']
@@ -155,7 +169,7 @@ function linksWith(p: ReviewPage, record: string | undefined) {
     template: FINDINGS_TEMPLATE,
     title: title(p),
     page,
-    entry: `${p.entry.id} (${p.entry.cite}), ${p.jurisdiction}`,
+    entry: `${p.entry.id} (${p.entry.cite}), ${p.jurisdiction}${fires || !p.example ? '' : `; record: ${note}`}`,
     ...(record === undefined ? {} : { record }),
     versions: VERSIONS,
   })}`;
@@ -175,8 +189,9 @@ export function findingLinks(p: ReviewPage): {
   searoom: string;
   carriesRecord: boolean;
 } {
-  const full = linksWith(p, recordJson(p, 0));
+  const fires = firesHere(p);
+  const full = linksWith(p, fires, recordJson(p, 0));
   if (Math.max(full.colregs.length, full.searoom.length) <= LINK_CAP)
     return { ...full, carriesRecord: true };
-  return { ...linksWith(p, undefined), carriesRecord: false };
+  return { ...linksWith(p, fires, undefined), carriesRecord: false };
 }

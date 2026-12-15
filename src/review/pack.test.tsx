@@ -14,6 +14,7 @@ import {
   evaluationOf,
   exampleFor,
   findingLinks,
+  firesHere,
   pageAt,
   pageHash,
 } from './pack';
@@ -112,6 +113,29 @@ describe('expert review pack', () => {
     const m = evaluationOf(shifted)!.modalities[shifted.entry.id]!.replace(/^modality:/, '');
     const meta = /<p class="review-meta">(.*?)<\/p>/.exec(html(<EntryPage page={shifted} />))![1];
     expect(meta).toContain(catalogs.en[`modality.${m}`]);
+  });
+
+  it('says so, on the page and in the finding, when the record does not fire the entry', () => {
+    const own = page('intl', 'rule:25a');
+    const other = PAGES.find(
+      (x) => x.jurisdiction === 'intl' && !evaluationOf(own)!.applied.includes(x.entry.id),
+    )!;
+    // the 25(a) record shown on a page whose entry it does not fire
+    const gap = { ...own, entry: other.entry };
+    expect(firesHere(gap)).toBe(false);
+    const gapPage = html(<EntryPage page={gap} />);
+    expect(gapPage).toContain('a data gap, please flag it');
+    expect(gapPage).not.toContain(': the fixture was written for');
+    const elsewhere = { ...gap, example: { ...gap.example!, jurisdiction: 'us/inland' } };
+    const elsewherePage = html(<EntryPage page={elsewhere} />);
+    expect(elsewherePage).toContain('the fixture was written for us/inland');
+    expect(elsewherePage).not.toContain('a data gap');
+    const l = findingLinks(gap);
+    expect(new URL(l.colregs).searchParams.get('body')).toContain('does NOT fire this entry under intl');
+    expect(new URL(l.searoom).searchParams.get('entry')).toContain('does NOT fire');
+    const fired = findingLinks(own);
+    expect(new URL(fired.colregs).searchParams.get('body')).not.toContain('does NOT fire');
+    expect(new URL(fired.searoom).searchParams.get('entry')).toBe('rule:25a (25(a)), intl');
   });
 
   it('renders an entry no fixture fires with its conditions and no views', () => {
