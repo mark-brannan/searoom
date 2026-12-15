@@ -1,0 +1,51 @@
+name: Expert review finding
+description: A note from the expert review pack, for a page where the app and the rule disagree.
+title: "Expert review: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reviewing. The page you came from filled in the fields below; add your note at the end.
+        If the rule data itself is wrong (the entry, its conditions, or its lights), the pack's other link files the finding on colregs with the same record; either way works, and a finding filed here is moved there when it belongs there.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The pack page, at its stable URL.
+    validations:
+      required: true
+  - type: input
+    id: entry
+    attributes:
+      label: Entry
+      description: The entry id, its cite and the jurisdiction.
+  - type: textarea
+    id: record
+    attributes:
+      label: Fact record
+      description: The record the page shows, as the engine reads it.
+      render: json
+  - type: input
+    id: versions
+    attributes:
+      label: Data
+      description: The colregs, colregs-engine and nav-wright releases the page was built from.
+  - type: dropdown
+    id: where
+    attributes:
+      label: What is wrong
+      options:
+        - The drawing (a light, a colour, an arc, a view)
+        - The wording (the record in prose, a display's description)
+        - The lawful displays (one missing, one too many)
+        - The rule data, I think (colregs)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: Your note
+      description: What the rule says, what the page shows instead, and the paragraph that settles it.
+    validations:
+      required: true
