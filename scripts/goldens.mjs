@@ -65,6 +65,10 @@ const states = [
   // of one on her starboard bow; and two yachts on opposite tacks
   ['encounters', '#/encounters'],
   ['encounters-sail', '#/encounters/sail-opposite-tacks'],
+  // (#132) a yacht and a ship in a narrow channel, 9(b); a trawler in a
+  // traffic lane, 10(i), with the separation zone and the lane's flow
+  ['encounters-channel', '#/encounters/channel-sail-ship'],
+  ['encounters-tss', '#/encounters/tss-fishing-lane'],
 ];
 // Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
 // no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
