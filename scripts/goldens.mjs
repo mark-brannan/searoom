@@ -43,6 +43,14 @@ const states = [
   ],
   ['sandbox-power-60m', '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60'],
   ['sandbox-trawler', '#/sandbox?p=power&a=trawling&pos=underway&mw=0&len=30'],
+  // pseudo-locale (en-XA, #114): every string accented and ~40% longer, so a
+  // layout that clips or scrolls sideways shows here before a translation does
+  ['pseudo-sandbox', '#/sandbox?loc=en-XA'],
+  ['pseudo-identify', '#/identify?loc=en-XA'],
+  ['pseudo-quiz', '#/quiz?loc=en-XA'],
+  ['pseudo-flashcards', '#/flashcards?loc=en-XA'],
+  ['pseudo-rules', '#/rules?loc=en-XA'],
+  ['pseudo-sound', '#/sound?loc=en-XA'],
   // a tug towing two barges over 200 m (#90): three masthead lights on her,
   // sidelights and a sternlight on each barge
   [
@@ -66,6 +74,9 @@ const states = [
   ['encounters', '#/encounters'],
   ['encounters-sail', '#/encounters/sail-opposite-tacks'],
 ];
+// Width check only, no shot: the 3D view is not deterministic (no pixel
+// golden), but its translated chrome can still push the page sideways.
+const checkOnly = [['pseudo-vessels', '#/vessels?loc=en-XA']];
 // Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
 // no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
 // page is taller than MAX_HEIGHT, and a card per file keeps a new vessel from
@@ -89,7 +100,9 @@ await context.addInitScript(() => {
   localStorage.setItem('searoom.introSeen', '1');
 });
 // the opening mesh is random (searoom#174); pin it to the hull's first variant
-await context.addInitScript(() => { Math.random = () => 0; });
+await context.addInitScript(() => {
+  Math.random = () => 0;
+});
 const page = await context.newPage();
 const cmp = await context.newPage();
 
@@ -185,9 +198,23 @@ async function ready(page) {
 }
 
 let failed = 0;
+let clipped = 0;
 let seeded = false;
 for (const [w, h] of widths) {
   await page.setViewportSize({ width: w, height: h });
+  for (const [name, hash] of checkOnly) {
+    await page.goto(base + hash, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(600);
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (over > 0) {
+      console.log(
+        `CLIPPED ${name}-${w}: page is ${over}px wider than the viewport`,
+      );
+      clipped++;
+    }
+  }
   for (const [name, hash, setup] of states) {
     const file = `${name}-${w}.png`;
     await page.goto(base + hash, { waitUntil: 'networkidle' });
@@ -210,6 +237,17 @@ for (const [w, h] of widths) {
     // displays. Clipped to the viewport width and MAX_HEIGHT so a long page
     // (the rules list) stays a reviewable PNG. A `cards` state is shot one
     // element at a time instead.
+    if (name.startsWith('pseudo-')) {
+      const over = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      if (over > 0) {
+        console.log(
+          `CLIPPED ${name}-${w}: page is ${over}px wider than the viewport`,
+        );
+        clipped++;
+      }
+    }
     const shots = [];
     if (setup?.cards) {
       const cards = page.locator(setup.cards);
@@ -259,7 +297,9 @@ for (const [w, h] of widths) {
 }
 
 await browser.close();
-if (failed) {
-  console.error(`${failed} golden(s) over ${MAX_DIFF_FRACTION * 100}%`);
+if (failed || clipped) {
+  console.error(
+    `${failed} golden(s) over ${MAX_DIFF_FRACTION * 100}%, ${clipped} pseudo shot(s) wider than the viewport`,
+  );
   process.exit(1);
 }
