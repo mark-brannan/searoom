@@ -4,6 +4,7 @@
 export type {
   Display,
   DisplayLight,
+  DisplayShape,
   DisplayEvaluation,
   FactRecord,
   Modality,
