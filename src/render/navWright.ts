@@ -10,16 +10,18 @@
 
 import {
   placeLights as navPlaceLights,
+  placeShapes as navPlaceShapes,
   towGroupFromRecords as navTowGroupFromRecords,
 } from 'nav-wright';
-import type { TowGroup } from 'nav-wright';
-import { geometry } from '../data/colregs';
+import type { HullSpec, PlacedShape, TowGroup } from 'nav-wright';
 import type {
   Display,
   DisplayLight,
+  DisplayShape,
   FactRecord,
   LightsData,
 } from '../engine/types';
+import { geometry, shapes as shapesData } from '../data/colregs';
 
 type NavDisplayLights = Parameters<typeof navPlaceLights>[0];
 type NavGeometry = NonNullable<Parameters<typeof navPlaceLights>[4]>;
@@ -55,5 +57,24 @@ export function towGroupFromRecords(
     lead as unknown as NavTowRecord,
     members as unknown as NavTowRecord[],
     data as unknown as NavTowData,
+  );
+}
+
+type NavDisplayShapes = Parameters<typeof navPlaceShapes>[0];
+type NavShapeGeometry = Parameters<typeof navPlaceShapes>[4];
+
+/** A display's day shapes placed on her hull, from colregs' own shapes and
+ * geometry data; the same one cast as placeLights, at the same boundary. */
+export function placeShapes(
+  displayShapes: DisplayShape[],
+  hull: HullSpec,
+  facts: FactRecord,
+): PlacedShape[] {
+  return navPlaceShapes(
+    displayShapes as unknown as NavDisplayShapes,
+    hull,
+    facts as unknown as Parameters<typeof navPlaceShapes>[2],
+    shapesData,
+    geometry as unknown as NavShapeGeometry,
   );
 }
