@@ -45,7 +45,6 @@ describe('Sandbox views', () => {
     const html = render(DEFAULT_STATE.sandbox.view);
     expect(html).not.toContain('data-side=');
     expect(disabled(html, 'tilt')).toBe(false);
-    expect(disabled(html, 'benchy')).toBe(false);
   });
 
   // one vessel, every tab draws the same controls, and one that does not
@@ -58,7 +57,6 @@ describe('Sandbox views', () => {
     'range',
     'sky',
     'mesh',
-    'benchy',
   ];
 
   it('the 3D view and the arcs show the same control set', () => {
@@ -73,22 +71,13 @@ describe('Sandbox views', () => {
 
   it('a control that does not apply to the view is disabled, not hidden', () => {
     const model = render('model');
-    for (const id of [
-      'lights-only',
-      'benchy',
-      'mesh',
-      'range',
-      'sky',
-      'hull-hint',
-    ])
+    for (const id of ['lights-only', 'mesh', 'range', 'sky', 'hull-hint'])
       expect(disabled(model, id), id).toBe(false);
-    expect(disabled(render('model', { benchy: true }), 'mesh')).toBe(true);
     withArcsHidden(() => {
       const plan = render('plan');
       for (const id of [
         'tilt',
         'lights-only',
-        'benchy',
         'mesh',
         'range',
         'sky',
@@ -106,7 +95,7 @@ describe('Sandbox views', () => {
     expect(checked(exam)).toBe(true);
     for (const id of ['hull-hint', 'range', 'sky'])
       expect(disabled(exam, id), id).toBe(true);
-    for (const id of ['tilt', 'mesh', 'benchy', 'lights-only'])
+    for (const id of ['tilt', 'mesh', 'lights-only'])
       expect(disabled(exam, id), id).toBe(false);
   });
 
@@ -131,6 +120,7 @@ describe('Sandbox views', () => {
       'fill="#000"',
     );
   });
+
 
   it('a stale profile view still lands on the 3D view, never the side profile', () => {
     const html = render('profile');

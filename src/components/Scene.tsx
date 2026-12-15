@@ -33,7 +33,6 @@ import type { ProfileSide } from '../render/profileSide';
 import { BearingModelView, bearingHullOpacity } from 'nav-wright/benchy';
 import type { BenchyLabels } from 'nav-wright/benchy';
 import {
-  BENCHY_MODEL_URL,
   FALLBACK_MODEL_URL,
   modelVariants,
   stepMesh,
@@ -56,7 +55,6 @@ export type SceneSettings = Pick<
   | 'range'
   | 'sky'
   | 'mesh'
-  | 'benchy'
   | 'lightsOnly'
 >;
 
@@ -71,7 +69,7 @@ const ASPECTS: Aspect[] = [
   'port-bow',
 ];
 
-// A small checkbox beside the real controls; greyed when the 3D view is off.
+// A checkbox among the scene controls; greyed when it does not apply.
 function SceneToggle({
   id,
   messageId,
@@ -86,10 +84,7 @@ function SceneToggle({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label
-      className={`benchy-toggle${disabled ? ' disabled' : ''}`}
-      htmlFor={id}
-    >
+    <label className={`check-row${disabled ? ' disabled' : ''}`} htmlFor={id}>
       <input
         id={id}
         type="checkbox"
@@ -484,7 +479,7 @@ function FullScene({
   const meshVariant =
     variants.find((v) => v.name === settings.mesh) ?? variants[0];
   const meshUrl = meshVariant?.url ?? FALLBACK_MODEL_URL;
-  const meshOff = view === 'plan' || (view === 'model' && settings.benchy);
+  const meshOff = view === 'plan';
   // the strict exam view: her lights on black, the night sea's sliders kept
   // for when the seascape comes back
   const lightsOnly = view === 'model' && settings.lightsOnly;
@@ -560,8 +555,8 @@ function FullScene({
         )}
         {view === 'model' && (
           <BearingModelView
-            modelUrl={settings.benchy ? BENCHY_MODEL_URL : meshUrl}
-            mesh={settings.benchy ? undefined : meshVariant?.record}
+            modelUrl={meshUrl}
+            mesh={meshVariant?.record}
             hull={hull}
             placed={placed}
             facts={facts}
@@ -696,13 +691,6 @@ function FullScene({
             {'›'}
           </button>
         </label>
-        <SceneToggle
-          id="benchy"
-          messageId="scene.benchy.toggle"
-          checked={settings.benchy}
-          disabled={view !== 'model'}
-          onChange={(on) => onChange({ benchy: on })}
-        />
       </div>
     </div>
   );

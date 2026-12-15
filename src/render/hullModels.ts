@@ -13,11 +13,13 @@ import type { FactRecord } from '../engine/types';
 import benchyModelUrl from 'nav-wright/models/3dbenchy-lowpoly.glb?url';
 import { rankMeshes, sceneOf } from './meshPicker';
 
-/** Benchy, which the bearing view can draw in place of the scene's own mesh. */
-export const BENCHY_MODEL_URL: string = benchyModelUrl;
+/** Benchy's file: offered last for every scene, never a random pick. */
+export const BENCHY_FILE = '3dbenchy-lowpoly.glb';
 
 /** The mesh drawn when no catalog mesh resolves to a shipped file. */
 export const FALLBACK_MODEL_URL: string = benchyModelUrl;
+
+const BENCHY_RECORD = meshCatalog.find((r) => r.file === BENCHY_FILE);
 
 // Every mesh nav-wright ships, by file name.
 const SHIPPED_MODELS: Readonly<Record<string, string>> = Object.fromEntries(
@@ -50,9 +52,9 @@ export interface ModelVariant {
 }
 
 /**
- * Every mesh this scene may be drawn with, best fit first (meshPicker.ts).
- * Breadth on purpose: a mesh outside its length band is still offered, and
- * labelled scaled.
+ * Every mesh this scene may be drawn with, best fit first (meshPicker.ts),
+ * and Benchy last, always. Breadth on purpose: a mesh outside its length band
+ * is still offered, and labelled scaled.
  */
 export function modelVariants(facts: FactRecord): ModelVariant[] {
   const ranked = rankMeshes(meshCatalog, sceneOf(facts)).filter(
@@ -61,7 +63,7 @@ export function modelVariants(facts: FactRecord): ModelVariant[] {
   const named = new Map<string, number>();
   for (const { record } of ranked)
     named.set(record.name, (named.get(record.name) ?? 0) + 1);
-  return ranked.map(({ record, fits, inClass }) => ({
+  const variants: ModelVariant[] = ranked.map(({ record, fits, inClass }) => ({
     name: record.file,
     url: SHIPPED_MODELS[record.file],
     label:
@@ -72,6 +74,16 @@ export function modelVariants(facts: FactRecord): ModelVariant[] {
     inClass,
     record,
   }));
+  if (BENCHY_RECORD)
+    variants.push({
+      name: BENCHY_FILE,
+      url: benchyModelUrl,
+      label: 'Benchy',
+      fits: true,
+      inClass: false,
+      record: BENCHY_RECORD,
+    });
+  return variants;
 }
 
 /** The meshes a random pick draws from: the scene's class (meshPicker.ts). */

@@ -118,6 +118,21 @@ describe('scene text equivalent: the profile', () => {
       'on the left, white over red; in the middle, white, highest; on the right, white',
     );
   });
+
+  it('says the deck lights the profile draws, which the bearing view leaves out', () => {
+    // an anchored 120 m ship shows her all-round lights and illuminates
+    // her decks; the profile draws all three
+    const f = { ...factsOf('anchor'), 'fact:length_m': 120 };
+    const lights = evaluateSignalsIn(jurisdiction, f).displays[0]!.lights;
+    const placed = placeLights(lights, selectHull(f).spec, f, lightCatalog);
+    expect(placed.map((l) => l.lightId)).toContain('light:deck_lights');
+    expect(columnsText(en, profileColumns(placed, 90))).toBe(
+      'on the left, white; in the middle, white; on the right, white, highest',
+    );
+    expect(columnsText(en, seenColumns(placed, 90))).toBe(
+      'on the left, white; on the right, white, highest',
+    );
+  });
 });
 
 describe('scene text equivalent: the views', () => {

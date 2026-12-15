@@ -33,6 +33,7 @@ export function applyPatch(s: AppState, p: Patch): AppState {
     sandbox: p.sandbox ? { ...s.sandbox, ...p.sandbox } : s.sandbox,
     quiz: p.quiz ? { ...s.quiz, ...p.quiz } : s.quiz,
     rules: p.rules ? { ...s.rules, ...p.rules } : s.rules,
+    encounters: p.encounters ? { ...s.encounters, ...p.encounters } : s.encounters,
   };
   // the corpus belongs to the jurisdiction in view: switching jurisdiction
   // re-picks that jurisdiction's reference corpus unless the patch names one
