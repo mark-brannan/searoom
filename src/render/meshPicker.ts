@@ -89,7 +89,7 @@ const FIDELITY: Readonly<Record<MeshRecord['fidelity'], number>> = {
 
 /**
  * Every mesh the scene may be drawn with, best first. Calibration meshes
- * (Benchy) are left out: the view offers Benchy on its own toggle.
+ * (Benchy) are left out: hullModels.ts appends Benchy last for every scene.
  */
 export function rankMeshes(
   catalog: readonly MeshRecord[],

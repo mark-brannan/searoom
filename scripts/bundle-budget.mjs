@@ -11,9 +11,14 @@ import { gzipSync } from 'node:zlib';
 // Re-measured 536055 B at those pins. It also carries the tow and
 // pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
 // it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
-// the arc drawing (#117, +1734 B, measured 569252 B). The empty-states copy
-// pass (#298) brings CI's measure to 571261 B.
-const CEILING = { main: 125757, total: 575000 };
+// the arc drawing (#117, +1734 B, measured 569252 B). And the Encounters mode
+// (#91, +5402 B over main's 569119 B: nav-wright's pair scene, the mode's
+// chunk, and the situation codec and presets the URL state reads; measured
+// 574521 B). And the situation controls (#95, +5358 B: the panel, the
+// derived geometry and its catalog strings in both languages; measured
+// 579879 B). The empty-states copy pass (#298, about +2142 B over main's
+// 569119 B) puts the merged estimate near 582000 B; CI's measure replaces it.
+const CEILING = { main: 125757, total: 583500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

@@ -63,6 +63,7 @@ const MODES = [
   ['Flashcards', '#/flashcards', '.flashcard'],
   ['Rules', '#/rules', '[id^="rule-"]'],
   ['Sound', '#/sound', '.panel'],
+  ['Encounters', '#/encounters', '.encounters-grid'],
 ];
 const text = (sel) => page.evaluate((s) => document.querySelector(s)?.innerText ?? '', sel);
 // reads fn() once it holds still for half a second, so a lazy chunk landing
@@ -198,6 +199,47 @@ await page.keyboard.press('ArrowRight');
 const chipMoved = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
 const second = [await chipsEl.nth(1).getAttribute('aria-checked'), await chipsEl.nth(1).getAttribute('tabindex')];
 check(`display chips move by arrow key (${nChips} chips)`, nChips > 1 && chipMoved && second[0] === 'true' && second[1] === '0');
+// the presets gallery is one radio group: arrows pick the next vessel, Home and End the ends
+const presetsEl = page.locator('.presets [role=radio]');
+const nPresets = await presetsEl.count();
+await presetsEl.first().focus();
+await page.keyboard.press('End');
+const presetEnd = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
+const lastOn = await presetsEl.nth(nPresets - 1).getAttribute('aria-checked');
+await page.keyboard.press('Home');
+const presetHome = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
+check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPresets > 1 && presetEnd && lastOn === 'true' && presetHome && (await presetsEl.first().getAttribute('tabindex')) === '0');
+
+// Encounters: the bearing view's dial turns the target, so she leaves the
+// preset and her heading travels in the URL
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const encDial = page.locator('.encounter-bearing input#theta');
+if ((await encDial.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await encDial.focus();
+  await page.keyboard.press('PageUp');
+  check(
+    'Encounters dial turns the target (heading in the URL)',
+    await settles(() => /other\.kin\.heading_deg=255(&|$)/.test(location.hash)),
+  );
+} else check('Encounters dial renders', false);
+
+// Encounters situation controls (searoom#95): the other vessel is a Sandbox
+// preset in one click, and her heading typed in moves the derived CPA
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const otherTrawler = page.locator('.situation-vessel[data-vessel="other"] [data-preset="trawler"]');
+if ((await otherTrawler.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await otherTrawler.click();
+  const trawled = await settles(() => /other\.fact\.activity=trawling(&|$)/.test(location.hash));
+  await page.locator('#sit-other-kin-heading_deg').fill('250');
+  check(
+    'Encounters controls: a preset per vessel, and the CPA follows her heading',
+    trawled &&
+      (await settles(() => {
+        const cpa = /pair\.geo\.cpa_m=(\d+)/.exec(location.hash);
+        return cpa !== null && Number(cpa[1]) > 100;
+      })),
+  );
+} else check('Encounters situation controls render', false);
 
 // A stranger's first minute (#108), in a context that has never seen the app:
 // the intro greets them once, and each mode opens on something to do.

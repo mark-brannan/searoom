@@ -1,0 +1,248 @@
+// Encounters: two vessels in one scene (searoom#91). The situation record
+// (colregs ADR 0005: self, other, pair) is the state; the plan draws both
+// vessels with their arcs, vectors and the line of bearing, and the bearing
+// view is what own ship sees of the target: θ comes from the pair geometry,
+// so turning the target turns which of her lights own ship sees. Below
+// them, every key of the record as a control (searoom#95), the derived ones
+// following what they are derived from. Who gives way is not said here yet;
+// the roles panel is later work.
+
+import { useCallback, useMemo } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import {
+  BearingView,
+  SceneView,
+  bearingLabel,
+  bearingTheta,
+  selectHull,
+} from 'nav-wright';
+import type { SceneVessel } from 'nav-wright';
+import { lights as lightCatalog } from '../data/colregs';
+import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
+import { evaluateSignalsIn } from '../engine/evaluate';
+import type { FactRecord } from '../engine/types';
+import {
+  pairScene,
+  targetHeadingFor,
+  withDerived,
+  withTargetHeading,
+} from '../engine/situation';
+import type { Situation } from '../engine/situation';
+import { placeLights } from '../render/navWright';
+import { useSceneLabels } from '../components/Scene';
+import { SituationControls } from '../components/SituationControls';
+import { rovingKeyDown } from '../components/roving';
+import { situationPairs } from '../state/urlState';
+import { usePatch, useJurisdiction, useSlice } from '../state/store';
+
+const NM = 1852;
+/** The bearing view's hull hint: the Sandbox's default strength. */
+const HULL_HINT = 0.3;
+/** How far ahead each vessel's course vector reaches: nav-wright's default. */
+const VECTOR_MINUTES = 6;
+
+/** A vessel as the scene draws her: her hull and the lights of her first
+ * lawful display, placed on it. Null for a fact record the engine refuses,
+ * as a half-built one from the controls can be. */
+function sceneVessel(
+  jurisdiction: string,
+  facts: FactRecord,
+  heading: number,
+  speedMps: number | undefined,
+): SceneVessel | null {
+  try {
+    const hull = selectHull(facts);
+    const lights = evaluateSignalsIn(jurisdiction, facts).displays[0]?.lights ?? [];
+    return {
+      hull,
+      placed: placeLights(lights, hull.spec, facts, lightCatalog),
+      heading,
+      speedMps,
+    };
+  } catch {
+    return null;
+  }
+}
+
+const sameSituation = (a: Situation, b: Situation) =>
+  new URLSearchParams(situationPairs(a)).toString() ===
+  new URLSearchParams(situationPairs(b)).toString();
+
+function EncounterPresets({
+  situation,
+  onPick,
+}: {
+  situation: Situation;
+  onPick: (s: Situation) => void;
+}) {
+  const intl = useIntl();
+  const current = ENCOUNTER_PRESETS.find((p) => sameSituation(situation, p.situation))?.id;
+  // one radio group, as the Sandbox's gallery is: arrows, Home and End move
+  return (
+    <div
+      className="presets encounter-presets"
+      role="radiogroup"
+      onKeyDown={rovingKeyDown}
+      aria-label={intl.formatMessage({ id: 'encounters.presets.label' })}
+    >
+      {ENCOUNTER_PRESETS.map((p) => {
+        const on = current === p.id;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            className={`preset-card${on ? ' active' : ''}`}
+            role="radio"
+            aria-checked={on}
+            tabIndex={(current ?? ENCOUNTER_PRESETS[0]!.id) === p.id ? 0 : -1}
+            data-preset={p.id}
+            onClick={() => onPick(p.situation)}
+          >
+            <span className="preset-name">
+              {intl.formatMessage({ id: `encounters.preset.${p.id}` })}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Encounters() {
+  const intl = useIntl();
+  const jurisdiction = useJurisdiction();
+  const { situation, direct } = useSlice('encounters');
+  const patchApp = usePatch();
+  // every change brings the derived keys along, so the record agrees with itself
+  const setSituation = useCallback(
+    (s: Situation) => patchApp({ encounters: { situation: withDerived(s, direct) } }),
+    [patchApp, direct],
+  );
+  // the controls change the record and what is set directly as one
+  const change = useCallback(
+    (s: Situation, d: string[]) =>
+      patchApp({ encounters: { direct: d, situation: withDerived(s, d) } }),
+    [patchApp],
+  );
+  // a preset is a whole situation: nothing in it is set directly
+  const pickPreset = useCallback(
+    (s: Situation) => patchApp({ encounters: { situation: s, direct: [] } }),
+    [patchApp],
+  );
+  const labels = useSceneLabels();
+  const sceneLabels = useMemo(
+    () => ({
+      ...labels,
+      planAlt: intl.formatMessage({ id: 'encounters.plan.alt' }),
+    }),
+    [labels, intl],
+  );
+  const scene = useMemo(() => pairScene(situation), [situation]);
+  const own = useMemo(
+    () =>
+      scene &&
+      sceneVessel(jurisdiction, scene.ownFacts, scene.ownHeading, scene.ownSpeedMps),
+    [jurisdiction, scene],
+  );
+  const target = useMemo(
+    () =>
+      scene &&
+      sceneVessel(
+        jurisdiction,
+        scene.targetFacts,
+        scene.targetHeading,
+        scene.targetSpeedMps,
+      ),
+    [jurisdiction, scene],
+  );
+
+  const presets = <EncounterPresets situation={situation} onPick={pickPreset} />;
+  const controls = (
+    <SituationControls
+      situation={situation}
+      direct={direct}
+      onChange={change}
+    />
+  );
+  if (!scene || !own || !target)
+    return (
+      <div className="encounters">
+        {presets}
+        <p className="panel" role="status">
+          <FormattedMessage id="encounters.incomplete" />
+        </p>
+        {controls}
+      </div>
+    );
+
+  // what own ship sees: the bearing of own ship off the target's bow
+  const theta = Math.round(
+    bearingTheta({
+      ownHeading: scene.ownHeading,
+      targetHeading: scene.targetHeading,
+      relativeBearing: scene.relativeBearing,
+      rangeM: scene.rangeM,
+    }),
+  );
+  const aspect = labels.aspect[bearingLabel(theta)];
+  // turning the dial turns the target, never own ship or the line of bearing
+  const onTheta = (t: number) => {
+    const heading = targetHeadingFor(situation, t);
+    if (heading !== undefined) setSituation(withTargetHeading(situation, heading));
+  };
+
+  return (
+    <div className="encounters">
+      {presets}
+      <p className="encounter-readout" aria-live="polite">
+        <FormattedMessage
+          id="encounters.readout"
+          values={{
+            bearing: Math.round(scene.relativeBearing),
+            range: (scene.rangeM / NM).toFixed(1),
+            heading: Math.round(scene.targetHeading),
+            aspect,
+          }}
+        />
+      </p>
+      <div className="encounters-grid">
+        <section className="panel encounter-plan">
+          <h2>
+            <FormattedMessage id="encounters.plan.title" />
+          </h2>
+          <SceneView
+            own={own}
+            target={target}
+            relativeBearing={scene.relativeBearing}
+            rangeM={scene.rangeM}
+            cpa={scene.cpa}
+            env={scene.env}
+            labels={sceneLabels}
+            vectorMinutes={VECTOR_MINUTES}
+          />
+          <p className="encounter-legend">
+            <FormattedMessage
+              id="encounters.plan.legend"
+              values={{ minutes: VECTOR_MINUTES }}
+            />
+          </p>
+        </section>
+        <section className="panel bearing-panel encounter-bearing">
+          <h2>
+            <FormattedMessage id="encounters.bearing.title" />
+          </h2>
+          <BearingView
+            hull={target.hull}
+            placed={target.placed}
+            theta={theta}
+            onTheta={onTheta}
+            hullHint={HULL_HINT}
+            range={scene.rangeM / NM}
+            labels={labels}
+          />
+        </section>
+      </div>
+      {controls}
+    </div>
+  );
+}
