@@ -100,7 +100,7 @@
   "scene.plan.rose.starboard": "tyyrpuuri",
   "scene.plan.rose.astern": "perä",
   "scene.plan.rose.port": "paapuuri",
-  "scene.plan.sector": "{names}, {from}°–{to}°",
+  "scene.plan.sector": "{names}, {from, number}°–{to, number}°",
   "scene.hullHint": "Runkovihje",
   "scene.hullHint.off": "Pois",
   "scene.range": "Etäisyys",

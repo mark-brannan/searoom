@@ -58,10 +58,10 @@ const states = [
     '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
   ],
   // the Arcs tab as a chart inset (#100): the rose, the labelled 112.5 and
-  // 247.5 degree lines, and the sightline at theta 45
+  // 247.5 degree lines, and the sightline at theta 120
   [
     'sandbox-plan-arcs',
-    '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60&th=45',
+    '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60&th=120',
   ],
   // Encounters (#91): two ships crossing, own ship seeing the red sidelight
   // of one on her starboard bow; and two yachts on opposite tacks
