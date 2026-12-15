@@ -50,6 +50,7 @@ export function TowScene({
   lights,
   group,
   members,
+  day = false,
 }: {
   jurisdiction: string;
   /** the record her display was evaluated from, and her own length when that differs */
@@ -59,6 +60,8 @@ export function TowScene({
   group: FactRecord[];
   /** each member's own evaluation, in the group's order */
   members: DisplayEvaluation[];
+  /** by day: nav-wright's tow views take no time, so say they are night */
+  day?: boolean;
 }) {
   const intl = useIntl();
   const labels = useTowLabels();
@@ -93,6 +96,11 @@ export function TowScene({
       <h2>
         <FormattedMessage id={composite ? 'group.title.composite' : 'group.title'} />
       </h2>
+      {day && (
+        <p className="elim tow-night">
+          <FormattedMessage id="group.night" />
+        </p>
+      )}
       <TowProfileView group={tow} threshold={threshold} labels={labels} />
       <TowPlanView group={tow} threshold={threshold} labels={labels} />
       <ol className="tow-displays">
