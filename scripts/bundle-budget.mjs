@@ -11,8 +11,14 @@ import { gzipSync } from 'node:zlib';
 // Re-measured 536055 B at those pins. It also carries the tow and
 // pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
 // it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
-// the arc drawing (#117, +1734 B, measured 569252 B). 571932 B at nav-wright
-// 43a57d6 (its oared hulls and Annex I placement), in CI, before #90 and #117.
+// the arc drawing (#117, +1734 B, measured 569252 B). And the Encounters mode
+// (#91, +5402 B over main's 569119 B: nav-wright's pair scene, the mode's
+// chunk, and the situation codec and presets the URL state reads; measured
+// 574521 B). And the situation controls (#95, +5358 B: the panel, the
+// derived geometry and its catalog strings in both languages; measured
+// 579879 B).
+// 571932 B at nav-wright 43a57d6 (its oared hulls and Annex I placement), in
+// CI, before #90 and #117. 591044 B with #91 and #95 merged in.
 const CEILING = { main: 125757, total: 608700 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
