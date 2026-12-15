@@ -219,21 +219,7 @@ for (const [w, h] of widths) {
       for (let i = 0; i < (await cards.count()); i++) {
         const card = cards.nth(i);
         const id = await card.getAttribute('id');
-        // Each card's mesh loads and draws on its own clock (it is a separate
-        // WebGL canvas, drawn once it is near the viewport), so a shot taken
-        // on a fixed delay catches some cards unfinished and which ones
-        // changes from run to run. Bring the card into view and take shots
-        // until two in a row are identical.
-        await card.scrollIntoViewIfNeeded();
-        let shot = await card.screenshot();
-        for (let tries = 0; tries < 20; tries++) {
-          await page.waitForTimeout(250);
-          const next = await card.screenshot();
-          const same = next.equals(shot);
-          shot = next;
-          if (same) break;
-        }
-        shots.push([`${name}-${id}-${w}.png`, shot]);
+        shots.push([`${name}-${id}-${w}.png`, await card.screenshot()]);
       }
     } else {
       const height = await page.evaluate(
