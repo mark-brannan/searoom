@@ -12,11 +12,13 @@ import geometryJson from 'colregs/data/geometry.json' with { type: 'json' };
 import imagesJson from 'colregs/data/images.json' with { type: 'json' };
 import lightsJson from 'colregs/data/lights.json' with { type: 'json' };
 import rulesJson from 'colregs/data/rules.json' with { type: 'json' };
+import shapesJson from 'colregs/data/shapes.json' with { type: 'json' };
 import colregsPkg from 'colregs/package.json' with { type: 'json' };
 import enginePkg from 'colregs-engine/package.json' with { type: 'json' };
 import navWrightPkg from 'nav-wright/package.json' with { type: 'json' };
 
 import type { ApplicabilityData, LightsData, Paragraph } from '../engine/types';
+import type { ShapesData } from 'nav-wright';
 
 /**
  * ADR 0018's `suppressions[]` and ADR 0020's skeleton forest are newer than
@@ -47,6 +49,8 @@ export const applicability = applicabilityJson as unknown as ApplicabilityData &
   suppressions?: EntrySuppressionRow[];
 };
 export const lights = lightsJson as unknown as LightsData;
+/** The day shapes an entry names by id (Rule 20(d), Annex I 6). */
+export const shapes = shapesJson as unknown as ShapesData;
 export const rules = rulesJson as unknown as {
   note?: string;
   skeletons: Record<string, SkeletonTree>;
