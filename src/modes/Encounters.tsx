@@ -251,7 +251,7 @@ export function Encounters() {
   // she holds her heading through a run, so the turn is the start's, and the
   // run begins again
   const onTheta = (t: number) => {
-    const heading = targetHeadingFor(played, t);
+    const heading = targetHeadingFor(situation, t);
     if (heading !== undefined) setSituation(withTargetHeading(situation, heading));
   };
   const { run } = player;
