@@ -5,9 +5,11 @@
 // so turning the target turns which of her lights own ship sees. Below
 // them, every key of the record as a control (searoom#95), the derived ones
 // following what they are derived from. Who gives way is not said here yet;
-// the roles panel is later work.
+// the roles panel is later work. Above the pair, the run (searoom#96): the
+// scene, the bearing view and the readouts show the record at the run's
+// time, own ship under the learner's helm; the controls below set its start.
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   BearingView,
@@ -16,10 +18,12 @@ import {
   bearingTheta,
   selectHull,
 } from 'nav-wright';
-import type { SceneVessel } from 'nav-wright';
+import type { Hull, PlacedLight } from 'nav-wright';
 import { lights as lightCatalog } from '../data/colregs';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import { evaluateSignalsIn } from '../engine/evaluate';
+import { canPlay, runLength, situationAt, withOrder } from '../engine/kinematics';
+import type { HelmOrder } from '../engine/kinematics';
 import type { FactRecord } from '../engine/types';
 import {
   pairScene,
@@ -31,6 +35,7 @@ import type { Situation } from '../engine/situation';
 import { placeLights } from '../render/navWright';
 import { useSceneLabels } from '../components/Scene';
 import { SituationControls } from '../components/SituationControls';
+import { EncounterPlayer } from '../components/EncounterPlayer';
 import { rovingKeyDown } from '../components/roving';
 import { situationPairs } from '../state/urlState';
 import { usePatch, useJurisdiction, useSlice } from '../state/store';
@@ -44,24 +49,78 @@ const VECTOR_MINUTES = 6;
 /** A vessel as the scene draws her: her hull and the lights of her first
  * lawful display, placed on it. Null for a fact record the engine refuses,
  * as a half-built one from the controls can be. */
-function sceneVessel(
+function vesselLook(
   jurisdiction: string,
   facts: FactRecord,
-  heading: number,
-  speedMps: number | undefined,
-): SceneVessel | null {
+): { hull: Hull; placed: PlacedLight[] } | null {
   try {
     const hull = selectHull(facts);
     const lights = evaluateSignalsIn(jurisdiction, facts).displays[0]?.lights ?? [];
-    return {
-      hull,
-      placed: placeLights(lights, hull.spec, facts, lightCatalog),
-      heading,
-      speedMps,
-    };
+    return { hull, placed: placeLights(lights, hull.spec, facts, lightCatalog) };
   } catch {
     return null;
   }
+}
+
+/** A run of the encounter from `from`: the time into it and the helm orders. */
+interface Run {
+  from: Situation;
+  t: number;
+  orders: HelmOrder[];
+  playing: boolean;
+}
+const freshRun = (from: Situation): Run => ({ from, t: 0, orders: [], playing: false });
+/** The playback speed a run opens at: a crossing at two miles takes about 15 s. */
+const OPENING_RATE = 30;
+
+/**
+ * The run of the encounter whose start is `start`, played in real time at
+ * `rate` while it plays. A new start begins a new run.
+ */
+function useRun(start: Situation) {
+  const [state, setState] = useState(() => freshRun(start));
+  const [rate, setRate] = useState(OPENING_RATE);
+  const run = state.from === start ? state : freshRun(start);
+  if (run !== state) setState(run);
+  const length = useMemo(() => runLength(start), [start]);
+  useEffect(() => {
+    if (!run.playing) return;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const dt = (Math.max(0, now - last) / 1000) * rate;
+      last = now;
+      setState((r) => {
+        if (!r.playing) return r;
+        const t = Math.min(length, r.t + dt);
+        return { ...r, t, playing: t < length };
+      });
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [run.playing, rate, length]);
+  const played = useMemo(
+    () => (canPlay(start) ? situationAt(start, run.orders, run.t) : start),
+    [start, run.orders, run.t],
+  );
+  return {
+    run,
+    played,
+    length,
+    rate,
+    setRate,
+    setPlaying: (playing: boolean) => setState((r) => ({ ...r, playing })),
+    seek: (t: number) => setState((r) => ({ ...r, t: Math.max(0, Math.min(length, t)) })),
+    helm: (order: Omit<HelmOrder, 'atS'>) =>
+      setState((r) => ({ ...r, orders: withOrder(r.orders, { ...order, atS: r.t }) })),
+  };
+}
+
+/** The course own ship was last ordered to by `t`, else her heading at the start. */
+function orderedCourse(start: Situation, orders: readonly HelmOrder[], t: number) {
+  let course = start.self.kin?.['kin:heading_deg'] ?? 0;
+  for (const o of [...orders].sort((a, b) => a.atS - b.atS))
+    if (o.atS <= t && o.headingDeg !== undefined) course = o.headingDeg;
+  return course;
 }
 
 const sameSituation = (a: Situation, b: Situation) =>
@@ -137,24 +196,27 @@ export function Encounters() {
     }),
     [labels, intl],
   );
-  const scene = useMemo(() => pairScene(situation), [situation]);
-  const own = useMemo(
-    () =>
-      scene &&
-      sceneVessel(jurisdiction, scene.ownFacts, scene.ownHeading, scene.ownSpeedMps),
-    [jurisdiction, scene],
+  const player = useRun(situation);
+  const { played } = player;
+  const scene = useMemo(() => pairScene(played), [played]);
+  // a run moves the vessels, never what they are, so their lights hold
+  const ownLook = useMemo(
+    () => vesselLook(jurisdiction, situation.self.fact),
+    [jurisdiction, situation.self.fact],
   );
-  const target = useMemo(
-    () =>
-      scene &&
-      sceneVessel(
-        jurisdiction,
-        scene.targetFacts,
-        scene.targetHeading,
-        scene.targetSpeedMps,
-      ),
-    [jurisdiction, scene],
+  const targetFacts = situation.other?.fact;
+  const targetLook = useMemo(
+    () => (targetFacts ? vesselLook(jurisdiction, targetFacts) : null),
+    [jurisdiction, targetFacts],
   );
+  const own =
+    scene && ownLook
+      ? { ...ownLook, heading: scene.ownHeading, speedMps: scene.ownSpeedMps }
+      : null;
+  const target =
+    scene && targetLook
+      ? { ...targetLook, heading: scene.targetHeading, speedMps: scene.targetSpeedMps }
+      : null;
 
   const presets = <EncounterPresets situation={situation} onPick={pickPreset} />;
   const controls = (
@@ -185,16 +247,24 @@ export function Encounters() {
     }),
   );
   const aspect = labels.aspect[bearingLabel(theta)];
-  // turning the dial turns the target, never own ship or the line of bearing
+  // turning the dial turns the target, never own ship or the line of bearing;
+  // she holds her heading through a run, so the turn is the start's, and the
+  // run begins again. Once a run has moved or own ship has been ordered, the
+  // θ shown is the played scene's, not the start's: the dial holds still
+  // until the run is back at its start with no orders
   const onTheta = (t: number) => {
+    if (player.run.t > 0 || player.run.orders.length > 0) return;
     const heading = targetHeadingFor(situation, t);
     if (heading !== undefined) setSituation(withTargetHeading(situation, heading));
   };
+  const { run } = player;
+  const altering = played.self.act?.['act:alter_course'];
 
   return (
     <div className="encounters">
       {presets}
-      <p className="encounter-readout" aria-live="polite">
+      {/* quiet while a run plays: a seek, a pause or an order reads once */}
+      <p className="encounter-readout" aria-live={player.run.playing ? 'off' : 'polite'}>
         <FormattedMessage
           id="encounters.readout"
           values={{
@@ -205,6 +275,31 @@ export function Encounters() {
           }}
         />
       </p>
+      {canPlay(situation) && (
+        <EncounterPlayer
+          t={run.t}
+          length={player.length}
+          playing={run.playing}
+          rate={player.rate}
+          onPlaying={player.setPlaying}
+          onSeek={player.seek}
+          onRate={player.setRate}
+          heading={scene.ownHeading}
+          ordered={orderedCourse(situation, run.orders, run.t)}
+          sog={played.self.kin?.['kin:sog_kn'] ?? 0}
+          turning={
+            altering === 'alter_course:starboard'
+              ? 'starboard'
+              : altering === 'alter_course:port'
+                ? 'port'
+                : undefined
+          }
+          onHelm={player.helm}
+          cpaM={scene.cpa?.cpaM}
+          tcpaS={scene.cpa?.tcpaS}
+          bearingRate={played.pair?.geo?.['geo:bearing_change_deg_min']}
+        />
+      )}
       <div className="encounters-grid">
         <section className="panel encounter-plan">
           <h2>
