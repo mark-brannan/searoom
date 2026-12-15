@@ -118,10 +118,28 @@ function Check({
   );
 }
 
-export function FactControls() {
-  const { facts, group, jurisdiction } = useSituation();
+/**
+ * The Sandbox's fact record by default. Given `facts` and `onFacts`, any
+ * other vessel's, as Encounters sets each of its two (searoom#95): no group,
+ * no 3D view state, Part B's encounter facts shown, and every DOM id and
+ * radio name under `idPrefix` so two sets live on one page.
+ */
+export function FactControls({
+  facts: given,
+  onFacts,
+  idPrefix = '',
+}: {
+  facts?: FactRecord;
+  onFacts?: (f: FactRecord) => void;
+  idPrefix?: string;
+} = {}) {
+  const situation = useSituation();
+  const { jurisdiction } = situation;
+  const facts = given ?? situation.facts;
+  const group = onFacts ? [] : situation.group;
   const patch = usePatch();
   const intl = useIntl();
+  const id = (s: string) => `${idPrefix}${s}`;
   const setFacts = (
     updates: FactPatch,
     remove: string[] = [],
@@ -130,6 +148,10 @@ export function FactControls() {
     const next: FactPatch = { ...facts, ...updates };
     for (const k of remove) delete next[k];
     const nextFacts = next as FactRecord;
+    if (onFacts) {
+      onFacts(nextFacts);
+      return;
+    }
     // Back to the first display on any fact change. colregs-engine ranks
     // displays most specific concession first (colregs-engine #137), so
     // index 0 is the display the Convention wrote for this vessel — no
@@ -165,6 +187,8 @@ export function FactControls() {
     if (v !== 'activity:ram_underwater') {
       remove.push('fact:obstruction_exists', 'fact:obstruction_side');
     }
+    if (v !== 'activity:towing' && v !== 'activity:being_towed')
+      remove.push('fact:tow_restricts_deviation');
     // the group goes with a lead that stops towing or pushing, and is
     // re-tied to one that changes between the two
     let nextGroup: FactRecord[] | undefined;
@@ -192,17 +216,20 @@ export function FactControls() {
       : 12;
 
   return (
-    <div className="panel">
-      <h2>
-        <FormattedMessage id="drawer.factRecord" />
-      </h2>
+    <div className={onFacts ? 'fact-controls' : 'panel'}>
+      {!onFacts && (
+        <h2>
+          <FormattedMessage id="drawer.factRecord" />
+        </h2>
+      )}
 
       <div className="fact-group">
         <span className="fact-label">
           <FormattedMessage id="fact.propulsion" />
         </span>
         <Segmented
-          name="propulsion"
+          name={id('propulsion')}
+          labelId="fact.propulsion"
           values={PROPULSIONS}
           current={propulsion}
           onChange={(v) =>
@@ -221,7 +248,8 @@ export function FactControls() {
           <FormattedMessage id="fact.activity" />
         </span>
         <Segmented
-          name="activity"
+          name={id('activity')}
+          labelId="fact.activity"
           values={ACTIVITIES_FIRST}
           current={activity}
           onChange={setActivity}
@@ -235,7 +263,7 @@ export function FactControls() {
             <FormattedMessage id="fact.activity.more" />
           </summary>
           <Segmented
-            name="activity-more"
+            name={id('activity-more')}
             labelId="fact.activity.more"
             values={ACTIVITIES_MORE}
             current={activity}
@@ -249,7 +277,8 @@ export function FactControls() {
           <FormattedMessage id="fact.position" />
         </span>
         <Segmented
-          name="position"
+          name={id('position')}
+          labelId="fact.position"
           values={POSITIONS}
           current={position}
           onChange={(v) => {
@@ -258,7 +287,12 @@ export function FactControls() {
             if (v !== 'position:anchored') remove.push('fact:near_channel');
             else if (facts['fact:near_channel'] === undefined)
               updates['fact:near_channel'] = true;
-            if (v !== 'position:underway') remove.push('fact:making_way');
+            if (v !== 'position:underway')
+              remove.push(
+                'fact:making_way',
+                'fact:confined_to_channel',
+                'fact:following_traffic_lane',
+              );
             else if (facts['fact:making_way'] === undefined)
               updates['fact:making_way'] = true;
             setFacts(updates, remove);
@@ -268,7 +302,7 @@ export function FactControls() {
 
       {position === 'position:underway' && (
         <Check
-          id="mw"
+          id={id('mw')}
           labelId="fact.makingWay"
           checked={facts['fact:making_way'] === true}
           onChange={(v) => setFacts({ 'fact:making_way': v })}
@@ -276,12 +310,12 @@ export function FactControls() {
       )}
 
       <div className="fact-group">
-        <label className="fact-label" htmlFor="length">
+        <label className="fact-label" htmlFor={id('length')}>
           <FormattedMessage id="fact.length" />{' '}
           <span className="length-readout">{length} m</span>
         </label>
         <input
-          id="length"
+          id={id('length')}
           className="length-slider"
           type="range"
           min={2}
@@ -291,17 +325,17 @@ export function FactControls() {
           onChange={(e) =>
             setFacts({ 'fact:length_m': Number(e.target.value) })
           }
-          aria-describedby="length-thresholds"
-          list="length-ticks"
+          aria-describedby={id('length-thresholds')}
+          list={id('length-ticks')}
         />
-        <datalist id="length-ticks">
+        <datalist id={id('length-ticks')}>
           {THRESHOLDS.map((t) => (
             <option key={t} value={t} />
           ))}
         </datalist>
         <div
           className="threshold-ticks"
-          id="length-thresholds"
+          id={id('length-thresholds')}
           aria-label={intl.formatMessage({ id: 'sandbox.length.thresholds' })}
         >
           {THRESHOLDS.map((t) => (
@@ -330,13 +364,14 @@ export function FactControls() {
 
       {activity === 'activity:towing' && (
         <TowLength
+          idPrefix={idPrefix}
           value={Number(facts['fact:tow_length_m'] ?? 150)}
           thresholdM={threshold?.thresholdM}
           onChange={(m) => setFacts({ 'fact:tow_length_m': m })}
         />
       )}
 
-      {leads && (
+      {leads && !onFacts && (
         <GroupControls
           group={group}
           onAdd={() => setGroup([...group, bargeFor(facts)])}
@@ -348,11 +383,11 @@ export function FactControls() {
 
       {activity === 'activity:fishing' && (
         <div className="fact-group">
-          <label className="fact-label" htmlFor="gear">
+          <label className="fact-label" htmlFor={id('gear')}>
             <FormattedMessage id="fact.gearExtent" />
           </label>
           <input
-            id="gear"
+            id={id('gear')}
             type="number"
             min={0}
             max={2000}
@@ -368,11 +403,44 @@ export function FactControls() {
 
       {position === 'position:anchored' && (
         <Check
-          id="nc"
+          id={id('nc')}
           labelId="fact.nearChannel"
           checked={facts['fact:near_channel'] !== false}
           onChange={(v) => setFacts({ 'fact:near_channel': v })}
         />
+      )}
+
+      {onFacts && position === 'position:underway' && (
+        <>
+          <Check
+            id={id('cc')}
+            labelId="fact.confinedToChannel"
+            checked={facts['fact:confined_to_channel'] === true}
+            onChange={(v) =>
+              v
+                ? setFacts({ 'fact:confined_to_channel': true })
+                : setFacts({}, ['fact:confined_to_channel'])
+            }
+          />
+          <Check
+            id={id('ftl')}
+            labelId="fact.followingTrafficLane"
+            checked={facts['fact:following_traffic_lane'] === true}
+            onChange={(v) =>
+              v
+                ? setFacts({ 'fact:following_traffic_lane': true })
+                : setFacts({}, ['fact:following_traffic_lane'])
+            }
+          />
+          {(activity === 'activity:towing' || activity === 'activity:being_towed') && (
+            <Check
+              id={id('trd')}
+              labelId="fact.towRestrictsDeviation"
+              checked={facts['fact:tow_restricts_deviation'] === true}
+              onChange={(v) => setFacts({ 'fact:tow_restricts_deviation': v })}
+            />
+          )}
+        </>
       )}
 
       <details>
@@ -381,7 +449,7 @@ export function FactControls() {
         </summary>
         {activity === 'activity:pushing' && (
           <Check
-            id="cu"
+            id={id('cu')}
             labelId="fact.compositeUnit"
             checked={facts['fact:composite_unit'] === true}
             // a composite unit is the pusher and the vessels pushed ahead of
@@ -398,7 +466,7 @@ export function FactControls() {
         {propulsion === 'propulsion:power' && (
           <>
             <Check
-              id="nd"
+              id={id('nd')}
               labelId="fact.nonDisplacement"
               checked={facts['fact:non_displacement'] === true}
               onChange={(v) =>
@@ -408,7 +476,7 @@ export function FactControls() {
               }
             />
             <Check
-              id="wig"
+              id={id('wig')}
               labelId="fact.wig"
               checked={facts['fact:wig'] === true}
               onChange={(v) =>
@@ -422,14 +490,14 @@ export function FactControls() {
             />
             {facts['fact:wig'] === true && (
               <Check
-                id="wigns"
+                id={id('wigns')}
                 labelId="fact.wigNearSurface"
                 checked={facts['fact:wig_near_surface'] === true}
                 onChange={(v) => setFacts({ 'fact:wig_near_surface': v })}
               />
             )}
             <Check
-              id="sea"
+              id={id('sea')}
               labelId="fact.seaplane"
               checked={facts['fact:seaplane'] === true}
               onChange={(v) =>
@@ -439,11 +507,11 @@ export function FactControls() {
               }
             />
             <div className="fact-group">
-              <label className="fact-label" htmlFor="spd">
+              <label className="fact-label" htmlFor={id('spd')}>
                 <FormattedMessage id="fact.maxSpeed" />
               </label>
               <input
-                id="spd"
+                id={id('spd')}
                 type="number"
                 min={0}
                 max={80}
@@ -466,7 +534,7 @@ export function FactControls() {
         {activity === 'activity:ram_underwater' && (
           <>
             <Check
-              id="ob"
+              id={id('ob')}
               labelId="fact.obstructionExists"
               checked={facts['fact:obstruction_exists'] === true}
               onChange={(v) =>
@@ -487,7 +555,8 @@ export function FactControls() {
                   <FormattedMessage id="fact.obstructionSide" />
                 </span>
                 <Segmented
-                  name="obstruction_side"
+                  name={id('obstruction_side')}
+                  labelId="fact.obstructionSide"
                   values={[
                     'obstruction_side:port',
                     'obstruction_side:starboard',
@@ -507,10 +576,12 @@ export function FactControls() {
 /** 24(a)(i)'s tow length: a slider with the data's threshold marked on it,
  * and a box for any length. */
 function TowLength({
+  idPrefix,
   value,
   thresholdM,
   onChange,
 }: {
+  idPrefix: string;
   value: number;
   thresholdM?: number;
   onChange: (m: number) => void;
@@ -519,12 +590,12 @@ function TowLength({
   const ticks = thresholdM === undefined ? [] : [thresholdM];
   return (
     <div className="fact-group">
-      <label className="fact-label" htmlFor="towlen">
+      <label className="fact-label" htmlFor={`${idPrefix}towlen`}>
         <FormattedMessage id="fact.towLength" />{' '}
         <span className="length-readout">{value} m</span>
       </label>
       <input
-        id="towlen"
+        id={`${idPrefix}towlen`}
         className="length-slider"
         type="range"
         min={0}
@@ -532,10 +603,10 @@ function TowLength({
         step={10}
         value={Math.min(value, TOW_MAX)}
         onChange={(e) => onChange(Number(e.target.value))}
-        aria-describedby={ticks.length ? 'tow-threshold' : undefined}
-        list="tow-ticks"
+        aria-describedby={ticks.length ? `${idPrefix}tow-threshold` : undefined}
+        list={`${idPrefix}tow-ticks`}
       />
-      <datalist id="tow-ticks">
+      <datalist id={`${idPrefix}tow-ticks`}>
         {ticks.map((t) => (
           <option key={t} value={t} />
         ))}
@@ -543,7 +614,7 @@ function TowLength({
       {thresholdM !== undefined && (
         <div
           className="threshold-ticks"
-          id="tow-threshold"
+          id={`${idPrefix}tow-threshold`}
           aria-label={intl.formatMessage(
             { id: 'fact.towLength.threshold' },
             { threshold: thresholdM },

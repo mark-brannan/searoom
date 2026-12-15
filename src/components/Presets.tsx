@@ -8,6 +8,7 @@ import { usePatch, useSituation } from '../state/store';
 import { PRESETS, presetFor } from '../data/presets';
 import { meshOnChange } from '../render/hullModels';
 import { PresetThumb } from './PresetThumb';
+import { rovingKeyDown } from './roving';
 
 export function Presets() {
   const { facts, jurisdiction } = useSituation();
@@ -17,7 +18,8 @@ export function Presets() {
   return (
     <div
       className="presets"
-      role="group"
+      role="radiogroup"
+      onKeyDown={rovingKeyDown}
       aria-label={intl.formatMessage({ id: 'presets.label' })}
     >
       {PRESETS.map((p) => (
@@ -25,7 +27,9 @@ export function Presets() {
           key={p.id}
           type="button"
           className={`preset-card${current === p.id ? ' active' : ''}`}
-          aria-pressed={current === p.id}
+          role="radio"
+          aria-checked={current === p.id}
+          tabIndex={(current ?? PRESETS[0]!.id) === p.id ? 0 : -1}
           onClick={() => {
             const change: Patch = {
               facts: { ...p.facts },
