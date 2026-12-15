@@ -106,7 +106,7 @@ export function EncounterPlayer({
         </label>
       </div>
       {cpaM !== undefined && tcpaS !== undefined && bearingRate !== undefined && (
-        <p className="player-cpa" aria-live="polite">
+        <p className="player-cpa" aria-live={playing ? 'off' : 'polite'}>
           <FormattedMessage
             id="encounters.play.cpa"
             values={{

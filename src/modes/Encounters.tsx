@@ -260,7 +260,8 @@ export function Encounters() {
   return (
     <div className="encounters">
       {presets}
-      <p className="encounter-readout" aria-live="polite">
+      {/* quiet while a run plays: a seek, a pause or an order reads once */}
+      <p className="encounter-readout" aria-live={player.run.playing ? 'off' : 'polite'}>
         <FormattedMessage
           id="encounters.readout"
           values={{
