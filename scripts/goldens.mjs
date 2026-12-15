@@ -65,10 +65,19 @@ const states = [
     'sandbox-seaplane',
     '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
   ],
+  // Encounters (#91): two ships crossing, own ship seeing the red sidelight
+  // of one on her starboard bow; and two yachts on opposite tacks
+  ['encounters', '#/encounters'],
+  ['encounters-sail', '#/encounters/sail-opposite-tacks'],
 ];
 // Width check only, no shot: the 3D view is not deterministic (no pixel
 // golden), but its translated chrome can still push the page sideways.
 const checkOnly = [['pseudo-vessels', '#/vessels?loc=en-XA']];
+// Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
+// no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
+// page is taller than MAX_HEIGHT, and a card per file keeps a new vessel from
+// moving the others.
+states.push(['vessels', '#/vessels', { cards: '.vessel-card' }]);
 const widths = [
   [1280, 900],
   [360, 740],
@@ -189,7 +198,8 @@ for (const [w, h] of widths) {
     // Past the viewport: at 360 px the first screen holds only the fact
     // record, so a viewport shot never sees the vessel drawing or the
     // displays. Clipped to the viewport width and MAX_HEIGHT so a long page
-    // (the rules list) stays a reviewable PNG.
+    // (the rules list) stays a reviewable PNG. A `cards` state is shot one
+    // element at a time instead.
     if (name.startsWith('pseudo-')) {
       const over = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -201,35 +211,50 @@ for (const [w, h] of widths) {
         clipped++;
       }
     }
-    const height = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
-    const shot = await page.screenshot({
-      fullPage: true,
-      clip: { x: 0, y: 0, width: w, height: Math.min(height, MAX_HEIGHT) },
-    });
-    if (mode === 'update') {
-      writeFileSync(`${goldenDir}/${file}`, shot);
-      console.log('wrote', file);
-      continue;
-    }
-    writeFileSync(`${outDir}/${file}`, shot);
-    if (!existsSync(`${goldenDir}/${file}`)) {
-      console.log('MISSING', file);
-      failed++;
-      continue;
-    }
-    const { fraction, diffPng } = await compare(
-      readFileSync(`${goldenDir}/${file}`),
-      shot,
-    );
-    const pct = (fraction * 100).toFixed(3);
-    if (fraction > MAX_DIFF_FRACTION) {
-      writeFileSync(`${outDir}/diff-${file}`, Buffer.from(diffPng, 'base64'));
-      console.log(`FAIL ${file} ${pct}% differs`);
-      failed++;
+    const shots = [];
+    if (setup?.cards) {
+      const cards = page.locator(setup.cards);
+      for (let i = 0; i < (await cards.count()); i++) {
+        const card = cards.nth(i);
+        const id = await card.getAttribute('id');
+        shots.push([`${name}-${id}-${w}.png`, await card.screenshot()]);
+      }
     } else {
-      console.log(`ok   ${file} ${pct}%`);
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      shots.push([
+        file,
+        await page.screenshot({
+          fullPage: true,
+          clip: { x: 0, y: 0, width: w, height: Math.min(height, MAX_HEIGHT) },
+        }),
+      ]);
+    }
+    for (const [file, shot] of shots) {
+      if (mode === 'update') {
+        writeFileSync(`${goldenDir}/${file}`, shot);
+        console.log('wrote', file);
+        continue;
+      }
+      writeFileSync(`${outDir}/${file}`, shot);
+      if (!existsSync(`${goldenDir}/${file}`)) {
+        console.log('MISSING', file);
+        failed++;
+        continue;
+      }
+      const { fraction, diffPng } = await compare(
+        readFileSync(`${goldenDir}/${file}`),
+        shot,
+      );
+      const pct = (fraction * 100).toFixed(3);
+      if (fraction > MAX_DIFF_FRACTION) {
+        writeFileSync(`${outDir}/diff-${file}`, Buffer.from(diffPng, 'base64'));
+        console.log(`FAIL ${file} ${pct}% differs`);
+        failed++;
+      } else {
+        console.log(`ok   ${file} ${pct}%`);
+      }
     }
   }
 }

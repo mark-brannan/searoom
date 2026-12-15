@@ -48,6 +48,9 @@ const Sound = lazy(() =>
 const Vessels = lazy(() =>
   import('./modes/Vessels').then((m) => ({ default: m.Vessels })),
 );
+const Encounters = lazy(() =>
+  import('./modes/Encounters').then((m) => ({ default: m.Encounters })),
+);
 
 export function App() {
   const mode = useMode();
@@ -82,6 +85,8 @@ export function App() {
         return <Sound />;
       case 'vessels':
         return <Vessels />;
+      case 'encounters':
+        return <Encounters />;
     }
   }, [mode]);
 
