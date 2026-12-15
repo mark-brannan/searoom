@@ -345,6 +345,15 @@ export function useSceneLabels(): BenchyLabels {
         ASPECTS.map((a) => [a, intl.formatMessage({ id: `aspect.${a}` })]),
       ) as Record<Aspect, string>,
       planAlt: intl.formatMessage({ id: 'scene.plan.alt' }),
+      planAbaftBeam: intl.formatMessage({ id: 'scene.plan.abaftBeam' }),
+      planRose: {
+        ahead: intl.formatMessage({ id: 'scene.plan.rose.ahead' }),
+        starboard: intl.formatMessage({ id: 'scene.plan.rose.starboard' }),
+        astern: intl.formatMessage({ id: 'scene.plan.rose.astern' }),
+        port: intl.formatMessage({ id: 'scene.plan.rose.port' }),
+      },
+      planSector: (names, from, to) =>
+        intl.formatMessage({ id: 'scene.plan.sector' }, { names, from, to }),
       planShapesAlt: intl.formatMessage({ id: 'scene.plan.shapes' }),
       profileAlt: intl.formatMessage({ id: 'scene.profile.alt' }),
       benchyAlt: intl.formatMessage({ id: 'scene.benchy.alt' }),
