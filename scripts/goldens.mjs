@@ -105,6 +105,10 @@ await context.addInitScript(() => {
 });
 const page = await context.newPage();
 const cmp = await context.newPage();
+// the width checks get a page of their own: visiting the 3D Vessels view on the
+// shot page first changed where the fixed bottom bars landed in the 360 px
+// full-page shots (searoom#287)
+const chk = await context.newPage();
 
 // Returns { fraction, diffPng (base64) } for two PNG buffers.
 async function compare(goldenPng, actualPng) {
@@ -202,10 +206,11 @@ let clipped = 0;
 let seeded = false;
 for (const [w, h] of widths) {
   await page.setViewportSize({ width: w, height: h });
+  await chk.setViewportSize({ width: w, height: h });
   for (const [name, hash] of checkOnly) {
-    await page.goto(base + hash, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(600);
-    const over = await page.evaluate(
+    await chk.goto(base + hash, { waitUntil: 'networkidle' });
+    await chk.waitForTimeout(600);
+    const over = await chk.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     if (over > 0) {
