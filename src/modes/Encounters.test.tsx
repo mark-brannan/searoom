@@ -1,4 +1,4 @@
-// Encounters (searoom#91), against its done-when: the six presets render
+// Encounters (searoom#91), against its done-when: every preset renders
 // with the correct aspect in the bearing view and the correct arcs in plan,
 // and the situation round-trips through the URL.
 import { describe, expect, it } from 'vitest';
@@ -241,7 +241,11 @@ describe('Encounters: channels and traffic separation schemes', () => {
     expect(html).toContain('data-env="narrow-channel"');
     expect(html).toContain('data-env-backdrop');
     expect(html).toContain('data-water="narrow_channel"');
-    expect(html).toMatch(/data-subject="self".*?data-role="shall-not-impede"/);
+    const self = html.slice(
+      html.indexOf('data-subject="self"'),
+      html.indexOf('data-subject="other"'),
+    );
+    expect(self).toContain('data-role="shall-not-impede"');
     expect(html).toMatch(/data-cite="9\(b\)" data-live="true"/);
   });
 

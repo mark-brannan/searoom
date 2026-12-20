@@ -52,16 +52,18 @@ export function encounterVerdict(jurisdiction: string, s: Situation): Verdict | 
   const env = s.pair?.env;
   const self = lines(r.roles.self);
   const other = lines(r.roles.other);
+  const setAside = new Set(r.overridden.map((o) => o.id));
   const overridden = r.overridden.map((o) => ({ cite: cite(o.id), by: cite(o.by) }));
   return {
     situation: r.situation && suffix(r.situation),
     self,
     other,
     overridden,
-    // `applied` is read from own ship's seat only; a duty that fired from
-    // the other's shows in the roles and in what it set aside
+    // `applied` is read from own ship's seat only, set-aside entries
+    // included; a duty that fired from the other's shows in the roles and in
+    // what it set aside
     inForce: new Set([
-      ...r.applied.map(cite),
+      ...r.applied.filter((id) => !setAside.has(id)).map(cite),
       ...[...self, ...other].map((l) => l.cite),
       ...overridden.map((o) => o.by),
     ]),
@@ -136,16 +138,18 @@ export function EncounterRoles({
             const live = v.inForce.has(c);
             return (
               <details key={c} className="entry" data-cite={c} data-live={live || undefined}>
-                <summary className="entry-head">
-                  <strong>{c}</strong>
-                  <span>
-                    <FormattedMessage id={`encounters.water.gist.${c}`} />
-                  </span>
-                  {live && (
-                    <span className="badge in-force">
-                      <FormattedMessage id="encounters.water.inForce" />
+                <summary>
+                  <span className="entry-head">
+                    <strong>{c}</strong>
+                    <span>
+                      <FormattedMessage id={`encounters.water.gist.${c}`} />
                     </span>
-                  )}
+                    {live && (
+                      <span className="badge in-force">
+                        <FormattedMessage id="encounters.water.inForce" />
+                      </span>
+                    )}
+                  </span>
                 </summary>
                 <RuleParagraphs cite={c} jurisdiction={jurisdiction} />
               </details>

@@ -1733,8 +1733,17 @@ nav details > summary {
   margin: 10px 0 2px;
 }
 
+/* a flex summary loses its disclosure marker, so the flex row sits inside it,
+   and the phone layout's flex summary is put back to a list item */
 .encounter-water summary {
   cursor: pointer;
+  display: list-item;
+}
+
+.encounter-water summary > .entry-head {
+  display: inline-flex;
+  max-width: calc(100% - 1.5em);
+  vertical-align: top;
 }
 
 .encounter-water .entry:not([data-live]) summary {

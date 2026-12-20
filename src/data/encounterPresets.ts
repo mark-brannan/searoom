@@ -30,13 +30,7 @@ const ship = (length_m: number, extra: FactRecord = {}): FactRecord => ({
   ...extra,
 });
 
-const trawler: FactRecord = {
-  'fact:propulsion': 'propulsion:power',
-  'fact:activity': 'activity:trawling',
-  'fact:position': 'position:underway',
-  'fact:making_way': true,
-  'fact:length_m': 30,
-};
+const trawler = ship(30, { 'fact:activity': 'activity:trawling' });
 
 const yacht: FactRecord = {
   'fact:propulsion': 'propulsion:sail',

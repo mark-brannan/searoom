@@ -18,10 +18,9 @@ import { gzipSync } from 'node:zlib';
 // derived geometry and its catalog strings in both languages; measured
 // 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
 // placement and its Annex I sizing, measured 586275 B). And channels and TSS
-// with who does what (#132, +3042 B: the roles panel, three presets, the Rule
-// 9 and 10 lines in both languages; 589317 B expected on top of #85, summed
-// not measured).
-const CEILING = { main: 125757, total: 591100 };
+// with who does what (#132, +2958 B: the roles panel, three presets, the Rule
+// 9 and 10 lines in both languages; measured 589233 B).
+const CEILING = { main: 125757, total: 591000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
