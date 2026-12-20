@@ -189,3 +189,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261215t130504z
 - bundle ceiling set to 595400 B after merging main: measured 593528 B, about the headroom the last two raises took Undo: change CEILING.total in scripts/bundle-budget.mjs ([#335](https://github.com/mark-brannan/searoom/pull/335))
+
+### 20261220t135542z
+- a run's length follows the helm orders to the CPA they lead to, within the hour cap a stated rate of turn turns own ship until a course order; a stated altering course with no rate stays a label Undo: revert runLength and startRot in src/engine/kinematics.ts ([#339](https://github.com/mark-brannan/searoom/pull/339))
