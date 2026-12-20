@@ -94,6 +94,13 @@ function boundText(intl: IntlShape, n: number, flatKey: string): string {
     : String(n);
 }
 
+/** Whether a condition reads as several joined by "and" or "or". */
+const isCompound = (cond: unknown): boolean =>
+  Array.isArray(cond) ||
+  (!!cond &&
+    typeof cond === 'object' &&
+    ('any_of' in cond || Object.keys(cond).length > 1));
+
 /** The condition a predicate puts on one key, in words. */
 function conditionText(intl: IntlShape, cond: unknown, flatKey: string): string {
   if (Array.isArray(cond))
@@ -102,11 +109,14 @@ function conditionText(intl: IntlShape, cond: unknown, flatKey: string): string 
       .join(` ${intl.formatMessage({ id: 'encounters.cond.or' })} `);
   if (cond && typeof cond === 'object') {
     const o = cond as Record<string, unknown>;
-    if ('not' in o)
+    if ('not' in o) {
+      // "not" governs the whole of a compound condition, so it is grouped
+      const what = conditionText(intl, o.not, flatKey);
       return intl.formatMessage(
         { id: 'encounters.cond.not' },
-        { what: conditionText(intl, o.not, flatKey) },
+        { what: isCompound(o.not) ? `(${what})` : what },
       );
+    }
     if ('any_of' in o) return conditionText(intl, o.any_of, flatKey);
     const parts = (['gt', 'gte', 'lt', 'lte'] as const)
       .filter((op) => typeof o[op] === 'number')

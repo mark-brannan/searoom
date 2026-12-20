@@ -257,7 +257,7 @@ if ((await verdict.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
   );
   const why18 = await page
     .locator('.why-rule[data-rule="18"] [data-entry="rule:18a_iv"]')
-    .textContent()
+    .textContent({ timeout: 5000 })
     .catch(() => '');
   check(
     'Encounters roles: the sloop under power flips Rule 18 to crossing, reason shown',

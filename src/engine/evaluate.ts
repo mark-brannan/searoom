@@ -1,8 +1,10 @@
-// The one seam between searoom and colregs-engine. The engine resolves a
-// jurisdiction itself (colregs ADR 0018, colregs-engine #123): it takes the
-// unresolved rule set through `EvaluateOptions.data` and the jurisdiction
-// through `EvaluateOptions.jurisdiction`, so every evaluation in the app
-// goes through here and searoom never hands it a pre-filtered entry list.
+// The one seam between searoom and colregs-engine; every evaluation in the
+// app goes through here. For signals the engine resolves a jurisdiction
+// itself (colregs ADR 0018, colregs-engine #123): it takes the unresolved
+// rule set through `EvaluateOptions.data` and the jurisdiction through
+// `EvaluateOptions.jurisdiction`. Its circumstances and compliance verbs
+// read `data` whole and never the jurisdiction, so those two are handed the
+// entries already resolved, the same list the elimination probes.
 
 import {
   evaluateCircumstances as engineEvaluateCircumstances,
@@ -15,6 +17,7 @@ import type {
   Situation,
 } from 'colregs-engine';
 import { applicability, colregsVersion } from '../data/colregs';
+import { resolveEntries } from '../data/jurisdictions';
 import type { ApplicabilityData, DisplayEvaluation, FactRecord } from './types';
 
 // colregs-engine exports `ApplicabilityData` from its generated schema but
@@ -37,6 +40,23 @@ function options(jurisdiction: string, data: ApplicabilityData = applicability) 
   };
 }
 
+const resolvedCache = new Map<string, ApplicabilityData>();
+
+/** The rule set with only the entries in force under one jurisdiction: its
+ * own laid over the base's, its tombstones applied. */
+function resolvedData(jurisdiction: string): ApplicabilityData {
+  let data = resolvedCache.get(jurisdiction);
+  if (!data) {
+    data = {
+      ...applicability,
+      entries: resolveEntries(jurisdiction),
+      suppressions: [],
+    } as ApplicabilityData;
+    resolvedCache.set(jurisdiction, data);
+  }
+  return data;
+}
+
 /** Every lawful display for `facts` under one jurisdiction. */
 export function evaluateSignalsIn(
   jurisdiction: string,
@@ -51,7 +71,10 @@ export function evaluateCircumstancesIn(
   jurisdiction: string,
   situation: Situation,
 ): CircumstancesEvaluation {
-  return engineEvaluateCircumstances(situation, options(jurisdiction));
+  return engineEvaluateCircumstances(
+    situation,
+    options(jurisdiction, resolvedData(jurisdiction)),
+  );
 }
 
 /** The ids of `data`'s entries whose predicates hold for `situation`, read
@@ -76,6 +99,6 @@ export function phasesIn(
 ): CompliancePhaseChange[] {
   return engineEvaluateCompliance(
     { samples: [{ t_s: 0, situation }] },
-    options(jurisdiction),
+    options(jurisdiction, resolvedData(jurisdiction)),
   ).phases;
 }

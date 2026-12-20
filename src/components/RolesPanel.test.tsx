@@ -134,6 +134,15 @@ describe('every key a clause can name has a label', () => {
   });
 });
 
+describe('a negated compound condition is grouped', () => {
+  it('overtaking: Rule 15 needs a bearing outside the whole overtaking sector', () => {
+    const html = render(ENCOUNTER_PRESETS.find((p) => p.id === 'overtaking')!.situation);
+    expect(ruleBlock(html, '15')).toContain(
+      'not (more than 112.5 (22.5° abaft the starboard beam) and less than 247.5 (22.5° abaft the port beam))',
+    );
+  });
+});
+
 describe('the conduct strip', () => {
   const preset = (id: string) => ENCOUNTER_PRESETS.find((p) => p.id === id)!.situation;
 
