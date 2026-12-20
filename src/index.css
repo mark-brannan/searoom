@@ -1655,6 +1655,10 @@ nav details > summary {
 /* Vessels mode: one card per traced vessel. */
 .vessels {
   display: grid;
+  /* minmax(0, 1fr), not the implicit auto track: a 3D canvas keeps the pixel
+     width it had until its observer fires, and an auto track holds the page
+     that wide when the window narrows (searoom#287). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   max-width: 60rem;
 }
