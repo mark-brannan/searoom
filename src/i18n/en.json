@@ -106,7 +106,7 @@
   "scene.plan.rose.starboard": "stbd beam",
   "scene.plan.rose.astern": "astern",
   "scene.plan.rose.port": "port beam",
-  "scene.plan.sector": "{names}, {from}° to {to}°",
+  "scene.plan.sector": "{names}, {from, number}° to {to, number}°",
   "scene.plan.shapes": "Day shapes",
   "scene.hullHint": "Hull hint",
   "scene.hullHint.off": "Off",

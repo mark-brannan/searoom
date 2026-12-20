@@ -28,12 +28,7 @@ const at = (id: string, display = 0) => {
   const facts = factsOf(id);
   const evaln = evaluateSignalsIn(jurisdiction, facts);
   const lights = evaln.displays[display]!.lights;
-  const placed = placeLights(
-    lights,
-    selectHull(facts).spec,
-    facts,
-    lightCatalog,
-  );
+  const placed = placeLights(lights, selectHull(facts).spec, facts, lightCatalog);
   return { facts, evaln, lights, placed };
 };
 const en = createIntl({ locale: 'en', messages: catalogs.en });
@@ -245,13 +240,9 @@ describe('Sandbox announcement', () => {
 // goldens show the inset too small to read them, so the markup is the check.
 describe('the Arcs view as a chart inset: its words', () => {
   const { facts, lights } = at('ship');
-  const plan = (locale: 'en' | 'fi') =>
+  const plan = (locale: 'en' | 'fi', messages = catalogs[locale]) =>
     renderToStaticMarkup(
-      <IntlProvider
-        locale={locale}
-        messages={catalogs[locale]}
-        defaultLocale="en"
-      >
+      <IntlProvider locale={locale} messages={messages} defaultLocale="en">
         <Scene
           facts={facts}
           lights={lights}
@@ -260,8 +251,16 @@ describe('the Arcs view as a chart inset: its words', () => {
       </IntlProvider>,
     );
 
-  it('puts the rose words and the abaft-the-beam caption in English', () => {
-    const out = plan('en');
+  // nav-wright's default labels are the same English, so the catalog's words
+  // are marked here: only a label wired to the catalog carries the mark.
+  it('takes every word from the catalog, not from the nav-wright defaults', () => {
+    const marked = Object.fromEntries(
+      Object.entries(catalogs.en).map(([id, text]) => [
+        id,
+        id.startsWith('scene.plan.') ? `${text} [searoom]` : text,
+      ]),
+    ) as typeof catalogs.en;
+    const out = plan('en', marked);
     for (const w of [
       'ahead',
       'stbd beam',
@@ -269,9 +268,14 @@ describe('the Arcs view as a chart inset: its words', () => {
       'port beam',
       '22.5° abaft the beam',
     ])
-      expect(out).toContain(w);
+      expect(out).toContain(`>${w} [searoom]<`);
+    expect(out).toMatch(
+      /aria-label="[^"]*masthead[^"]*, 247\.5° to 112\.5° \[searoom\]"/,
+    );
   });
 
+  // whole text nodes: the aspect readout at theta 45 also holds "keula" and
+  // "tyyrpuuri"
   it('puts them in Finnish', () => {
     const out = plan('fi');
     for (const w of [
@@ -281,6 +285,7 @@ describe('the Arcs view as a chart inset: its words', () => {
       'paapuuri',
       '22,5° poikkisuunnan takana',
     ])
-      expect(out).toContain(w);
+      expect(out).toContain(`>${w}<`);
+    expect(out).toMatch(/aria-label="[^"]*, 247,5°–112,5°"/);
   });
 });
