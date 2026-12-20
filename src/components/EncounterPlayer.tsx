@@ -61,6 +61,7 @@ export function EncounterPlayer({
   rate,
   onPlaying,
   onSeek,
+  onRestart,
   onRate,
   heading,
   ordered,
@@ -77,6 +78,8 @@ export function EncounterPlayer({
   rate: number;
   onPlaying: (playing: boolean) => void;
   onSeek: (t: number) => void;
+  /** back to the start, the helm orders dropped */
+  onRestart: () => void;
   onRate: (rate: number) => void;
   /** own ship's heading now, the course last ordered and her speed */
   heading: number;
@@ -108,6 +111,9 @@ export function EncounterPlayer({
         >
           <FormattedMessage id={playing ? 'encounters.play.pause' : 'encounters.play.play'} />
         </button>
+        <button type="button" className="player-restart" onClick={onRestart}>
+          <FormattedMessage id="encounters.play.restart" />
+        </button>
         <label className="player-scrub">
           <span className="sr-only">
             <FormattedMessage id="encounters.play.time" />
@@ -126,7 +132,11 @@ export function EncounterPlayer({
             )}
           />
         </label>
-        <output className="player-clock" htmlFor="encounter-time">
+        <output
+          className="player-clock"
+          htmlFor="encounter-time"
+          aria-live={playing ? 'off' : 'polite'}
+        >
           <FormattedMessage
             id="encounters.play.clock"
             values={{ time: clock(t), length: clock(length) }}

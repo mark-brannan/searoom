@@ -501,6 +501,7 @@
   "encounters.play.title": "Play it out",
   "encounters.play.play": "Play",
   "encounters.play.pause": "Pause",
+  "encounters.play.restart": "Start again",
   "encounters.play.time": "Time into the encounter",
   "encounters.play.clock": "{time} of {length}",
   "encounters.play.rate": "Playback speed",

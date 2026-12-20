@@ -32,6 +32,8 @@ describe('situationAt: the pair on steady courses', () => {
     expect(situationAt(s, [], 0)).toBe(s);
     const later = situationAt(s, [], 60);
     expect(later.self.kin!['kin:rot_deg_min']).toBe(30);
+    // and she turns at it: 30° in the minute, until a course order
+    expect(later.self.kin!['kin:heading_deg']).toBeCloseTo(s.self.kin!['kin:heading_deg']! + 30, 6);
     expect(later.self.act!['act:alter_course']).toBe('alter_course:starboard');
     const ordered = situationAt(s, [{ atS: 0, headingDeg: s.self.kin!['kin:heading_deg'] }], 60);
     expect(ordered.self.kin!['kin:rot_deg_min']).toBe(0);
@@ -190,5 +192,19 @@ describe('runLength', () => {
       expect(runLength(p.situation)).toBeGreaterThanOrEqual(600);
       expect(runLength(p.situation)).toBeLessThanOrEqual(3600);
     }
+  });
+
+  it('stretches to the CPA an alteration leads to', () => {
+    const s = preset('crossing-starboard');
+    // nearly parallel to her: the passing comes long after the start's run ends
+    const orders = [{ atS: 30, headingDeg: 300 }];
+    const passing = 180 + geo(situationAt(s, orders, 180))['geo:tcpa_s']!;
+    expect(passing).toBeGreaterThan(runLength(s));
+    expect(runLength(s, orders)).toBeGreaterThan(passing);
+  });
+
+  it('a late order is still carried out before the run ends', () => {
+    const s = preset('crossing-starboard');
+    expect(runLength(s, [{ atS: 880, headingDeg: 180 }])).toBeGreaterThanOrEqual(880 + 180);
   });
 });

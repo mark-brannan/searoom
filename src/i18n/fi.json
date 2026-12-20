@@ -528,6 +528,7 @@
   "encounters.play.title": "Toista tilanne",
   "encounters.play.play": "Toista",
   "encounters.play.pause": "Tauko",
+  "encounters.play.restart": "Aloita alusta",
   "encounters.play.time": "Aika kohtaamisen alusta",
   "encounters.play.clock": "{time} / {length}",
   "encounters.play.rate": "Toistonopeus",

@@ -82,12 +82,13 @@ function useRun(start: Situation) {
   const [rate, setRate] = useState(OPENING_RATE);
   const run = state.from === start ? state : freshRun(start);
   if (run !== state) setState(run);
-  const length = useMemo(() => runLength(start), [start]);
+  const length = useMemo(() => runLength(start, run.orders), [start, run.orders]);
   useEffect(() => {
     if (!run.playing) return;
     let last = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      const dt = (Math.max(0, now - last) / 1000) * rate;
+      // a hidden tab draws no frames: the time away is not played
+      const dt = (Math.min(250, Math.max(0, now - last)) / 1000) * rate;
       last = now;
       setState((r) => {
         if (!r.playing) return r;
@@ -110,14 +111,16 @@ function useRun(start: Situation) {
     setRate,
     setPlaying: (playing: boolean) => setState((r) => ({ ...r, playing })),
     seek: (t: number) => setState((r) => ({ ...r, t: Math.max(0, Math.min(length, t)) })),
+    restart: () => setState(freshRun(start)),
     helm: (order: Omit<HelmOrder, 'atS'>) =>
       setState((r) => ({ ...r, orders: withOrder(r.orders, { ...order, atS: r.t }) })),
   };
 }
 
-/** The course own ship was last ordered to by `t`, else her heading at the start. */
-function orderedCourse(start: Situation, orders: readonly HelmOrder[], t: number) {
-  let course = start.self.kin?.['kin:heading_deg'] ?? 0;
+/** The course own ship was last ordered to by `t`, else `heading`, hers now:
+ * a start that states her turning has moved it. */
+function orderedCourse(heading: number, orders: readonly HelmOrder[], t: number) {
+  let course = heading;
   for (const o of [...orders].sort((a, b) => a.atS - b.atS))
     if (o.atS <= t && o.headingDeg !== undefined) course = o.headingDeg;
   return course;
@@ -251,7 +254,7 @@ export function Encounters() {
   // she holds her heading through a run, so the turn is the start's, and the
   // run begins again. Once a run has moved or own ship has been ordered, the
   // θ shown is the played scene's, not the start's: the dial holds still
-  // until the run is back at its start with no orders
+  // until "Start again" takes the run back to its start with no orders
   const onTheta = (t: number) => {
     if (player.run.t > 0 || player.run.orders.length > 0) return;
     const heading = targetHeadingFor(situation, t);
@@ -283,9 +286,10 @@ export function Encounters() {
           rate={player.rate}
           onPlaying={player.setPlaying}
           onSeek={player.seek}
+          onRestart={player.restart}
           onRate={player.setRate}
           heading={scene.ownHeading}
-          ordered={orderedCourse(situation, run.orders, run.t)}
+          ordered={orderedCourse(scene.ownHeading, run.orders, run.t)}
           sog={played.self.kin?.['kin:sog_kn'] ?? 0}
           turning={
             altering === 'alter_course:starboard'

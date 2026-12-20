@@ -263,6 +263,12 @@ if ((await encTime.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
     `Encounters playback: the pair closes, and altering to starboard opens the CPA (${cpaBefore} -> ${cpaAfter} nm)`,
     closed && cpaBefore < 0.05 && cpaAfter > 0.25,
   );
+  await page.locator('.player-restart').click();
+  const cpaAgain = await nm('.player-cpa', 'CPA ([\\d.]+) nm');
+  check(
+    'Encounters playback: Start again drops the helm orders',
+    (await encTime.inputValue()) === '0' && cpaAgain < 0.05,
+  );
 } else check('Encounters playback renders', false);
 
 check('no uncaught page errors', errors.length === 0);

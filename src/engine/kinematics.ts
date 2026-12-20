@@ -57,7 +57,7 @@ export function canPlay(s: Situation): boolean {
  * The record `tS` seconds into a run from `start`, own ship obeying `orders`.
  * Each step moves both vessels along their headings; own ship turns toward
  * an ordered course at `TURN_RATE_DEG_MIN` and takes an ordered speed at
- * once. While she turns, the record says so (`kin:rot_deg_min`,
+ * once. Until a course order she turns at the rate the start states. While she turns, the record says so (`kin:rot_deg_min`,
  * `act:alter_course`). The range and bearing follow the motion (the
  * positions, where both are stated), and the CPA, TCPA and bearing rate are
  * derived afresh, whatever the start set directly. `start` itself when the
@@ -83,6 +83,7 @@ export function situationAt(
   let sog = ownSog0;
   let ordered = heading;
   // until a course order, own ship's rate of turn and alteration are the start's
+  const startRot = start.self.kin?.['kin:rot_deg_min'] ?? 0;
   let steered = false;
   let next = 0;
   const obey = (t: number) => {
@@ -100,7 +101,9 @@ export function situationAt(
     obey(t);
     const dt = Math.min(STEP_S, end - t);
     const left = turn(heading, ordered);
-    const swing = Math.sign(left) * Math.min(Math.abs(left), (TURN_RATE_DEG_MIN * dt) / 60);
+    const swing = steered
+      ? Math.sign(left) * Math.min(Math.abs(left), (TURN_RATE_DEG_MIN * dt) / 60)
+      : (startRot * dt) / 60;
     // along the mean heading of the step, so a turn bends the track
     const vo = velocity(heading + swing / 2, sog);
     rel.e += (vt.e - vo.e) * dt;
@@ -131,7 +134,7 @@ export function situationAt(
         'kin:heading_deg': round(heading, 0.1) % 360,
         'kin:sog_kn': sog,
         'kin:rot_deg_min': !steered
-          ? (start.self.kin?.['kin:rot_deg_min'] ?? 0)
+          ? startRot
           : turning
             ? Math.sign(turn(heading, ordered)) * TURN_RATE_DEG_MIN
             : 0,
@@ -163,11 +166,23 @@ export function situationAt(
   return withDerived(out);
 }
 
+/** The longest a course order takes to carry out: the half circle, s. */
+const LONGEST_TURN_S = (180 / TURN_RATE_DEG_MIN) * 60;
+
 /** How long a run lasts, s: twice the time to CPA, so the passing is seen
- * as well as the approach, within ten minutes and an hour. */
-export function runLength(s: Situation): number {
-  const tcpa = s.pair?.geo?.['geo:tcpa_s'] ?? 0;
-  return Math.min(3600, Math.max(600, Math.ceil((2 * Math.max(0, tcpa)) / 60) * 60));
+ * as well as the approach, within ten minutes and an hour. Helm orders move
+ * the CPA, so the run stretches to the one they lead to, and never ends
+ * before the last order is carried out. It hangs on the orders alone, not
+ * on the moment shown, so it holds still while the run plays. */
+export function runLength(start: Situation, orders: readonly HelmOrder[] = []): number {
+  const tcpa = (s: Situation) => s.pair?.geo?.['geo:tcpa_s'] ?? 0;
+  let wanted = Math.max(600, 2 * tcpa(start));
+  if (orders.length > 0) {
+    const settled = Math.max(...orders.map((o) => o.atS)) + LONGEST_TURN_S;
+    const passing = settled + tcpa(situationAt(start, orders, settled));
+    wanted = Math.max(wanted, settled, 2 * passing);
+  }
+  return Math.min(3600, Math.ceil(wanted / 60) * 60);
 }
 
 /** The orders a new one replaces: any given later than `atS`, since the run
