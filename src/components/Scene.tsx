@@ -393,7 +393,7 @@ function DayProfile({
   shapes: PlacedShape[];
   facts: FactRecord;
   theta: number;
-  labels: BenchyLabels;
+  labels: ModelLabels;
   drag?: HTMLAttributes<HTMLDivElement>;
 }) {
   return (
