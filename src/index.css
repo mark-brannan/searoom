@@ -1767,6 +1767,11 @@ nav details > summary {
   --hull-stroke: var(--accent-soft);
 }
 
+/* the scene marks the closest point in its own accent, unset in this app */
+.encounter-plan {
+  --accent: var(--accent-soft);
+}
+
 .encounter-legend {
   margin: 6px 0 0;
   font-size: 12.5px;
@@ -1918,6 +1923,221 @@ nav details > summary {
   margin: 2px 0 0;
   padding-left: 18px;
   color: var(--text);
+}
+
+/* manoeuvre guidance (searoom#129): the plan's arrows laid over the scene,
+   their key under it, and each paragraph's line in the roles panel */
+.encounter-plan-stack {
+  position: relative;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.manoeuvre-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+}
+
+.manoeuvre-arrow {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.manoeuvre-arrow.lawful {
+  stroke: var(--text);
+}
+
+.manoeuvre-arrow.prohibited {
+  stroke: var(--dim);
+  stroke-width: 2.5;
+}
+
+.manoeuvre-arrow.prohibited > line {
+  stroke-dasharray: 2 6;
+}
+
+.manoeuvre-closest {
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+
+.manoeuvre-closest text,
+.manoeuvre-wind text {
+  fill: var(--text);
+  stroke: none;
+  font-size: 12px;
+}
+
+.manoeuvre-wind {
+  stroke: var(--yellow);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.manoeuvre-key {
+  margin-top: 8px;
+}
+
+.manoeuvre-key ul,
+.manoeuvre-lines {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+
+.manoeuvre-key li {
+  padding-left: 34px;
+  position: relative;
+  font-size: 14px;
+}
+
+.manoeuvre-key li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 24px;
+  border-top: 3px solid var(--text);
+}
+
+.manoeuvre-key li.prohibited {
+  color: var(--dim);
+}
+
+.manoeuvre-key li.prohibited::before {
+  border-top: 3px dotted var(--dim);
+}
+
+.manoeuvre-line {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.manoeuvre-line .tick {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.manoeuvre-line .x {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.manoeuvre-line details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+.manoeuvre-signal {
+  margin: 4px 0;
+}
+
+.manoeuvre-flash {
+  color: var(--dim);
+  margin-left: 6px;
+}
+
+/* restricted visibility (searoom#131): the control, the radar picture in the
+   plan's place and the empty view beside it */
+.encounter-visibility .elim {
+  margin: 6px 0 0;
+}
+
+.radar-plot {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 8px auto 0;
+  fill: none;
+}
+
+.radar-face {
+  fill: var(--sea-below);
+}
+
+.radar-ring {
+  stroke: var(--grid-line);
+}
+
+.radar-bearing {
+  stroke: var(--grid-line);
+}
+
+.radar-plot text {
+  fill: var(--dim);
+  stroke: none;
+  font-size: 11px;
+}
+
+.radar-heading {
+  stroke: var(--accent-soft);
+  stroke-width: 1.2;
+}
+
+.radar-beam {
+  stroke: var(--accent-soft);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+
+.radar-own {
+  fill: var(--accent-soft);
+}
+
+.radar-echo {
+  stroke: var(--yellow);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.radar-trail {
+  fill: var(--yellow);
+  fill-opacity: 0.6;
+}
+
+.radar-track {
+  stroke: var(--yellow);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.radar-cpa {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+
+.radar-cpa text {
+  fill: var(--text);
+  font-size: 12px;
+}
+
+/* fog: no lamp shows through it */
+.unseen-view {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 60%, #35445a, var(--panel-2) 75%);
+}
+
+.encounter-unseen h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+.fog-signal p {
+  margin: 4px 0;
+}
+
+.conduct-item .fog-signal {
+  font-size: 13px;
 }
 
 /* the Rules of the water (searoom#132). A flex summary loses its disclosure

@@ -30,8 +30,14 @@ import { gzipSync } from 'node:zlib';
 // on Node 22.22, about 598560 B on CI). And the en-XA pseudo-locale
 // (#114, +669 B in CI, so about 599229 B together). And the
 // two-jurisdiction comparison (#127, the panel and its catalog strings in
-// both languages; +976 B in CI, so about 600205 B together).
-const CEILING = { main: 125757, total: 600800 };
+// both languages; +976 B in CI, so about 600205 B together). And manoeuvre
+// guidance (#129: the guidance and its plan overlay, the signal player the
+// mode now loads, and the lines in both languages; merged measure 607378 B on
+// Node 22.22, so about 608900 B in CI). And restricted visibility (#131: the
+// radar picture, Rule 19's lines and Rule 35's signals in the mode, in both
+// languages; measured 612227 B on Node 22.22, so about 613750 B in CI, and
+// about 614730 B with the comparison's +976 B).
+const CEILING = { main: 125757, total: 615000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

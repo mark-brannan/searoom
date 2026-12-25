@@ -38,8 +38,11 @@ export const keyLabelId = (k: SituationKey) =>
       ? `situation.key.others.${k.key}`
       : `situation.key.${k.key.replace(':', '.')}`;
 
+/** Whether she is this preset: fog is the encounter's, not hers. */
 const sameFacts = (a: FactRecord | undefined, b: FactRecord) =>
-  !!a && JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+  !!a &&
+  JSON.stringify(Object.entries(a).filter(([k]) => k !== 'fact:visibility').sort()) ===
+    JSON.stringify(Object.entries(b).sort());
 
 /** One key's control, by its schema type. */
 function KeyControl({
