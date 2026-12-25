@@ -157,6 +157,7 @@
   "rules.corpusNote": "Sääntöteksti lainataan sanatarkasti alla valitsemastasi paketin korpuksesta, eikä tämä sovellus koskaan käännä sitä. Jokainen kappale näyttää korpuksensa tason ja lähteen (REQ-LANG-3). Kappale, jota valittu korpus ei sisällä, kertoo sen ja näyttää varakorpuksen (REQ-LANG-7); sääntö, jonka osa kappaleista turvautui varakorpukseen, merkitään sekanäkymäksi.",
   "rules.entriesCiting": "Tähän kappaleeseen viittaavat soveltamismerkinnät",
   "rules.openInSandbox": "Avaa harjoittelussa",
+  "rules.openInSandboxByDay": "Avaa harjoittelussa päivällä",
   "rules.gap": "Ei sanatarkkaa tekstiä kohdalle {path}: {reason}",
   "rules.knownOmissions.title": "Kirjatut puutteet soveltamisdatassa",
   "rules.knownOmissions.intro": "colregs kirjaa {count, plural, one {# kohdan} other {# kohtaa}}, joissa sen vakiintunut soveltamistaulukko jää tarkoituksella sääntötekstiä suppeammaksi. Ne ovat dataa (known_omissions), eivät vaikenemista — ne näytetään tässä, jotta aukko on näkyvissä, ja ne poistuvat täältä, kun colregs kirjoittaa merkinnän.",
