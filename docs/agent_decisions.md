@@ -195,3 +195,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t012745z
 - Keep CI's push trigger for hold/** instead of removing it, so hold/* previews keep working Undo: delete the push block once deploy.yml previews from pull_request runs or no longer previews ([#346](https://github.com/mark-brannan/searoom/pull/346))
+
+### 20261225t024604z
+- searoom#333: a page with no lawful display drops the views and display chips and says it is not ready, with the engine's two-step replacement as the reason ([#333](https://github.com/mark-brannan/searoom/pull/333))
