@@ -155,6 +155,7 @@
   "rules.corpusNote": "Rule text is quoted verbatim from the package corpus you pick below and is never translated by this app. Every paragraph shows its corpus's tier and source (REQ-LANG-3). A paragraph the chosen corpus lacks says so and shows the fallback (REQ-LANG-7); a rule where some paragraphs fell back is labelled a mixed rendering.",
   "rules.entriesCiting": "Applicability entries citing this paragraph",
   "rules.openInSandbox": "Set up in sandbox",
+  "rules.openInSandboxByDay": "Set up in sandbox by day",
   "rules.gap": "No verbatim text for {path}: {reason}",
   "rules.knownOmissions.title": "Recorded omissions in the applicability data",
   "rules.knownOmissions.intro": "colregs records {count, plural, one {# place} other {# places}} where its settled applicability table deliberately stops short of the rule text. They are data (known_omissions), not silence — surfaced here so the gap is visible, and gone from here when colregs writes the entry.",
