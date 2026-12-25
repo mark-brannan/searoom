@@ -240,6 +240,31 @@ if ((await otherTrawler.waitFor({ timeout: 5000 }).then(() => true, () => false)
   );
 } else check('Encounters situation controls render', false);
 
+// Encounters roles panel (searoom#128): power meets sail is Rule 18's; put
+// the sloop under power and the verdict is crossing, Rule 15, with Rule 18's
+// miss named in the elimination
+await page.goto(`${base}#/encounters/power-sail`, { waitUntil: 'networkidle' });
+const verdict = page.locator('.roles-panel .verdict');
+if ((await verdict.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const before = await verdict.textContent();
+  await page.locator('.situation-vessel[data-vessel="other"] .situation-facts > summary').click();
+  // the radio is drawn by its label, which takes the click
+  await page
+    .locator('label', { has: page.locator('input[name="other-propulsion"][value="propulsion:power"]') })
+    .click();
+  const flipped = await settles(() =>
+    /Crossing, Rule 15/.test(document.querySelector('.roles-panel .verdict')?.textContent ?? ''),
+  );
+  const why18 = await page
+    .locator('.why-rule[data-rule="18"] [data-entry="rule:18a_iv"]')
+    .textContent({ timeout: 5000 })
+    .catch(() => '');
+  check(
+    'Encounters roles: the sloop under power flips Rule 18 to crossing, reason shown',
+    /Rule 18/.test(before ?? '') && flipped && /Sailing vessel/.test(why18 ?? ''),
+  );
+} else check('Encounters roles panel renders', false);
+
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILURES`);
