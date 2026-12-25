@@ -231,7 +231,7 @@
   "identify.pick.color": "Väri",
   "identify.pick.add": "Lisää valo",
   "identify.picked.title": "Näkemäsi valot",
-  "identify.picked.empty": "Pimeä meri, ei vielä valoja. Lisää jokainen näkemäsi valo; jos ne ovat pystyrivissä, lisää ne ylhäältä alas.",
+  "identify.picked.empty": "Pimeä meri, ei vielä valoja. Lisää jokainen näkemäsi valo; jos ne ovat pystyrivissä, valitse Järjestys-kohdassa Pystysuora rivi ja lisää ne ylhäältä alas.",
   "identify.example": "Kokeile: punainen, valkoinen, punainen",
   "identify.remove": "Poista {light}",
   "identify.candidates.title": "{count, plural, =0 {Mikään tilanne ei täsmää} one {# mahdollinen tilanne} other {# mahdollista tilannetta}}",
