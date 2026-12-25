@@ -228,3 +228,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t043101z
 - searoom#313 closes #174; the 3D profile pose stays on card 179171149966ad5eb1 Undo: reopen searoom#174 ([#313](https://github.com/mark-brannan/searoom/pull/313))
+
+### 20261225t043113z
+- preset thumbnails zoom out to hold a high light rather than clip it Undo: revert the fix commit ([#313](https://github.com/mark-brannan/searoom/pull/313))
