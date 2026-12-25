@@ -209,7 +209,7 @@ function derivedFacts(): [string, string[]][] {
   );
 }
 
-const swapped = (s: Situation): Situation | undefined =>
+export const swapped = (s: Situation): Situation | undefined =>
   s.other ? { ...s, self: s.other, other: s.self } : undefined;
 
 export interface Elimination {
