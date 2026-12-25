@@ -5,7 +5,14 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { AppState, Mode, SliceKey, StatePatch } from './urlState';
-import { SLICES, defaultCorpusFor, deserialize, serialize, slicesIn } from './urlState';
+import {
+  SLICES,
+  defaultCorpusFor,
+  deserialize,
+  isDay,
+  serialize,
+  slicesIn,
+} from './urlState';
 import { saveSettings, stateFromHash } from './settings';
 
 /** A change to the state; a slice in it is merged into that slice. */
@@ -33,6 +40,7 @@ export function applyPatch(s: AppState, p: Patch): AppState {
     sandbox: p.sandbox ? { ...s.sandbox, ...p.sandbox } : s.sandbox,
     quiz: p.quiz ? { ...s.quiz, ...p.quiz } : s.quiz,
     rules: p.rules ? { ...s.rules, ...p.rules } : s.rules,
+    encounters: p.encounters ? { ...s.encounters, ...p.encounters } : s.encounters,
   };
   // the corpus belongs to the jurisdiction in view: switching jurisdiction
   // re-picks that jurisdiction's reference corpus unless the patch names one
@@ -127,6 +135,9 @@ export const usePrefs = (): Pick<AppState, 'locale' | 'corpus' | 'signpost'> =>
   );
 export const useMode = (): Mode => useApp((s) => s.state.mode);
 export const useJurisdiction = (): string => useApp((s) => s.state.jurisdiction);
+/** Whether the Sandbox's record states day; every other mode is night. */
+export const useSandboxDay = (): boolean =>
+  useApp((s) => s.state.mode === 'sandbox' && isDay(s.state.facts));
 
 /** Inputs with their own text undo keep ctrl/cmd+Z; a slider, box or select has none. */
 const OWN_UNDO = /^(text|search|number|email|url|tel|password)$/;

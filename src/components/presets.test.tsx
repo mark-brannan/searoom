@@ -47,6 +47,13 @@ describe('presets gallery', () => {
     expect(markup.match(/class="preset-card/g)).toHaveLength(PRESETS.length);
     expect(markup).toContain('12 m sloop');
   });
+
+  it('is one radio group with a single tab stop, so arrows can move through it', () => {
+    const markup = html(<Presets />);
+    expect(markup).toContain('role="radiogroup"');
+    expect(markup.match(/role="radio"/g)).toHaveLength(PRESETS.length);
+    expect(markup.match(/tabindex="0"/g)).toHaveLength(1);
+  });
 });
 
 describe('fact controls', () => {
