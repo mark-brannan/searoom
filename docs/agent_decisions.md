@@ -219,3 +219,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t034922z
 - bundle total ceiling set to 625723: 595927 B measured on the merged head plus 5% Undo: restore 607299 in scripts/bundle-budget.mjs ([#297](https://github.com/mark-brannan/searoom/pull/297))
+
+### 20261225t035340z
+- 3D view sea opens at 10% (main's brightness); the lit sea is a Sea slider, URL key wa; #93 closes on the near-black sea Undo: change sea in DEFAULT_SANDBOX ([#294](https://github.com/mark-brannan/searoom/pull/294))
