@@ -485,9 +485,21 @@ button {
 .check-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 13.5px;
   margin: 4px 0;
+}
+
+/* a row beside other controls may shrink, so its select stays in the panel */
+.seen-controls .check-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.check-row select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .check-row input {
@@ -747,6 +759,17 @@ select {
   flex-wrap: wrap;
   gap: 8px;
   margin: 6px 0 10px;
+}
+
+/* a filter's select may not push the page sideways when its option text grows */
+.chips label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chips select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chip {
@@ -1413,10 +1436,10 @@ blockquote.signal-text p {
     font-size: 11px;
   }
 
+  /* stays a list item: a flex summary loses its disclosure triangle */
   summary {
     min-height: 44px;
-    display: flex;
-    align-items: center;
+    align-content: center;
   }
 
   .chip.play {
@@ -1666,6 +1689,10 @@ nav details > summary {
 /* Vessels mode: one card per traced vessel. */
 .vessels {
   display: grid;
+  /* minmax(0, 1fr), not the implicit auto track: a 3D canvas keeps the pixel
+     width it had until its observer fires, and an auto track holds the page
+     that wide when the window narrows (searoom#287). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   max-width: 60rem;
 }
@@ -1865,11 +1892,9 @@ nav details > summary {
 }
 
 /* the Rules of the water (searoom#132). A flex summary loses its disclosure
-   marker, so the flex row sits inside it, and the phone layout's flex summary
-   is put back to a list item */
+   marker, so the flex row sits inside it */
 .water-rules summary {
   cursor: pointer;
-  display: list-item;
 }
 
 .water-rules summary > .entry-head {
@@ -2024,13 +2049,10 @@ nav details > summary {
   border-radius: 5px;
 }
 
+/* a name is never clamped: a longer translation makes the card taller */
 .preset-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
   min-height: 2.5em;
+  overflow-wrap: anywhere;
 }
 
 .more-activities {
