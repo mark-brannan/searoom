@@ -163,14 +163,14 @@ function Signals({
                 {playing ? '■' : '▶'}
               </button>
             )}
-            {flashes.map((f) => (
-              <span key={f.cite} className="manoeuvre-flash">
-                <FormattedMessage id="encounters.manoeuvre.flash" values={{ ...f, act }} />
-              </span>
-            ))}
           </p>
         );
       })}
+      {flashes.map((f) => (
+        <p key={f.cite} className="manoeuvre-signal manoeuvre-flash">
+          <FormattedMessage id="encounters.manoeuvre.flash" values={{ ...f, act }} />
+        </p>
+      ))}
     </>
   );
 }
