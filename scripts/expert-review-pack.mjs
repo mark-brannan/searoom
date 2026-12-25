@@ -42,19 +42,24 @@ await page.screenshot({ path: `${outDir}/000-index.png`, fullPage: true });
 
 const shots = ['000-index.png'];
 for (const [i, hash] of hashes.entries()) {
-  await page.goto(`${base}review/${hash}`, { waitUntil: 'networkidle' });
-  await page.waitForSelector(`[data-review-ready="${hash}"]`);
-  // the 3D view loads its mesh after first paint
-  await page
-    .waitForFunction(() => !document.querySelector('.scene-3d-loading'), null, {
-      timeout: 10000,
-    })
-    .catch(() => console.warn(`${hash}: the 3D view was still loading`));
-  await page.waitForTimeout(300);
-  const file = `${String(i + 1).padStart(3, '0')}-${hash.slice(2).replace(/[^\w.-]+/g, '_')}.png`;
-  await page.screenshot({ path: `${outDir}/${file}`, fullPage: true });
-  shots.push(file);
-  console.log(`${file}`);
+  // one page that fails is reported at the end; the rest still print
+  try {
+    await page.goto(`${base}review/${hash}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector(`[data-review-ready="${hash}"]`);
+    // the 3D view loads its mesh after first paint
+    await page
+      .waitForFunction(() => !document.querySelector('.scene-3d-loading'), null, {
+        timeout: 10000,
+      })
+      .catch(() => console.warn(`${hash}: the 3D view was still loading`));
+    await page.waitForTimeout(300);
+    const file = `${String(i + 1).padStart(3, '0')}-${hash.slice(2).replace(/[^\w.-]+/g, '_')}.png`;
+    await page.screenshot({ path: `${outDir}/${file}`, fullPage: true });
+    shots.push(file);
+    console.log(`${file}`);
+  } catch (e) {
+    errors.push(`${hash}: ${e.message}`);
+  }
 }
 
 // One sheet per screenshot, scaled to fit, in a page the browser prints.

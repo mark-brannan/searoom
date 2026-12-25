@@ -20,6 +20,7 @@ import {
   pageAt,
   pageHash,
 } from './pack';
+import { isDay } from '../state/urlState';
 import { EntryPage, Index } from './ReviewPack';
 
 const html = (n: ReactNode) =>
@@ -99,10 +100,20 @@ describe('expert review pack', () => {
   it('renders a light entry with its record, views, displays and verbatim text', () => {
     const out = html(<EntryPage page={page('intl', 'rule:25a')} />);
     expect(out).toContain('The three views');
-    expect(out).toContain('Lawful displays (3)');
+    expect(out).toContain('3 lawful displays');
     expect(out).toContain('25(a)');
     expect(out).toContain('rule-text');
     expect(out).toContain('colregs/issues/new');
+  });
+
+  it('draws and names her day shapes on a page whose record is by day', () => {
+    const p = PAGES.find(
+      (x) => !!x.example && isDay(x.example.facts) && !!evaluationOf(x)?.displays[0]?.shapes.length,
+    )!;
+    const out = html(<EntryPage page={p} />);
+    expect(out).toContain('By day, from');
+    expect(out).toContain('Day shapes, from above');
+    expect(out).toContain('day-stage');
   });
 
   it('heads a page with the modality the record resolves to, as the rules panel does', () => {
@@ -161,7 +172,8 @@ describe('expert review pack', () => {
       expect(out).toContain('Not ready for review');
       expect(out).toContain('two-step replacement');
       expect(out).not.toContain('The three views');
-      expect(out).not.toContain('Lawful displays');
+      expect(out).not.toContain('lawful display</h2>');
+      expect(out).not.toContain('lawful displays</h2>');
     }
   });
 

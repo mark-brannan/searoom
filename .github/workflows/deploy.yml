@@ -94,7 +94,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # The review pack builds in postbuild; here a pack-only failure warns
+      # instead of holding back the app's deploy. CI still fails on it.
       - run: npm run build
+        env:
+          PACK_OPTIONAL: '1'
       # Re-render the brand images from the built app so og.png tracks the
       # scene, then drop them into dist (vite copied the committed ones).
       # Per-URL previews are impossible on Pages with hash routes: the

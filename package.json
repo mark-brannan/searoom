@@ -9,7 +9,7 @@
     "dev": "vite",
     "prebuild": "node scripts/copy-rule-images.mjs",
     "build": "tsc -b && vite build",
-    "postbuild": "vite build --config vite.review.config.ts",
+    "postbuild": "vite build --config vite.review.config.ts || { [ -n \"$PACK_OPTIONAL\" ] && echo '::warning::the expert review pack did not build'; }",
     "predev": "node scripts/copy-rule-images.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",

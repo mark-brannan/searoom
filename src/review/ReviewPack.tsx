@@ -13,7 +13,13 @@ import { DisplayChips } from '../components/DisplayChips';
 import { RuleParagraphs } from '../components/RuleParagraphs';
 import { describeFacts } from '../components/factLabel';
 import { CorpusContext } from '../state/corpusContext';
-import { defaultCorpusFor, DEFAULT_SANDBOX, DEFAULT_STATE, serialize } from '../state/urlState';
+import {
+  defaultCorpusFor,
+  DEFAULT_SANDBOX,
+  DEFAULT_STATE,
+  isDay,
+  serialize,
+} from '../state/urlState';
 import { JURISDICTION_IDS, jurisdictionMeta } from '../data/jurisdictions';
 import type { SceneSettings } from '../components/Scene';
 import {
@@ -125,6 +131,15 @@ export function EntryPage({ page }: { page: ReviewPage }) {
       .flatMap((a) => a.lights);
     return [...display.lights, ...extra];
   }, [evaln, display, additionsOn]);
+  // by day the views draw her shapes in place of her lights
+  const day = !!example && isDay(example.facts);
+  const shapes = useMemo(() => {
+    if (!evaln || !display || !day) return [];
+    const extra = evaln.optionalAdditions
+      .filter((a) => additionsOn.includes(a.id))
+      .flatMap((a) => a.shapes);
+    return [...display.shapes, ...extra];
+  }, [evaln, display, day, additionsOn]);
   const appLink =
     example &&
     `../${serialize({
@@ -218,11 +233,14 @@ export function EntryPage({ page }: { page: ReviewPage }) {
                 <Scene
                   facts={example!.facts}
                   lights={lights}
+                  shapes={shapes}
                   settings={settings}
                   onChange={patch}
                   views={['model']}
                 />
-                <figcaption>3D, from θ {Math.round(settings.theta)}°</figcaption>
+                <figcaption>
+                  {day ? 'By day' : '3D'}, from θ {Math.round(settings.theta)}°
+                </figcaption>
               </figure>
               <figure className="review-view">
                 <BearingAside
@@ -238,10 +256,13 @@ export function EntryPage({ page }: { page: ReviewPage }) {
                 <Arcs
                   facts={example!.facts}
                   lights={lights}
+                  shapes={shapes}
                   theta={settings.theta}
                   onTheta={(theta) => patch({ theta })}
                 />
-                <figcaption>Arcs: each light's sector, from above</figcaption>
+                <figcaption>
+                  {day ? 'Day shapes, from above' : "Arcs: each light's sector, from above"}
+                </figcaption>
               </figure>
             </div>
           </section>
@@ -249,15 +270,13 @@ export function EntryPage({ page }: { page: ReviewPage }) {
 
         {evaln && !notReady && (
           <section>
-            <h2>
-              Lawful displays ({evaln.displays.length})
-            </h2>
             <DisplayChips
               evaln={evaln}
               displayIndex={displayIndex}
               onDisplayIndex={setDisplayIndex}
               additionsOn={additionsOn}
               onAdditionsOn={setAdditionsOn}
+              day={day}
             />
           </section>
         )}
