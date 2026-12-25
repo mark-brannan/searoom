@@ -235,3 +235,57 @@ describe('Sandbox announcement', () => {
     expect(sloop).not.toBe(ship);
   });
 });
+
+// The Arcs view's rose and labelled lines (#100) draw searoom's words; the
+// goldens show the inset too small to read them, so the markup is the check.
+describe('the Arcs view as a chart inset: its words', () => {
+  const { facts, lights } = at('ship');
+  const plan = (locale: 'en' | 'fi', messages = catalogs[locale]) =>
+    renderToStaticMarkup(
+      <IntlProvider locale={locale} messages={messages} defaultLocale="en">
+        <Scene
+          facts={facts}
+          lights={lights}
+          settings={{ view: 'plan', theta: 45 }}
+        />
+      </IntlProvider>,
+    );
+
+  // nav-wright's default labels are the same English, so the catalog's words
+  // are marked here: only a label wired to the catalog carries the mark.
+  it('takes every word from the catalog, not from the nav-wright defaults', () => {
+    const marked = Object.fromEntries(
+      Object.entries(catalogs.en).map(([id, text]) => [
+        id,
+        id.startsWith('scene.plan.') ? `${text} [searoom]` : text,
+      ]),
+    ) as typeof catalogs.en;
+    const out = plan('en', marked);
+    for (const w of [
+      'ahead',
+      'stbd beam',
+      'astern',
+      'port beam',
+      '22.5° abaft the beam',
+    ])
+      expect(out).toContain(`>${w} [searoom]<`);
+    expect(out).toMatch(
+      /aria-label="[^"]*masthead[^"]*, 247\.5° to 112\.5° \[searoom\]"/,
+    );
+  });
+
+  // whole text nodes: the aspect readout at theta 45 also holds "keula" and
+  // "tyyrpuuri"
+  it('puts them in Finnish', () => {
+    const out = plan('fi');
+    for (const w of [
+      'keula',
+      'tyyrpuuri',
+      'perä',
+      'paapuuri',
+      '22,5° poikkisuunnan takana',
+    ])
+      expect(out).toContain(`>${w}<`);
+    expect(out).toMatch(/aria-label="[^"]*, 247,5°–112,5°"/);
+  });
+});
