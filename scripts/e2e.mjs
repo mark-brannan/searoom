@@ -351,6 +351,38 @@ if ((await page.locator('.manoeuvre-key').waitFor({ timeout: 5000 }).then(() => 
   );
 } else check('Encounters manoeuvre guidance renders', false);
 
+// Encounters in restricted visibility (searoom#131): the crossing goes from
+// Rule 15 to Rule 19, the radar picture takes the plan's place, the preset
+// stands, and it comes back in sight as it was
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const fogChip = page.locator('[data-visibility="restricted"]');
+if ((await fogChip.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await fogChip.click();
+  const fogged = await settles(
+    () =>
+      /Rule 19/.test(document.querySelector('.roles-panel .verdict')?.textContent ?? '') &&
+      document.querySelector('.radar-plot [data-echo]') != null &&
+      document.querySelector('[data-unseen]') != null &&
+      document.querySelector('.encounter-bearing, .badge.role.give-way') == null &&
+      document.querySelector('.encounter-presets [aria-checked="true"]')?.dataset.preset ===
+        'crossing-starboard',
+  );
+  const axe = await new AxeBuilder({ page }).include('.encounters').analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  await page.locator('[data-visibility="in-sight"]').click();
+  check(
+    'Encounters in fog: Rule 15 gives way to Rule 19 on radar, and back, axe clean',
+    fogged &&
+      serious.length === 0 &&
+      (await settles(
+        () =>
+          /^#\/encounters\/crossing-starboard(\?|$)/.test(location.hash) &&
+          document.querySelector('.badge.role.give-way') != null,
+      )),
+  );
+} else check('Encounters visibility control renders', false);
+
 // No text cut off under the pseudo-locale, at phone and desktop width. A page
 // of its own, so what these visits store reaches no check above.
 const long = await (await browser.newContext({ colorScheme: 'dark' })).newPage();

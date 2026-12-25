@@ -23,7 +23,6 @@ import {
 import type { Intent, Guidance, Line, Manoeuvre, Modality, NoGuidance, Step } from '../engine/manoeuvre';
 
 const NM = 1852;
-const suffix = (id: string) => id.replace(/^[a-z_0-9]+:/, '');
 
 /** The course drawn, in words: the turn, the new heading, how close. */
 function drawnText(intl: IntlShape, m: Manoeuvre): string {
@@ -118,7 +117,7 @@ export function ManoeuvreKey({
 }
 
 /** Rule 34's signals: the whistle's, to play, and the light beside it. */
-function Signals({
+export function Signals({
   entries,
   act,
   intent,
@@ -126,6 +125,7 @@ function Signals({
 }: {
   entries: string[];
   intent?: Intent;
+  /** `turn` also reads as the bare signal, as Rule 35's are */
   act: 'turn' | 'astern' | 'doubt';
   player: ReturnType<typeof usePlayer>;
 }) {
@@ -176,7 +176,7 @@ function Signals({
 }
 
 /** One line: what the paragraphs ask, and their text a click away. */
-function GuidanceLine({
+export function GuidanceLine({
   line,
   kind,
   modality,
@@ -253,15 +253,15 @@ export function ManoeuvreLines({
           values={{
             seat: guidance.seat,
             duty: intl.formatMessage({
-              id: guidance.duty.startsWith('role:')
-                ? `role.${suffix(guidance.duty)}`
-                : `situation.${suffix(guidance.duty)}`,
+              // role.give-way, situation.head-on, visibility.restricted
+              id: guidance.duty.replace(':', '.'),
             }),
             cite: step.cite,
           }}
         />
       </h3>
-      {inland && (
+      {/* where Inland differs is in Rules for vessels in sight; its Rule 19 does not */}
+      {inland && guidance.duty !== 'visibility:restricted' && (
         <p className="elim manoeuvre-inland">
           <FormattedMessage id="encounters.manoeuvre.inland" />
         </p>

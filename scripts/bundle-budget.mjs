@@ -33,8 +33,11 @@ import { gzipSync } from 'node:zlib';
 // in CI, before the empty states). And manoeuvre guidance (#129: the guidance
 // and its plan overlay, the signal player the mode now loads, and the lines
 // in both languages; merged measure 607378 B on Node 22.22, so about
-// 608900 B in CI, before the empty states' +300 B).
-const CEILING = { main: 125757, total: 609500 };
+// 608900 B in CI, before the empty states' +300 B). And restricted
+// visibility (#131: the radar picture, Rule 19's lines and Rule 35's
+// signals in the mode, in both languages; measured 612227 B on Node 22.22,
+// so about 613750 B in CI, before the empty states' +300 B).
+const CEILING = { main: 125757, total: 614300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
