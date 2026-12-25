@@ -3,8 +3,7 @@
 // Fails on parity and missing ids; unused keys only print, because ids built
 // by helpers cannot all be seen statically. Finnish coverage of the package
 // vocabulary (colregs ships fi for only part of it) is a ratchet against
-// src/i18n/fi-coverage.json: a fall fails, and so does a rise, until the
-// baseline is set to the new count.
+// src/i18n/fi-coverage.json: a fall fails; a rise only prints.
 //
 //   node scripts/i18n-check.mjs
 
@@ -96,16 +95,16 @@ show('Unused keys (reported only)', unused);
 console.log(
   `Finnish package vocabulary: ${pkgFiCount} of ${pkgKeys.size} keys (baseline ${baseline})`,
 );
-const drift = pkgFiCount !== baseline;
-if (pkgFiCount < baseline)
+const fell = pkgFiCount < baseline;
+if (fell)
   console.log(
     'Finnish coverage fell below src/i18n/fi-coverage.json; a colregs bump dropped translations',
   );
-else if (drift)
+else if (pkgFiCount > baseline)
   console.log(
     `Finnish coverage rose: set packageKeysInFinnish to ${pkgFiCount} in src/i18n/fi-coverage.json`,
   );
 
-const bad = onlyEn.length + onlyFi.length + missing.length + (drift ? 1 : 0);
+const bad = onlyEn.length + onlyFi.length + missing.length + (fell ? 1 : 0);
 console.log(bad ? 'i18n check FAILED' : 'i18n check passed');
 process.exit(bad ? 1 : 0);

@@ -43,14 +43,6 @@ const states = [
   ],
   ['sandbox-power-60m', '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60'],
   ['sandbox-trawler', '#/sandbox?p=power&a=trawling&pos=underway&mw=0&len=30'],
-  // pseudo-locale (en-XA, #114): every string accented and ~40% longer, so a
-  // layout that clips or scrolls sideways shows here before a translation does
-  ['pseudo-sandbox', '#/sandbox?loc=en-XA'],
-  ['pseudo-identify', '#/identify?loc=en-XA'],
-  ['pseudo-quiz', '#/quiz?loc=en-XA'],
-  ['pseudo-flashcards', '#/flashcards?loc=en-XA'],
-  ['pseudo-rules', '#/rules?loc=en-XA'],
-  ['pseudo-sound', '#/sound?loc=en-XA'],
   // a tug towing two barges over 200 m (#90): three masthead lights on her,
   // sidelights and a sternlight on each barge
   [
@@ -74,9 +66,25 @@ const states = [
   ['encounters', '#/encounters'],
   ['encounters-sail', '#/encounters/sail-opposite-tacks'],
 ];
-// Width check only, no shot: the 3D view is not deterministic (no pixel
-// golden), but its translated chrome can still push the page sideways.
-const checkOnly = [['pseudo-vessels', '#/vessels?loc=en-XA']];
+// The pseudo-locale (en-XA, #114: every string accented and ~40% longer) is
+// measured, not shot: at each width no page may scroll sideways or clip text,
+// so a layout a longer translation would break fails here first.
+const measured = [
+  'sandbox',
+  'identify',
+  'quiz',
+  'flashcards',
+  'rules',
+  'sound',
+  'encounters',
+  'vessels',
+].map((m) => [`pseudo-${m}`, `#/${m}?loc=en-XA`]);
+// the longer of Identify's two Arrangement options, once it is the one shown
+measured.push([
+  'pseudo-identify-vertical',
+  '#/identify?loc=en-XA',
+  { select: { 'select >> nth=1': 'vertical' } },
+]);
 // Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
 // no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
 // page is taller than MAX_HEIGHT, and a card per file keeps a new vessel from
@@ -90,25 +98,77 @@ const widths = [
 mkdirSync(mode === 'update' ? goldenDir : outDir, { recursive: true });
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
-  colorScheme: 'dark',
-  reducedMotion: 'reduce',
-  deviceScaleFactor: 1,
-});
-// The first-run intro (#108) would cover the page; mark it seen.
-await context.addInitScript(() => {
-  localStorage.setItem('searoom.introSeen', '1');
-});
-// the opening mesh is random (searoom#174); pin it to the hull's first variant
-await context.addInitScript(() => {
-  Math.random = () => 0;
-});
+async function newContext() {
+  const context = await browser.newContext({
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
+    deviceScaleFactor: 1,
+  });
+  // The first-run intro (#108) would cover the page; mark it seen.
+  await context.addInitScript(() => {
+    localStorage.setItem('searoom.introSeen', '1');
+  });
+  // the opening mesh is random (searoom#174); pin it to the hull's first variant
+  await context.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  return context;
+}
+const context = await newContext();
 const page = await context.newPage();
 const cmp = await context.newPage();
-// the width checks get a page of their own: visiting the 3D Vessels view on the
-// shot page first changed where the fixed bottom bars landed in the 360 px
-// full-page shots (searoom#287)
-const chk = await context.newPage();
+// the measured pages get a context of their own, so nothing they store or draw
+// reaches a shot (searoom#287)
+const chk = await (await newContext()).newPage();
+
+// What is cut off on the page, one line each: the page itself scrolling
+// sideways; a select past its panel or too narrow for the option it shows;
+// text past the edge of a box that hides overflow (a line clamp included);
+// SVG text outside its drawing.
+function clipping() {
+  const out = [];
+  const over = document.documentElement.scrollWidth - window.innerWidth;
+  if (over > 0) out.push(`page is ${over}px wider than the viewport`);
+  const label = (el) =>
+    `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''} "${el.textContent.trim().slice(0, 50)}"`;
+  for (const el of document.querySelectorAll('select')) {
+    if (!el.getClientRects().length) continue;
+    const panel = el.closest('.panel');
+    if (panel) {
+      const edge =
+        panel.getBoundingClientRect().right -
+        parseFloat(getComputedStyle(panel).paddingRight);
+      const past = el.getBoundingClientRect().right - edge;
+      if (past > 1) out.push(`${Math.ceil(past)}px past its panel: ${label(el)}`);
+    }
+    const free = el.cloneNode(true);
+    free.style.cssText =
+      'position:absolute;visibility:hidden;width:max-content;max-width:none';
+    // only the shown option: the open list is not clipped to the select's box
+    for (const o of [...free.options]) if (o.index !== el.selectedIndex) o.remove();
+    el.parentNode.append(free);
+    const short = free.getBoundingClientRect().width - el.getBoundingClientRect().width;
+    free.remove();
+    if (short > 1) out.push(`${Math.ceil(short)}px short: ${label(el.options[el.selectedIndex])}`);
+  }
+  for (const el of document.querySelectorAll('body *')) {
+    // 1px boxes are the visually-hidden text for screen readers
+    if (el.clientWidth <= 1 || !el.textContent.trim()) continue;
+    const { overflowX, overflowY } = getComputedStyle(el);
+    const hides = (v) => v === 'hidden' || v === 'clip';
+    const x = hides(overflowX) ? el.scrollWidth - el.clientWidth : 0;
+    const y = hides(overflowY) ? el.scrollHeight - el.clientHeight : 0;
+    if (Math.max(x, y) > 1) out.push(`${x}px across, ${y}px down cut: ${label(el)}`);
+  }
+  for (const el of document.querySelectorAll('svg text')) {
+    const t = el.getBoundingClientRect();
+    const box = el.ownerSVGElement.getBoundingClientRect();
+    if (!t.width) continue;
+    const cut = Math.max(box.left - t.left, t.right - box.right);
+    if (cut > 1) out.push(`${Math.ceil(cut)}px outside its svg: ${label(el)}`);
+  }
+  return out;
+}
 
 // Returns { fraction, diffPng (base64) } for two PNG buffers.
 async function compare(goldenPng, actualPng) {
@@ -207,18 +267,15 @@ let seeded = false;
 for (const [w, h] of widths) {
   await page.setViewportSize({ width: w, height: h });
   await chk.setViewportSize({ width: w, height: h });
-  for (const [name, hash] of checkOnly) {
+  for (const [name, hash, setup] of measured) {
     await chk.goto(base + hash, { waitUntil: 'networkidle' });
-    await chk.waitForTimeout(600);
-    const over = await chk.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    if (over > 0) {
-      console.log(
-        `CLIPPED ${name}-${w}: page is ${over}px wider than the viewport`,
-      );
-      clipped++;
-    }
+    for (const [sel, value] of Object.entries(setup?.select ?? {}))
+      await chk.selectOption(sel, value);
+    await ready(chk);
+    const found = await chk.evaluate(clipping);
+    for (const line of found) console.log(`CLIPPED ${name}-${w}: ${line}`);
+    if (found.length) clipped++;
+    else console.log(`ok   ${name}-${w} nothing clipped`);
   }
   for (const [name, hash, setup] of states) {
     const file = `${name}-${w}.png`;
@@ -242,17 +299,6 @@ for (const [w, h] of widths) {
     // displays. Clipped to the viewport width and MAX_HEIGHT so a long page
     // (the rules list) stays a reviewable PNG. A `cards` state is shot one
     // element at a time instead.
-    if (name.startsWith('pseudo-')) {
-      const over = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
-      );
-      if (over > 0) {
-        console.log(
-          `CLIPPED ${name}-${w}: page is ${over}px wider than the viewport`,
-        );
-        clipped++;
-      }
-    }
     const shots = [];
     if (setup?.cards) {
       const cards = page.locator(setup.cards);
@@ -304,7 +350,7 @@ for (const [w, h] of widths) {
 await browser.close();
 if (failed || clipped) {
   console.error(
-    `${failed} golden(s) over ${MAX_DIFF_FRACTION * 100}%, ${clipped} pseudo shot(s) wider than the viewport`,
+    `${failed} golden(s) over ${MAX_DIFF_FRACTION * 100}%, ${clipped} pseudo page(s) with clipped content`,
   );
   process.exit(1);
 }

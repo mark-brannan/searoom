@@ -491,6 +491,12 @@ button {
   margin: 4px 0;
 }
 
+/* a row beside other controls may shrink, so its select stays in the panel */
+.seen-controls .check-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .check-row select {
   min-width: 0;
   max-width: 100%;
@@ -1715,6 +1721,148 @@ nav details > summary {
   display: block;
 }
 
+/* the roles panel (searoom#128): the verdict, each vessel's role, the
+   deciding paragraph, the conduct strip with the phase marked, and the
+   elimination Rule by Rule. The mode's grid spaces its panels. */
+.encounters > .panel {
+  margin: 0;
+}
+
+.roles-panel h3 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+
+.roles-panel .verdict {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 4px;
+}
+
+.roles > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.roles dd {
+  margin: 0;
+}
+
+.roles dt {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.badge.role {
+  font-size: 13px;
+  padding: 2px 9px;
+}
+
+.badge.role.give-way {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.badge.role.stand-on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.badge.role.shall-not-impede,
+.badge.role.keep-clear {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.conduct-strip {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.conduct-item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--panel-2);
+  min-width: 0;
+}
+
+.conduct-item.now {
+  border-color: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent-soft);
+}
+
+.conduct-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.conduct-title,
+.conduct-note {
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.badge.now {
+  border-color: var(--accent-soft);
+  color: var(--accent-soft);
+}
+
+.conduct-item details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--dim);
+  margin-top: 4px;
+}
+
+.why-rules {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.why-rule {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.why-rule .tick {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.why-rule .x {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.why-miss {
+  margin: 4px 0 0 18px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.why-miss ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+
 /* the situation controls (searoom#95): the two vessels side by side, then
    the pair; every key a label over its control */
 .situation-controls {
@@ -1852,13 +2000,10 @@ nav details > summary {
   border-radius: 5px;
 }
 
+/* a name is never clamped: a longer translation makes the card taller */
 .preset-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
   min-height: 2.5em;
+  overflow-wrap: anywhere;
 }
 
 .more-activities {
