@@ -210,3 +210,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t031823z
 - searoom npm pins: caret ranges; override plus npm 10 via corepack (Try it install line) instead of a second GitHub colregs copy Undo: revert PR 348 ([#348](https://github.com/mark-brannan/searoom/pull/348))
+
+### 20261225t034205z
+- searoom#287: Flashcards filter uses jurisdiction.short names; Arrangement option reads 'Vertical, top to bottom'; preset names unclamped; clip check judges a select's shown option Undo: git revert ([#287](https://github.com/mark-brannan/searoom/pull/287))
