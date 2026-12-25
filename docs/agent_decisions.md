@@ -201,3 +201,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t024743z
 - goldens: one shot per screen, 360 px only, default state (8 shots) goldens: a screen that cannot be shot is reported in the summary, not failed ([#347](https://github.com/mark-brannan/searoom/pull/347))
+
+### 20261225t030938z
+- syllabi.md drops the UNECE Resolution 40 and NMC page claims that could not be read, rather than holding the PR Undo: restore the rows once the pages are read ([#291](https://github.com/mark-brannan/searoom/pull/291))
