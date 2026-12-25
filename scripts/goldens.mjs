@@ -32,7 +32,8 @@ const states = [
   ['sound', '#/sound'],
   ['flashcards', '#/flashcards'],
   ['encounters', '#/encounters'],
-  ['vessels', '#/vessels'],
+  // taller than MAX_HEIGHT: room for every card, longest vessel last
+  ['vessels', '#/vessels', 8000],
 ];
 const [width, height] = [360, 740];
 
@@ -149,23 +150,27 @@ async function ready(page) {
 // screen holds only the fact record, so a viewport shot never sees the vessel
 // drawing or the displays. Clipped to MAX_HEIGHT so a long page (the rules
 // list) stays a reviewable PNG.
-async function shoot(hash) {
+async function shoot(hash, maxHeight = MAX_HEIGHT) {
   await page.goto(base + hash, { waitUntil: 'networkidle' });
   await ready(page);
   const full = await page.evaluate(() => document.documentElement.scrollHeight);
   return page.screenshot({
     fullPage: true,
-    clip: { x: 0, y: 0, width, height: Math.min(full, MAX_HEIGHT) },
+    clip: { x: 0, y: 0, width, height: Math.min(full, maxHeight) },
   });
 }
 
-const rows = [];
+// written line by line, so a run cut off part way still shows what it reached
+const summary = mode !== 'update' && process.env.GITHUB_STEP_SUMMARY;
+const say = (line) => summary && appendFileSync(summary, `${line}\n`);
+say('## Goldens\n\n| shot | result |\n|---|---|');
+
 let off = 0;
-for (const [name, hash] of states) {
+for (const [name, hash, maxHeight] of states) {
   const file = `${name}-${width}.png`;
   let result;
   try {
-    const shot = await shoot(hash);
+    const shot = await shoot(hash, maxHeight);
     if (mode === 'update') {
       writeFileSync(`${goldenDir}/${file}`, shot);
       console.log('wrote', file);
@@ -196,7 +201,7 @@ for (const [name, hash] of states) {
     off++;
   }
   console.log(`${file} ${result}`);
-  rows.push(`| ${file} | ${result.replaceAll('|', '/')} |`);
+  say(`| ${file} | ${result.replaceAll('|', '/')} |`);
 }
 
 await browser.close();
@@ -204,7 +209,5 @@ if (mode !== 'update') {
   const head = off
     ? `${off} of ${states.length} screens differ from their goldens or were not compared. This does not fail the check; the renders are in the \`goldens-out\` artifact.`
     : `All ${states.length} screens match their goldens.`;
-  const report = ['## Goldens', '', head, '', '| shot | result |', '|---|---|', ...rows, ''];
-  if (process.env.GITHUB_STEP_SUMMARY)
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.join('\n'));
+  say(`\n${head}`);
 }
