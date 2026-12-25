@@ -232,7 +232,7 @@
   "identify.pick.color": "Colour",
   "identify.pick.add": "Add light",
   "identify.picked.title": "Lights you see",
-  "identify.picked.empty": "A dark sea, nothing showing yet. Add each light you see; if they stand in a line, set Arrangement to Vertical line and add them top to bottom.",
+  "identify.picked.empty": "A dark sea, nothing showing yet. Add each light you see; if they stand in a line, set Arrangement to Vertical, top to bottom, and add them top to bottom.",
   "identify.example": "Try one: red over white over red",
   "identify.remove": "Remove {light}",
   "identify.candidates.title": "{count, plural, =0 {No situation matches} one {# possible situation} other {# possible situations}}",
