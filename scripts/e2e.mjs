@@ -1,7 +1,8 @@
 // CI end-to-end, a gate: the default Sandbox draws a dim 3D vessel; at 360
 // and 1280 px every mode opens from the header nav and four interactions
 // (length slider across 50 m, a display chip, an identify light, a quiz
-// answer) each change the page. Chromium only, software WebGL so the 3D
+// answer) each change the page; under the long-text pseudo-locale no mode cuts
+// off text (clipping.mjs). Chromium only, software WebGL so the 3D
 // canvas draws headless; colorScheme is set to dark explicitly (the night
 // theme is the app's identity).
 // Usage: node scripts/e2e.mjs [baseUrl]   (serve the built dist first)
@@ -9,6 +10,7 @@
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { canvasLight, MIN_SEEN_FRACTION, MAX_BRIGHT_FRACTION } from './canvas-light.mjs';
+import { MEASURED, clipping } from './clipping.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173/searoom/';
 let failures = 0;
@@ -287,6 +289,33 @@ if ((await page.locator('.water-rules').waitFor({ timeout: 5000 }).then(() => tr
       )),
   );
 } else check('Encounters water rules render', false);
+
+// No text cut off under the pseudo-locale, at phone and desktop width. A page
+// of its own, so what these visits store reaches no check above.
+const long = await (await browser.newContext({ colorScheme: 'dark' })).newPage();
+long.on('pageerror', (e) => errors.push(String(e)));
+await long.addInitScript(() => {
+  localStorage.setItem('searoom.introSeen', '1');
+  Math.random = () => 0;
+});
+for (const width of [360, 1280]) {
+  await long.setViewportSize({ width, height: 800 });
+  for (const { name, hash, select } of MEASURED) {
+    await long.goto(base + hash, { waitUntil: 'networkidle' });
+    await long.waitForFunction(
+      () =>
+        document.querySelector('.footer') &&
+        !document.querySelector('.mode-loading') &&
+        !document.querySelector('.scene-3d-loading'),
+    );
+    for (const [sel, value] of Object.entries(select ?? {}))
+      await long.selectOption(sel, value);
+    await long.evaluate(() => document.fonts.ready);
+    const found = await long.evaluate(clipping);
+    for (const line of found) console.log(`     ${line}`);
+    check(`${width}px ${name}: no text cut off in the long-text locale`, found.length === 0);
+  }
+}
 
 check('no uncaught page errors', errors.length === 0);
 await browser.close();

@@ -70,8 +70,11 @@ let snapshot: Settings | null = null;
  */
 export function saveSettings(s: Settings): void {
   const next: Settings = { ...(snapshot ?? loadSettings()) };
-  for (const [k, v] of Object.entries(s))
-    if (v !== undefined) (next as Record<string, unknown>)[k] = v;
+  for (const [k, v] of Object.entries(s)) {
+    // a URL-only locale (en-XA, an unknown code) is not a preference to keep
+    if (v === undefined || (k === 'locale' && !(v in catalogs))) continue;
+    (next as Record<string, unknown>)[k] = v;
+  }
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
   } catch {
