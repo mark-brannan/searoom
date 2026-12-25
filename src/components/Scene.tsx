@@ -705,7 +705,7 @@ function FullScene({
           id="lights-only"
           messageId="scene.lightsOnly"
           checked={lightsOnly}
-          disabled={view !== 'model'}
+          disabled={view !== 'model' || nightOff}
           onChange={(on) => onChange({ lightsOnly: on })}
         />
         <SceneSlider
