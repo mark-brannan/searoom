@@ -26,7 +26,9 @@ import { gzipSync } from 'node:zlib';
 // styles). And channels and traffic lanes (#132, +1197 B: three presets, the
 // Rule 9 and 10 lines in both languages; about 597250 B on CI's Node 22.24
 // for that change alone). And the en-XA pseudo-locale (#114, +669 B in CI).
-const CEILING = { main: 125757, total: 600500 };
+// And the two-jurisdiction comparison (#127, the panel and its catalog
+// strings in both languages; +1000 B of ceiling over the shared base).
+const CEILING = { main: 125757, total: 601500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
