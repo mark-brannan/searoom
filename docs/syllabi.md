@@ -41,13 +41,13 @@ The rule column is this research's reading, not the RYA's.
 |---|---|---|
 | RYA syllabi (Day Skipper, Coastal / Yachtmaster) | No reproduction terms seen on either copy read | Rule and paragraph numbers only |
 | RYA TG10-14 ICC guidance | "© Royal Yachting Association" on its body pages. CEVNI answer papers are withheld "for obvious reason" | Rule numbers from our own reading; no question text |
-| USCG sample exams | Published yearly (7116); federal works, no copyright (17 U.S.C. 105); live questions need not be disclosed (7510) | Ids and question text, from the samples alone |
+| USCG sample exams | Samples yearly (7116); federal works, no copyright (17 U.S.C. 105); live questions may be withheld (7510) | Ids and question text, from the samples alone |
 
 ## What this means for step 2
 
 - **USCG first.** Both rule sets are exam subjects, no rule numbers, so take all; the `intl` corpus is live.
 - `us/inland` has no paragraphs yet, so an Inland-only rule has no text to show.
-- **RYA: two sets or one with a level.** Day Skipper: 5, 7–10, 12–19, rest general; Yachtmaster: all but Annexes 1, 3.
+- **RYA: two sets or one with a level.** Day Skipper names 5, 7–10, 12–19; Yachtmaster all but Annexes 1, 3.
 - **ICC is thin.** The guidance names no rule numbers; its sample questions are examples.
 - **Still open:** the RYA's own copy of both syllabi has not been read.
 - **Still open:** whether the USCG exam asks about the Annexes.
