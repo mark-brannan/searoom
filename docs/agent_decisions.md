@@ -192,3 +192,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261220t135542z
 - a run's length follows the helm orders to the CPA they lead to, within the hour cap a stated rate of turn turns own ship until a course order; a stated altering course with no rate stays a label Undo: revert runLength and startRot in src/engine/kinematics.ts ([#339](https://github.com/mark-brannan/searoom/pull/339))
+
+### 20261225t012745z
+- Keep CI's push trigger for hold/** instead of removing it, so hold/* previews keep working Undo: delete the push block once deploy.yml previews from pull_request runs or no longer previews ([#346](https://github.com/mark-brannan/searoom/pull/346))
