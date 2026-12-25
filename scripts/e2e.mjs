@@ -240,30 +240,53 @@ if ((await otherTrawler.waitFor({ timeout: 5000 }).then(() => true, () => false)
   );
 } else check('Encounters situation controls render', false);
 
+// Encounters roles panel (searoom#128): power meets sail is Rule 18's; put
+// the sloop under power and the verdict is crossing, Rule 15, with Rule 18's
+// miss named in the elimination
+await page.goto(`${base}#/encounters/power-sail`, { waitUntil: 'networkidle' });
+const verdict = page.locator('.roles-panel .verdict');
+if ((await verdict.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const before = await verdict.textContent();
+  await page.locator('.situation-vessel[data-vessel="other"] .situation-facts > summary').click();
+  // the radio is drawn by its label, which takes the click
+  await page
+    .locator('label', { has: page.locator('input[name="other-propulsion"][value="propulsion:power"]') })
+    .click();
+  const flipped = await settles(() =>
+    /Crossing, Rule 15/.test(document.querySelector('.roles-panel .verdict')?.textContent ?? ''),
+  );
+  const why18 = await page
+    .locator('.why-rule[data-rule="18"] [data-entry="rule:18a_iv"]')
+    .textContent({ timeout: 5000 })
+    .catch(() => '');
+  check(
+    'Encounters roles: the sloop under power flips Rule 18 to crossing, reason shown',
+    /Rule 18/.test(before ?? '') && flipped && /Sailing vessel/.test(why18 ?? ''),
+  );
+} else check('Encounters roles panel renders', false);
+
 // Encounters in a channel (searoom#132): the sailing vessel's 9(b) with the
 // channel drawn; take the channel away and plain Rule 18 is what is left
 await page.goto(`${base}#/encounters/channel-sail-ship`, { waitUntil: 'networkidle' });
-const ownRoles = page.locator('.encounter-roles [data-subject="self"]');
-if ((await ownRoles.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+if ((await page.locator('.water-rules').waitFor({ timeout: 5000 }).then(() => true, () => false))) {
   const inChannel =
     (await page.locator('.encounter-plan [data-env-backdrop]').count()) === 1 &&
     (await page.locator('.encounter-plan [data-env="narrow-channel"]').count()) === 1 &&
-    /9\(b\)/.test(await ownRoles.innerText()) &&
-    (await ownRoles.locator('[data-role="shall-not-impede"]').count()) === 1;
+    (await page.locator('.water-rules [data-cite="9(b)"][data-live]').count()) === 1 &&
+    (await page.locator('.roles-panel [data-seat="self"] .shall-not-impede').count()) === 1;
   await page.locator('#sit-pair-env-narrow_channel').selectOption('no');
   check(
     'Encounters channel: 9(b) with the channel drawn, plain Rule 18 without it',
     inChannel &&
-      (await settles(() => {
-        const own = document.querySelector('.encounter-roles [data-subject="self"]');
-        return (
+      (await settles(
+        () =>
           !document.querySelector('.encounter-plan [data-env-backdrop]') &&
-          own?.querySelector('[data-role="stand-on"]') != null &&
-          /18\(a\)\(iv\)/.test(own.textContent ?? '')
-        );
-      })),
+          !document.querySelector('.water-rules') &&
+          document.querySelector('.roles-panel [data-seat="self"] .stand-on') != null &&
+          document.querySelector('.roles-panel .deciding')?.dataset.entry === 'rule:18a_iv',
+      )),
   );
-} else check('Encounters roles render', false);
+} else check('Encounters water rules render', false);
 
 check('no uncaught page errors', errors.length === 0);
 await browser.close();

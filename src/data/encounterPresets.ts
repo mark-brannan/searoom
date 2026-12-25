@@ -3,11 +3,12 @@
 // would. Own ship heads north in the power-driven ones; in the sailing ones
 // the wind is from the north, and each vessel's `kin:wind_side` is the side
 // it comes over at her heading. Ranges are 2 nautical miles unless the
-// geometry wants closer. Every pair is in sight with no overtaking behind
-// it, and with risk of collision unless the preset is about the duty
-// before risk, so the Rules give each one its roles. In the
-// channel and lane ones (searoom#132) the corridor runs along own ship's
-// course, as the plan draws it.
+// geometry wants closer. Every preset is an encounter the Rules of Part B
+// Section II decide (searoom#128): the two are in sight of one another,
+// neither was overtaking the other before, and risk of collision exists
+// unless the preset is about the duty before risk. In the channel and lane
+// ones (searoom#132) the corridor runs along own ship's course, as the plan
+// draws it.
 
 import type { FactRecord } from '../engine/types';
 import { withDerived } from '../engine/situation';
@@ -29,8 +30,6 @@ const ship = (length_m: number, extra: FactRecord = {}): FactRecord => ({
   'fact:length_m': length_m,
   ...extra,
 });
-
-const trawler = ship(30, { 'fact:activity': 'activity:trawling' });
 
 const yacht: FactRecord = {
   'fact:propulsion': 'propulsion:sail',
@@ -73,22 +72,25 @@ function pair({
   /** `pair:geo:risk_of_collision` as stated */
   risk?: boolean;
 }): Situation {
-  const hist = { 'hist:was_overtaking': false };
   return withDerived({
     self: {
       fact: own,
       kin: { 'kin:heading_deg': ownHeading, 'kin:sog_kn': ownSog, ...ownKin },
       geo: { 'geo:rel_bearing_deg': relativeBearing, ...ownGeo },
-      hist,
+      hist: { 'hist:was_overtaking': false },
     },
     other: {
       fact: target,
       kin: { 'kin:heading_deg': targetHeading, 'kin:sog_kn': targetSog, ...targetKin },
       geo: { ...targetGeo },
-      hist,
+      hist: { 'hist:was_overtaking': false },
     },
     pair: {
-      geo: { 'geo:range_m': rangeM, 'geo:in_sight': true, 'geo:risk_of_collision': risk },
+      geo: {
+        'geo:range_m': rangeM,
+        'geo:in_sight': true,
+        'geo:risk_of_collision': risk,
+      },
       ...(env ? { env } : {}),
     },
   });
@@ -152,6 +154,22 @@ export const ENCOUNTER_PRESETS: EncounterPreset[] = [
     }),
   },
   {
+    // Rule 18(a)(iv): a sloop on our starboard bow, crossing; we give way
+    // to her because she is sailing, not because she is to starboard. Put
+    // her under power and the encounter is Rule 15's.
+    id: 'power-sail',
+    situation: pair({
+      own: ship(50),
+      target: yacht,
+      ownHeading: 0,
+      targetHeading: 270,
+      relativeBearing: 45,
+      rangeM: 1 * NM,
+      ownSog: 10,
+      targetSog: 6,
+    }),
+  },
+  {
     // Rule 12(a)(i): wind on our port side, on her starboard side
     id: 'sail-opposite-tacks',
     situation: pair({
@@ -202,8 +220,9 @@ export const ENCOUNTER_PRESETS: EncounterPreset[] = [
     }),
   },
   {
-    // Rule 10(c): we follow the lane north, a ferry crosses it at right
-    // angles from our port bow, so she has us on her starboard side (15(a))
+    // Rule 10(c): we follow the lane north, a ferry crosses it on a heading
+    // at right angles from our port bow, so she has us on her starboard side
+    // (15(a))
     id: 'tss-ferry-crossing',
     situation: pair({
       own: ship(150, { 'fact:following_traffic_lane': true }),
@@ -225,7 +244,7 @@ export const ENCOUNTER_PRESETS: EncounterPreset[] = [
     id: 'tss-fishing-lane',
     situation: pair({
       own: ship(150, { 'fact:following_traffic_lane': true }),
-      target: trawler,
+      target: ship(30, { 'fact:activity': 'activity:trawling' }),
       ownHeading: 0,
       targetHeading: 300,
       relativeBearing: 20,
