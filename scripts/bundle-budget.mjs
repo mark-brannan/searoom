@@ -22,10 +22,13 @@ import { gzipSync } from 'node:zlib';
 // the elimination and the compliance verb it reads phases from, with their
 // strings in both languages; measured 593528 B). And the Rules reference's
 // day-shape figures (#85, +919 B over main's 595208 B in CI: the figure
-// index and its styles; measured 596127 B). And colregs 0.3.14 with
-// colregs-engine 0.1.14 from npm (the new entries; 595892 B measured locally,
-// which reads about 1.5 kB under CI).
-const CEILING = { main: 125757, total: 598300 };
+// index and its styles; measured 596127 B). And channels and traffic lanes
+// (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
+// merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
+// which gzips the same files 1523 B larger). And colregs 0.3.14 with
+// colregs-engine 0.1.14 from npm (the new entries; merged measure 597037 B
+// on Node 22.22, about 598560 B on CI).
+const CEILING = { main: 125757, total: 598900 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
