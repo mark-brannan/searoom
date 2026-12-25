@@ -2118,19 +2118,13 @@ nav details > summary {
   font-size: 12px;
 }
 
-/* no lamp shows through it: a blank, not a dark sea */
+/* fog: no lamp shows through it */
 .unseen-view {
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
   border-radius: 8px;
-  background: var(--sea-below);
-  color: var(--dim);
-}
-
-.unseen-view.fog {
   background: radial-gradient(ellipse at 50% 60%, #35445a, var(--panel-2) 75%);
-  color: var(--text);
 }
 
 .encounter-unseen h3 {

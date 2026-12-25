@@ -697,7 +697,7 @@
   "encounters.visibility.label": "Näkyvyys",
   "encounters.visibility.in-sight": "Toistensa näkyvissä",
   "encounters.visibility.restricted": "Rajoitettu näkyvyys, vain tutka",
-  "encounters.visibility.neither": "Alukset eivät ole toistensa näkyvissä, eikä rajoitettua näkyvyyttä ole ilmoitettu. Säännöt 11–18 vaativat ensimmäisen (11) ja sääntö 19 toisen (19(a)), joten jäljelle jäävät säännöt 4–10 (4).",
+  "encounters.visibility.assumed": "Näkyvyys oletetaan tässä rajoitetuksi. Sääntö 19 koskee aluksia, jotka eivät ole toistensa näkyvissä, kun näkyvyys alueella tai sen lähellä on rajoitettu (19(a)), ja tämä tilanne ilmoittaa vain ensimmäisen.",
   "encounters.radar.title": "Oman aluksen tutka",
   "encounters.radar.alt": "Tutkakuva, pohjoinen ylhäällä, oma alus keskellä: toisen aluksen kaiku, sen kulku omaan alukseen nähden ja lähin kohta",
   "encounters.radar.readout": "Hän on suuntimassa {bearing}° keulasta, {range} mpk päässä.{moving, select, true { Merkinnän mukaan suunta on {heading}° ja nopeus {speed} kn.} other {}}{closing, select, true { CPA {cpa} mpk, {tcpa} minuutin kuluttua.} false { Hän ei tule nykyistä lähemmäs.} other {}}",

@@ -263,8 +263,8 @@ describe('when there is no guidance, it says why', () => {
 
   it('no role and no duty', () => {
     const s = preset('crossing-starboard');
-    const unseen = { ...s, pair: { geo: { ...s.pair!.geo, 'geo:in_sight': false } } };
-    expect(guide(unseen)).toEqual({ none: 'duty' });
+    const unstated = { ...s, pair: { geo: { ...s.pair!.geo, 'geo:in_sight': undefined } } };
+    expect(guide(unstated as Situation)).toEqual({ none: 'duty' });
   });
 
   it('no speed, so no track to draw', () => {
@@ -323,6 +323,7 @@ describe('in restricted visibility, Rule 19 for own ship', () => {
   it('right astern, either turn is toward her: none is drawn', () => {
     const [step] = guided(abreast(180)).steps;
     expect(step!.lawful.alterDeg).toBe(0);
+    expect(step!.prohibited).toBeNull();
     expect(step!.notes.map((n) => n.id)).toContain('rightAstern');
   });
 

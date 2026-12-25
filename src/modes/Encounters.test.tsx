@@ -17,7 +17,6 @@ import {
   SITUATION_KEYS,
   keyId,
   pairScene,
-  sightingOf,
   withDerived,
   withRestricted,
   withTargetHeading,
@@ -375,22 +374,19 @@ describe('Encounters in restricted visibility', () => {
     expect(html).not.toContain('(35(c))');
   });
 
-  it('not in sight on a clear night is neither Section: 19(a) needs both', () => {
+  it('not in sight is Rule 19, and says when it takes the visibility as given', () => {
     const s = preset('crossing-starboard');
-    const far = { ...s, pair: { ...s.pair, geo: { ...s.pair!.geo, 'geo:in_sight': false } } };
-    expect(sightingOf(far)).toBe('out-of-sight');
-    const html = render(far);
-    expect(html).toContain('no restricted visibility is stated');
-    expect(html).not.toContain('data-line="radarAlone"');
-    expect(html).toContain('data-unseen');
-  });
-
-  it('one vessel in restricted visibility is enough: "in or near"', () => {
-    const s = fog('crossing-starboard');
-    const { 'fact:visibility': _, ...clear } = s.self.fact as Record<string, unknown>;
-    expect(sightingOf({ ...s, self: { ...s.self, fact: clear as FactRecord } })).toBe(
-      'restricted',
-    );
+    const unstated = {
+      ...s,
+      pair: { ...s.pair, geo: { ...s.pair!.geo, 'geo:in_sight': false } },
+    };
+    const assumed = catalogs.en['encounters.visibility.assumed']!;
+    expect(render(unstated)).toContain('data-line="radarAlone"');
+    expect(render(unstated)).toContain(assumed);
+    expect(render(fog('crossing-starboard'))).not.toContain(assumed);
+    // "in or near": one vessel in it is enough
+    const { other } = fog('crossing-starboard');
+    expect(render({ ...unstated, other })).not.toContain(assumed);
   });
 
   it('goes and comes back whole, and travels in the URL', () => {

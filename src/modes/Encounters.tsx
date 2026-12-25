@@ -31,6 +31,7 @@ import type { FactRecord } from '../engine/types';
 import {
   pairScene,
   sightingOf,
+  statesRestricted,
   targetHeadingFor,
   withDerived,
   withRestricted,
@@ -147,10 +148,12 @@ export function Encounters() {
     (s: Situation, d: string[]) => {
       // a vessel picked in fog is in it too, until the two are put in sight
       const kept =
-        restricted && s.pair?.geo?.['geo:in_sight'] === false ? withRestricted(s, true) : s;
+        statesRestricted(situation) && sightingOf(s) === 'restricted'
+          ? withRestricted(s, true)
+          : s;
       patchApp({ encounters: { direct: d, situation: withDerived(kept, d) } });
     },
-    [patchApp, restricted],
+    [patchApp, situation],
   );
   // the stage of Rule 17 picked under the plan; a new preset opens afresh
   const [stage, setStage] = useState<string | null>(null);
@@ -253,6 +256,7 @@ export function Encounters() {
   const visibility = (
     <VisibilityControl
       sighting={sighting}
+      assumed={restricted && !statesRestricted(situation)}
       onRestricted={(on) => {
         setStage(null);
         setSituation(withRestricted(situation, on));
@@ -298,9 +302,8 @@ export function Encounters() {
 
   // without sight of her there is no plan of her and nothing in the bearing
   // view: radar gives a bearing and a range, and plotting them her course
-  const unseen = sighting === 'restricted' || sighting === 'out-of-sight';
   const key = steps && step && <ManoeuvreKey guidance={steps} step={step} onStep={setStage} />;
-  if (unseen)
+  if (restricted)
     return (
       <div className="encounters">
         {presets}
@@ -309,11 +312,7 @@ export function Encounters() {
           <RadarPlot scene={scene} step={step}>
             {key}
           </RadarPlot>
-          <UnseenView
-            jurisdiction={jurisdiction}
-            facts={scene.targetFacts}
-            restricted={restricted}
-          />
+          <UnseenView jurisdiction={jurisdiction} facts={scene.targetFacts} />
         </div>
         {verdict}
         {controls}

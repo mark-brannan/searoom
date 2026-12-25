@@ -316,10 +316,7 @@ function ConductStrip({
             title={titleOf(fogCite)}
             jurisdiction={jurisdiction}
             note={
-              <FogSignal
-                signals={fog}
-                lengthM={Number(situation.self.fact['fact:length_m'] ?? 50)}
-              />
+              <FogSignal signals={fog} facts={situation.self.fact} />
             }
           />
         )}

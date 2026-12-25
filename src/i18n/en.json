@@ -670,7 +670,7 @@
   "encounters.visibility.label": "Visibility",
   "encounters.visibility.in-sight": "In sight of one another",
   "encounters.visibility.restricted": "Restricted visibility, radar only",
-  "encounters.visibility.neither": "The two are not in sight of one another, and no restricted visibility is stated. Rules 11–18 need the first (11) and Rule 19 needs the second (19(a)), which leaves Rules 4–10 (4).",
+  "encounters.visibility.assumed": "Restricted visibility is taken as given here. Rule 19 is for vessels not in sight of one another in or near it (19(a)), and this situation states only the first.",
   "encounters.radar.title": "Own ship’s radar",
   "encounters.radar.alt": "Radar picture, north up, own ship at the centre: the echo of the other vessel, her track relative to own ship and the closest point of approach",
   "encounters.radar.readout": "She bears {bearing}° relative, {range} nm off.{moving, select, true { By plotting, she is on course {heading}° at {speed} kn.} other {}}{closing, select, true { CPA {cpa} nm, in {tcpa} minutes.} false { She comes no closer than she is now.} other {}}",
