@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { Scene } from './Scene';
 import { DisplayChips } from './DisplayChips';
 import { RulesPanel } from './RulesPanel';
-import { DataDrawer } from './DataDrawer';
+import { DataDrawer, displayRecords } from './DataDrawer';
 import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { DEFAULT_STATE } from '../state/urlState';
@@ -83,8 +83,7 @@ describe('mode components', () => {
   it('DataDrawer shows the fact record', () => {
     const out = html(
       <DataDrawer
-        evaln={evaln}
-        facts={facts}
+        records={displayRecords(evaln, facts)}
         jurisdiction={jurisdiction}
         open
         onOpen={() => {}}
@@ -98,8 +97,7 @@ describe('mode components', () => {
   it('DataDrawer footer fills the engine and nav-wright versions', () => {
     const out = html(
       <DataDrawer
-        evaln={evaln}
-        facts={facts}
+        records={displayRecords(evaln, facts)}
         jurisdiction={jurisdiction}
         open
         onOpen={() => {}}

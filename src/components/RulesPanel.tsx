@@ -16,6 +16,10 @@ import type {
   FactRecord,
 } from '../engine/types';
 
+/** What the panel reads of an evaluation: the entries that applied and
+ * each one's modality. A display's and an encounter's both carry it. */
+type Applied = Pick<DisplayEvaluation, 'applied' | 'modalities'>;
+
 function imageUrl(name: string): string {
   return `${import.meta.env.BASE_URL}rule-images/${name}`;
 }
@@ -73,7 +77,7 @@ function EntryRow({
   heights,
 }: {
   entry: Entry;
-  evaln: DisplayEvaluation;
+  evaln: Applied;
   jurisdiction: string;
   heights?: readonly PlacedLight[];
 }) {
@@ -143,11 +147,15 @@ export function RulesPanel({
   jurisdiction,
   facts,
   lights,
+  titleId = 'sandbox.rules.title',
+  explainId = 'sandbox.rules.explain',
 }: {
-  evaln: DisplayEvaluation;
+  evaln: Applied;
   jurisdiction: string;
   facts?: FactRecord;
   lights?: DisplayLight[];
+  titleId?: string;
+  explainId?: string;
 }) {
   const heights = useMemo(
     () =>
@@ -161,10 +169,10 @@ export function RulesPanel({
   return (
     <div className="panel">
       <h2>
-        <FormattedMessage id="sandbox.rules.title" />
+        <FormattedMessage id={titleId} />
       </h2>
       <p className="elim">
-        <FormattedMessage id="sandbox.rules.explain" />
+        <FormattedMessage id={explainId} />
       </p>
       {evaln.applied
         .map((id) => entryById.get(id)!)
