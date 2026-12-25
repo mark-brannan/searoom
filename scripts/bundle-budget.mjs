@@ -34,8 +34,11 @@ import { gzipSync } from 'node:zlib';
 // manoeuvre guidance (#129: the guidance and its plan overlay, the signal
 // player the mode now loads, and the lines in both languages; merged measure
 // 607378 B on Node 22.22, so about 608900 B in CI, about 609130 B with the
+// 3D controls). And restricted visibility (#131: the radar picture, Rule
+// 19's lines and Rule 35's signals in the mode, in both languages; measured
+// 612227 B on Node 22.22, so about 613750 B in CI, about 613980 B with the
 // 3D controls).
-const CEILING = { main: 125757, total: 609200 };
+const CEILING = { main: 125757, total: 614000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

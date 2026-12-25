@@ -284,6 +284,8 @@ const FACT_PARAMS: [string, string, 'enum' | 'num' | 'bool', string[]?][] = [
   ['psub', 'fact:partly_submerged', 'bool'],
   // Rule 20(d)'s gate: absent is night, Rule 20(b)'s default
   ['t', 'fact:time', 'enum', ['day', 'night']],
+  // read by Rules 19(a) and 35, set in Encounters
+  ['vis', 'fact:visibility', 'enum', ['good', 'restricted']],
   // read by Part B's encounter entries (9(b), 10(j), 27(c)), set in Encounters
   ['cc', 'fact:confined_to_channel', 'bool'],
   ['ftl', 'fact:following_traffic_lane', 'bool'],
