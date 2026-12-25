@@ -47,7 +47,7 @@ The rule column is this research's reading, not the RYA's.
 
 - **USCG first.** Both rule sets are exam subjects, no rule numbers, so take all; the `intl` corpus is live.
 - `us/inland` has no paragraphs yet, so an Inland-only rule has no text to show.
-- **RYA: two sets or one with a level.** Day Skipper names 5, 7–10, 12–19; Yachtmaster all but Annexes 1, 3.
+- **RYA: two sets, or a level.** Day Skipper: 5, 7–10, 12–19, rest general; Yachtmaster: all but Annexes 1, 3.
 - **ICC is thin.** The guidance names no rule numbers; its sample questions are examples.
 - **Still open:** the RYA's own copy of both syllabi has not been read.
 - **Still open:** whether the USCG exam asks about the Annexes.
