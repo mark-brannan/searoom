@@ -207,3 +207,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t031148z
 - The bundle-budget ceiling moves 595400 to 596000 to hold the merged measure of 595455 B Undo: trim the bundle or revert the line ([#298](https://github.com/mark-brannan/searoom/pull/298))
+
+### 20261225t031823z
+- searoom npm pins: caret ranges; override plus npm 10 via corepack (Try it install line) instead of a second GitHub colregs copy Undo: revert PR 348 ([#348](https://github.com/mark-brannan/searoom/pull/348))
