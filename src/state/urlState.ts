@@ -64,6 +64,9 @@ export interface SandboxView {
   /** The lights-only view beside the 3D view. */
   bearingAside: boolean;
   drawer: boolean;
+  /** A second jurisdiction to show her under, beside the one in view; ''
+   *  is off. */
+  compare: string;
 }
 
 /** The Quiz's view state. */
@@ -168,6 +171,7 @@ export const DEFAULT_SANDBOX: SandboxView = {
   mesh: '',
   bearingAside: true,
   drawer: false,
+  compare: '',
 };
 
 export const DEFAULT_QUIZ: QuizView = {
@@ -276,6 +280,8 @@ const FACT_PARAMS: [string, string, 'enum' | 'num' | 'bool', string[]?][] = [
   ['psub', 'fact:partly_submerged', 'bool'],
   // Rule 20(d)'s gate: absent is night, Rule 20(b)'s default
   ['t', 'fact:time', 'enum', ['day', 'night']],
+  // read by Rules 19(a) and 35, set in Encounters
+  ['vis', 'fact:visibility', 'enum', ['good', 'restricted']],
   // read by Part B's encounter entries (9(b), 10(j), 27(c)), set in Encounters
   ['cc', 'fact:confined_to_channel', 'bool'],
   ['ftl', 'fact:following_traffic_lane', 'bool'],
@@ -550,6 +556,7 @@ export function serialize(state: AppState): string {
     if (sb.mesh) params.set('ms', sb.mesh);
     if (!sb.bearingAside) params.set('ba', '0');
     if (sb.drawer) params.set('dd', '1');
+    if (sb.compare) params.set('cmp', sb.compare);
     // a preset's name stands in for its fact record
     const alias = presetAlias(state.facts);
     if (alias) {
@@ -684,6 +691,10 @@ export function deserialize(hash: string): AppState {
   sb.mesh = params.get('ms') ?? '';
   if (params.get('ba') === '0') sb.bearingAside = false;
   if (params.get('dd') === '1') sb.drawer = true;
+  // one the data does not carry is dropped, as `j` is, and so is the one in
+  // view: there is nothing to compare it with
+  const cmp = params.get('cmp');
+  if (cmp && cmp !== state.jurisdiction && isJurisdiction(cmp)) sb.compare = cmp;
   const qm = params.get('qm');
   if (qm === 'drill' || qm === 'exam') quiz.mode = qm;
   const qr = params.get('qr');

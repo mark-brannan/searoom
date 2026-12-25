@@ -18,6 +18,7 @@ import {
   keyId,
   pairScene,
   withDerived,
+  withRestricted,
   withTargetHeading,
 } from '../engine/situation';
 import type { Situation } from '../engine/situation';
@@ -135,8 +136,8 @@ describe('Encounters scene', () => {
       const planOnly = planSvg.slice(0, planSvg.indexOf('</svg>'));
       expect(planOnly.match(/opacity="0.35"/g)?.length).toBe(rings);
       expect(html).toMatch(new RegExp(`aria-checked="true"[^>]*data-preset="${p.id}"`));
-      // one encounter preset on; the vessel presets below are their own groups
-      const gallery = html.slice(0, html.indexOf('situation-controls'));
+      // one encounter preset on; the groups below the gallery are their own
+      const gallery = html.slice(0, html.indexOf('encounter-visibility'));
       expect(gallery.match(/aria-checked="true"/g)?.length).toBe(1);
       expect(html).toContain('encounter-bearing');
     });
@@ -306,6 +307,93 @@ describe('Encounters: channels and traffic separation schemes', () => {
       );
       // head-on assigns no give-way: each alters to starboard (14(a))
       if (p.id !== 'head-on') expect(v.self.length + v.other.length, p.id).toBeGreaterThan(0);
+    }
+  });
+});
+
+// searoom#131's done-when: toggling visibility on the crossing preset replaces
+// the Rule 15 verdict with Rule 19(d) guidance, and the radar picture shows
+// the same geometry.
+describe('Encounters in restricted visibility', () => {
+  const fog = (id: string) => withRestricted(preset(id), true);
+
+  it('the crossing preset moves from Rule 15 to Rule 19(d)', () => {
+    const clear = render(preset('crossing-starboard'));
+    expect(clear).toContain('Crossing, Rule 15');
+    expect(clear).toContain('data-cites="16 15(a)"');
+    const html = render(fog('crossing-starboard'));
+    expect(html).toContain('Restricted visibility, Rule 19');
+    expect(html).not.toContain('Rule 15');
+    expect(html).toContain('data-line="radarAlone" data-cites="19(d)"');
+    expect(html).toContain('data-line="portForward" data-cites="19(d)(i)"');
+    expect(html).toContain('class="deciding" data-entry="rule:19a"');
+    for (const c of ['19(b)', '19(d)(ii)', '19(e)', '35(a)'])
+      expect(html).toContain(`<strong>${c}</strong>`);
+  });
+
+  for (const { id, situation } of ENCOUNTER_PRESETS)
+    it(`${id}: no give-way or stand-on label, and no lights to see`, () => {
+      const html = render(fog(id));
+      for (const role of ['give-way', 'stand-on']) {
+        expect(render(situation).includes(`badge role ${role}`), role).toBe(
+          encounterIn(BASE_JURISDICTION, situation)!.evaluation.roles.self
+            .concat(encounterIn(BASE_JURISDICTION, situation)!.evaluation.roles.other)
+            .some((r) => r.role === `role:${role}`),
+        );
+        expect(html, role).not.toContain(`badge role ${role}`);
+        expect(html, role).not.toContain(`>${catalogs.en[`role.${role}`]}<`);
+      }
+      expect(html).not.toContain('scene-pair-svg');
+      expect(html).not.toContain('encounter-bearing');
+      expect(html).toContain('data-unseen');
+      // still the preset it was
+      expect(html).toMatch(new RegExp(`aria-checked="true"[^>]*data-preset="${id}"`));
+    });
+
+  it('a duty not to impede is Rule 9, which no visibility lifts', () => {
+    const html = render(fog('channel-sail-ship'));
+    expect(html).toMatch(/data-seat="self"><span class="badge role shall-not-impede"/);
+    expect(html).toMatch(/data-cite="9\(b\)" data-live="true"/);
+  });
+
+  it('each vessel sounds her own Rule 35 signal', () => {
+    const html = render(fog('power-sail'));
+    const unseen = html.slice(html.indexOf('data-unseen'), html.indexOf('roles-panel'));
+    expect(unseen).toContain('(35(c))');
+    expect(html.slice(html.indexOf('conduct-strip'))).toContain('(35(a))');
+  });
+
+  it('under 12 m she may make another sound signal instead', () => {
+    const s = fog('power-sail');
+    const small = {
+      ...s,
+      other: { ...s.other!, fact: { ...s.other!.fact, 'fact:length_m': 9 } },
+    };
+    const html = render(small);
+    expect(html).toContain('35(j) does not oblige her');
+    expect(html).not.toContain('(35(c))');
+  });
+
+  it('not in sight is Rule 19, and says when it takes the visibility as given', () => {
+    const s = preset('crossing-starboard');
+    const unstated = {
+      ...s,
+      pair: { ...s.pair, geo: { ...s.pair!.geo, 'geo:in_sight': false } },
+    };
+    const assumed = catalogs.en['encounters.visibility.assumed']!;
+    expect(render(unstated)).toContain('data-line="radarAlone"');
+    expect(render(unstated)).toContain(assumed);
+    expect(render(fog('crossing-starboard'))).not.toContain(assumed);
+    // "in or near": one vessel in it is enough
+    const { other } = fog('crossing-starboard');
+    expect(render({ ...unstated, other })).not.toContain(assumed);
+  });
+
+  it('goes and comes back whole, and travels in the URL', () => {
+    for (const p of ENCOUNTER_PRESETS) {
+      expect(withRestricted(fog(p.id), false)).toEqual(p.situation);
+      const state = stateWith({ mode: 'encounters', encounters: { situation: fog(p.id) } });
+      expect(deserialize(serialize(state)).encounters.situation).toEqual(fog(p.id));
     }
   });
 });

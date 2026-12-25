@@ -16,8 +16,13 @@ import type {
 import { applicability, facts } from '../data/colregs';
 import { ruleOf } from '../data/cites';
 import { BASE_JURISDICTION, resolveEntries } from '../data/jurisdictions';
-import { circumstancesAppliedIn, evaluateCircumstancesIn, phasesIn } from './evaluate';
-import type { ApplicabilityData, Entry } from './types';
+import {
+  circumstancesAppliedIn,
+  evaluateCircumstancesIn,
+  evaluateSignalsIn,
+  phasesIn,
+} from './evaluate';
+import type { ApplicabilityData, Entry, FactRecord } from './types';
 
 export type Seat = 'self' | 'other';
 export const SEATS: Seat[] = ['self', 'other'];
@@ -111,6 +116,30 @@ export function decidingEntry(evaluation: CircumstancesEvaluation): string | und
       (entryIndex.get(id) as { effect?: { situation?: string } } | undefined)?.effect
         ?.situation === evaluation.situation,
   );
+}
+
+/** What Rule 35 has one vessel sound in or near restricted visibility. */
+export interface FogSignals {
+  /** the entries of the signals she shall give */
+  entries: string[];
+  /** 35(i) or 35(j), where it lets her make another sound signal instead */
+  exempt?: string;
+}
+
+export function fogSignalsIn(jurisdiction: string, facts: FactRecord): FogSignals {
+  try {
+    const { applied, displays } = evaluateSignalsIn(jurisdiction, {
+      ...facts,
+      'fact:visibility': 'visibility:restricted',
+    });
+    return {
+      entries: (displays[0]?.entries ?? []).filter((id) => ruleOf(citeOf(id)) === '35'),
+      exempt: applied.map(citeOf).find((cite) => cite === '35(i)' || cite === '35(j)'),
+    };
+  } catch (e) {
+    unlessRefusal(e);
+    return { entries: [] };
+  }
 }
 
 // --- the elimination -------------------------------------------------------
@@ -209,7 +238,7 @@ function derivedFacts(): [string, string[]][] {
   );
 }
 
-const swapped = (s: Situation): Situation | undefined =>
+export const swapped = (s: Situation): Situation | undefined =>
   s.other ? { ...s, self: s.other, other: s.self } : undefined;
 
 export interface Elimination {

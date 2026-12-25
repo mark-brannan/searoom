@@ -211,6 +211,21 @@ await page.keyboard.press('Home');
 const presetHome = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
 check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPresets > 1 && presetEnd && lastOn === 'true' && presetHome && (await presetsEl.first().getAttribute('tabindex')) === '0');
 
+// two jurisdictions (#127): picking US Inland puts her beside herself, the
+// second jurisdiction in the URL, and the pair passes axe
+await page.goto(`${base}#/sandbox?p=power&a=pushing&pos=underway&mw=1&len=30&cu=0&th=180`, { waitUntil: 'networkidle' });
+const comparePick = page.locator('.compare-pick select');
+if ((await comparePick.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await comparePick.selectOption('us/inland');
+  const compared =
+    (await settles(() => location.hash.includes('cmp=us%2Finland'))) &&
+    (await page.locator('.compare-side svg').count()) === 2;
+  const axe = await new AxeBuilder({ page }).include('.compare-panel').analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  check('Sandbox compares two jurisdictions side by side, axe clean', compared && serious.length === 0);
+} else check('Sandbox comparison picker renders', false);
+
 // Encounters: the bearing view's dial turns the target, so she leaves the
 // preset and her heading travels in the URL
 await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
@@ -289,6 +304,60 @@ if ((await page.locator('.water-rules').waitFor({ timeout: 5000 }).then(() => tr
       )),
   );
 } else check('Encounters water rules render', false);
+
+// Encounters manoeuvre guidance (searoom#129): the vessel standing on steps
+// through Rule 17, and the plan's arrows and the panel's lines follow
+await page.goto(`${base}#/encounters/crossing-port`, { waitUntil: 'networkidle' });
+if ((await page.locator('.manoeuvre-key').waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const stage = async (cite) => {
+    await page.locator(`.manoeuvre-key [data-step="${cite}"]`).click();
+    return page.evaluate(() => {
+      const heading = (kind) =>
+        document.querySelector(`.manoeuvre-overlay [data-manoeuvre="${kind}"]`)?.dataset.heading;
+      const line = (kind) =>
+        document.querySelector(`.roles-panel .manoeuvre-line.${kind}`)?.dataset.cites;
+      return [heading('lawful'), line('lawful'), heading('prohibited'), line('prohibited')].join('|');
+    });
+  };
+  check(
+    'Encounters manoeuvre: Rule 17 steps through hold, may act, shall act',
+    (await stage('17(a)(i)')) === '0|17(a)(i) 15(a)|330|17(a)(i)' &&
+      (await stage('17(a)(ii)')) === '90|17(a)(ii)|330|17(c)' &&
+      (await stage('17(b)')) === '90|17(b)|0|17(b)',
+  );
+} else check('Encounters manoeuvre guidance renders', false);
+
+// Encounters in restricted visibility (searoom#131): the crossing goes from
+// Rule 15 to Rule 19, the radar picture takes the plan's place, the preset
+// stands, and it comes back in sight as it was
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const fogChip = page.locator('[data-visibility="restricted"]');
+if ((await fogChip.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await fogChip.click();
+  const fogged = await settles(
+    () =>
+      /Rule 19/.test(document.querySelector('.roles-panel .verdict')?.textContent ?? '') &&
+      document.querySelector('.radar-plot [data-echo]') != null &&
+      document.querySelector('[data-unseen]') != null &&
+      document.querySelector('.encounter-bearing, .badge.role.give-way') == null &&
+      document.querySelector('.encounter-presets [aria-checked="true"]')?.dataset.preset ===
+        'crossing-starboard',
+  );
+  const axe = await new AxeBuilder({ page }).include('.encounters').analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  await page.locator('[data-visibility="in-sight"]').click();
+  check(
+    'Encounters in fog: Rule 15 gives way to Rule 19 on radar, and back, axe clean',
+    fogged &&
+      serious.length === 0 &&
+      (await settles(
+        () =>
+          /^#\/encounters\/crossing-starboard(\?|$)/.test(location.hash) &&
+          document.querySelector('.badge.role.give-way') != null,
+      )),
+  );
+} else check('Encounters visibility control renders', false);
 
 // No text cut off under the pseudo-locale, at phone and desktop width. A page
 // of its own, so what these visits store reaches no check above.

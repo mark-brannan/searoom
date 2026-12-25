@@ -51,6 +51,15 @@ export function applyPatch(s: AppState, p: Patch): AppState {
   ) {
     next.corpus = defaultCorpusFor(p.jurisdiction);
   }
+  // switching to the jurisdiction she is compared against swaps the pair, so
+  // the comparison stays on and its picker can still turn it off
+  if (
+    p.jurisdiction !== undefined &&
+    p.jurisdiction !== s.jurisdiction &&
+    p.jurisdiction === next.sandbox.compare
+  ) {
+    next.sandbox = { ...next.sandbox, compare: s.jurisdiction };
+  }
   return next;
 }
 

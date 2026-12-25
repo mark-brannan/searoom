@@ -12,7 +12,7 @@ import { PRESETS } from '../data/presets';
 import { ruleOf } from '../data/cites';
 import { JURISDICTION_IDS, resolveEntries } from '../data/jurisdictions';
 import { ENCOUNTER_RULES, citeOf, encounterIn, verdictOf } from '../engine/encounter';
-import { withVesselFacts } from '../engine/situation';
+import { sightingOf, withVesselFacts } from '../engine/situation';
 import type { Situation } from '../engine/situation';
 import type { FactRecord } from '../engine/types';
 
@@ -57,6 +57,12 @@ describe('every encounter fixture renders its roles and the deciding paragraph',
       const v = verdictOf(encounterIn(J, c.situation)!.evaluation);
       expect(badge(html, 'self')).toBe((v.self?.role ?? 'role:none').replace('role:', ''));
       expect(badge(html, 'other')).toBe((v.other?.role ?? 'role:none').replace('role:', ''));
+      if (sightingOf(c.situation) === 'restricted') {
+        // no Rule of Section II is in play, so none is gone through
+        expect(html).toContain('class="deciding" data-entry="rule:19a"');
+        expect(html).toContain('data-line="noRoles"');
+        return;
+      }
       if (v.by) {
         expect(html).toContain(`class="deciding" data-entry="${v.by}"`);
         expect(html).toContain(

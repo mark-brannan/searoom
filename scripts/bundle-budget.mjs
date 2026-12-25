@@ -26,11 +26,18 @@ import { gzipSync } from 'node:zlib';
 // index and its styles; measured 596127 B). And channels and traffic lanes
 // (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
-// which gzips the same files 1523 B larger).
-// The ceiling sums both branches' raises over the shared 595400 B: this
-// branch's +5240 B (600640) and main's +2100 B (597500); not re-measured.
-// And the en-XA pseudo-locale (#114, +669 B in CI, ceiling raised 700 B).
-const CEILING = { main: 125757, total: 603440 };
+// which gzips the same files 1523 B larger). And the en-XA pseudo-locale
+// (#114, +669 B in CI, so about 597919 B together). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; merged measure 597372 B on Node 22.22, so about 598895 B
+// in CI). And manoeuvre guidance (#129: the guidance and its plan overlay,
+// the signal player the mode now loads, and the lines in both languages;
+// merged measure 607378 B on Node 22.22, so about 608900 B in CI). And
+// restricted visibility (#131: the radar picture, Rule 19's lines and Rule
+// 35's signals in the mode, in both languages; measured 612227 B on Node
+// 22.22, so about 613750 B in CI). And this branch's my boat and her cheat
+// sheet (#121, +5240 B, summed with the raises above; not re-measured).
+const CEILING = { main: 125757, total: 619240 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
