@@ -21,8 +21,10 @@ import { gzipSync } from 'node:zlib';
 // +6396 B: nav-wright's day-shape placement and its Annex I sizing; measured
 // 589167 B, the two together). And the roles panel (#128, +7253 B: the
 // verdict, the conduct strip, the elimination and the compliance verb it
-// reads phases from, with their strings in both languages).
-const CEILING = { main: 125757, total: 597800 };
+// reads phases from, with their strings in both languages). And the Rules
+// reference's day-shape figures (#85, +919 B: the figure index and its
+// styles).
+const CEILING = { main: 125757, total: 598700 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
