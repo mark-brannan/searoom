@@ -164,6 +164,32 @@ for (const width of [360, 1280]) {
   const beforeAnswer = await settled(() => text('#root'));
   if (hasOption) await option.click();
   check(`${width}px quiz answer changes the page`, hasOption && (await changes(() => text('#root'), beforeAnswer)));
+
+  // Identify's third step: where she bears turns each candidate into a verdict
+  await page.goto(`${base}#/identify`, { waitUntil: 'networkidle' });
+  await page.locator('.color-btn').nth(1).click();
+  await page.locator('[data-step="bearing"]').selectOption('starboard-bow');
+  check(
+    `${width}px identify names own ship's part on a steady bearing`,
+    await page.locator('[data-verdict="give-way"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false),
+  );
+
+  // each kind of encounter question takes an answer and cites its Rule (#130)
+  for (const kind of ['verdict', 'sighting', 'action']) {
+    await page.goto(`${base}#/quiz/1/1?dir=${kind}`, { waitUntil: 'networkidle' });
+    const options = page.locator('.quiz-option');
+    await options.first().waitFor({ timeout: 5000 }).catch(() => {});
+    await options.first().click();
+    const answered = await page.locator('.quiz-option.right').count() === 1;
+    const says = await page.locator('.quiz-feedback').first().innerText().catch(() => '');
+    check(`${width}px ${kind} question answers, citing its Rule`, answered && /\d+\(/.test(says));
+    if (width === 1280) {
+      const axe = await new AxeBuilder({ page }).analyze();
+      const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+      check(`${kind} question axe: zero serious or critical violations`, serious.length === 0);
+    }
+  }
 }
 await page.setViewportSize({ width: 1280, height: 720 });
 

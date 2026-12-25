@@ -26,6 +26,9 @@ import {
   saveProgress,
 } from '../engine/quizProgress';
 import type { Progress } from '../engine/quizProgress';
+import { QuizDirections } from '../components/QuizDirections';
+import { EncounterQuiz } from './EncounterQuiz';
+import { isEncounterKind } from '../engine/encounterQuiz';
 import { RuleParagraphs } from '../components/RuleParagraphs';
 import { QUIZ_MODES } from '../state/urlState';
 import { usePatch, useJurisdiction, useSlice } from '../state/store';
@@ -199,6 +202,11 @@ function ProgressPanel({
 }
 
 export function Quiz() {
+  const { direction } = useSlice('quiz');
+  return isEncounterKind(direction) ? <EncounterQuiz kind={direction} /> : <LightQuiz />;
+}
+
+function LightQuiz() {
   const jurisdiction = useJurisdiction();
   const quiz = useSlice('quiz');
   const patchApp = usePatch();
@@ -392,25 +400,7 @@ export function Quiz() {
         <h2>
           <FormattedMessage id="quiz.title" />
         </h2>
-        <div
-          className="chips"
-          role="radiogroup"
-          aria-label={intl.formatMessage({ id: 'quiz.direction.label' })}
-        >
-          {([false, true] as const).map((r) => (
-            <button
-              key={String(r)}
-              className={`chip${reverse === r ? ' active' : ''}`}
-              role="radio"
-              aria-checked={reverse === r}
-              onClick={() => {
-                clearAnswer();
-                patch({ direction: r ? 'reverse' : 'forward' });
-              }}
-            >
-              <FormattedMessage id={r ? 'quiz.reverse.name' : 'quiz.forward.name'} />
-            </button>
-          ))}
+        <QuizDirections onPick={clearAnswer}>
           {mode !== 'exam' && (
             <span style={{ marginLeft: 'auto', color: 'var(--dim)' }}>
               <FormattedMessage
@@ -419,7 +409,7 @@ export function Quiz() {
               />
             </span>
           )}
-        </div>
+        </QuizDirections>
         <div
           className="chips"
           role="radiogroup"
