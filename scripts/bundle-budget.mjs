@@ -19,8 +19,10 @@ import { gzipSync } from 'node:zlib';
 // 579879 B). And the encounter playback (#96, +2796 B: the kinematics, the
 // player and its strings; measured 583178 B). And the Sandbox by day (#85,
 // +6396 B: nav-wright's day-shape placement and its Annex I sizing; measured
-// 589167 B, the two together).
-const CEILING = { main: 125757, total: 590500 };
+// 589167 B, the two together). And the roles panel (#128, +7253 B: the
+// verdict, the conduct strip, the elimination and the compliance verb it
+// reads phases from, with their strings in both languages).
+const CEILING = { main: 125757, total: 597800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
