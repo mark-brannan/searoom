@@ -58,7 +58,7 @@ function expectsEntry(expect: (string | { entry: string })[], entryId: string): 
  * that exercises it (REQ-VERIFY-3 guarantees one exists for every entry).
  */
 export function factsForEntry(entryId: string): FactRecord | undefined {
-  return fixtures.cases.find((c) => expectsEntry(c.expect, entryId))?.facts;
+  return casesForEntry(entryId)[0]?.facts;
 }
 
 /** The jurisdiction whose fixtures exercise an entry, if one is pinned. */
