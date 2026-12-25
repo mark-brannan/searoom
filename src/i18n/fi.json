@@ -257,7 +257,7 @@
   "identify.ask.sidelights.green": "Vihreä",
   "identify.ask.sidelights.both": "Punainen ja vihreä",
   "identify.ask.others": "Muita valoja näiden lisäksi?",
-  "identify.ambiguity": "{members} näyttävät samat valot {aspect}. Ne eroavat siinä, {differ}, mitä valot eivät sieltä näytä.",
+  "identify.ambiguity": "{count, plural, one {{members} näyttää useammassa kuin yhdessä tapauksessa} other {{members} näyttävät}} samat valot {aspect}. Ne eroavat siinä, {differ}, mitä valot eivät sieltä näytä.",
   "identify.ambiguity.parted": "Ne näyttävät erilaisilta {aspects}.",
   "identify.ambiguity.more": "{count, plural, one {# muu} other {# muuta}}",
   "identify.axis.activity": "mitä alus tekee",

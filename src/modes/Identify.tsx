@@ -426,43 +426,45 @@ export function Identify() {
                 )}
             </p>
           )}
-          {groups.map((gr) => (
-            <p className="elim ambiguity" key={gr.aspects.join()}>
-              <FormattedMessage
-                id="identify.ambiguity"
-                values={{
-                  aspect: list(
-                    gr.aspects.map((a) =>
-                      intl.formatMessage({ id: `aspect.${a}` }),
-                    ),
-                  ),
-                  members: list(
-                    few(gr.members.map((m) => shortName(intl, m.facts))),
-                  ),
-                  differ: list(
-                    gr.differ.map((d) =>
-                      intl.formatMessage({ id: `identify.axis.${d}` }),
-                    ),
-                  ),
-                }}
-              />
-              {gr.partedFrom.length > 0 && (
-                <>
-                  {' '}
-                  <FormattedMessage
-                    id="identify.ambiguity.parted"
-                    values={{
-                      aspects: list(
-                        gr.partedFrom.map((a) =>
-                          intl.formatMessage({ id: `aspect.${a}` }),
-                        ),
+          {groups.map((gr) => {
+            const names = few(gr.members.map((m) => shortName(intl, m.facts)));
+            return (
+              <p className="elim ambiguity" key={gr.aspects.join()}>
+                <FormattedMessage
+                  id="identify.ambiguity"
+                  values={{
+                    aspect: list(
+                      gr.aspects.map((a) =>
+                        intl.formatMessage({ id: `aspect.${a}` }),
                       ),
-                    }}
-                  />
-                </>
-              )}
-            </p>
-          ))}
+                    ),
+                    count: names.length,
+                    members: list(names),
+                    differ: list(
+                      gr.differ.map((d) =>
+                        intl.formatMessage({ id: `identify.axis.${d}` }),
+                      ),
+                    ),
+                  }}
+                />
+                {gr.partedFrom.length > 0 && (
+                  <>
+                    {' '}
+                    <FormattedMessage
+                      id="identify.ambiguity.parted"
+                      values={{
+                        aspects: list(
+                          gr.partedFrom.map((a) =>
+                            intl.formatMessage({ id: `aspect.${a}` }),
+                          ),
+                        ),
+                      }}
+                    />
+                  </>
+                )}
+              </p>
+            );
+          })}
           {candidates.map((c, i) => (
             <div className="candidate" key={i}>
               <FormattedMessage

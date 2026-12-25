@@ -257,7 +257,7 @@
   "identify.ask.sidelights.green": "Green",
   "identify.ask.sidelights.both": "Red and green",
   "identify.ask.others": "Any other light, apart from those?",
-  "identify.ambiguity": "{members} show these same lights {aspect}. They differ in {differ}, which the lights don't show from there.",
+  "identify.ambiguity": "{count, plural, one {{members}, in more than one case, shows} other {{members} show}} these same lights {aspect}. They differ in {differ}, which the lights don't show from there.",
   "identify.ambiguity.parted": "They look different {aspects}.",
   "identify.ambiguity.more": "{count} more",
   "identify.axis.activity": "what she is doing",
