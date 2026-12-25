@@ -216,3 +216,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t034521z
 - searoom#349: a day-shape figure shows once beside its first spelled paragraph and leaves the rule's collapsed list; bundle ceiling raised to 596400 by the measured cost ([#349](https://github.com/mark-brannan/searoom/pull/349))
+
+### 20261225t034922z
+- bundle total ceiling set to 625723: 595927 B measured on the merged head plus 5% Undo: restore 607299 in scripts/bundle-budget.mjs ([#297](https://github.com/mark-brannan/searoom/pull/297))
