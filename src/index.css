@@ -909,6 +909,23 @@ select {
   margin-top: 8px;
 }
 
+/* a paragraph with its day-shape figures beside it, under it when narrow */
+.rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 12px;
+}
+
+.rule-row > .rule-text {
+  flex: 1 1 320px;
+}
+
+.rule-figure {
+  flex: 0 1 220px;
+  margin: 0 0 8px;
+}
+
 details summary {
   cursor: pointer;
   color: var(--dim);
