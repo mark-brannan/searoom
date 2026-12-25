@@ -212,6 +212,21 @@ await page.keyboard.press('Home');
 const presetHome = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
 check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPresets > 1 && presetEnd && lastOn === 'true' && presetHome && (await presetsEl.first().getAttribute('tabindex')) === '0');
 
+// two jurisdictions (#127): picking US Inland puts her beside herself, the
+// second jurisdiction in the URL, and the pair passes axe
+await page.goto(`${base}#/sandbox?p=power&a=pushing&pos=underway&mw=1&len=30&cu=0&th=180`, { waitUntil: 'networkidle' });
+const comparePick = page.locator('.compare-pick select');
+if ((await comparePick.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await comparePick.selectOption('us/inland');
+  const compared =
+    (await settles(() => location.hash.includes('cmp=us%2Finland'))) &&
+    (await page.locator('.compare-side svg').count()) === 2;
+  const axe = await new AxeBuilder({ page }).include('.compare-panel').analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  check('Sandbox compares two jurisdictions side by side, axe clean', compared && serious.length === 0);
+} else check('Sandbox comparison picker renders', false);
+
 // Encounters: the bearing view's dial turns the target, so she leaves the
 // preset and her heading travels in the URL
 await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });

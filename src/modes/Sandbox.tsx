@@ -16,6 +16,7 @@ import { DisplayChips } from '../components/DisplayChips';
 import { RulesPanel } from '../components/RulesPanel';
 import { DataDrawer, displayRecords } from '../components/DataDrawer';
 import { TowScene } from '../components/TowScene';
+import { JurisdictionCompare, lightsOf } from '../components/JurisdictionCompare';
 import { useDisplayText } from '../components/displayText';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { evaluateMembers, groupOf, leadRecord } from '../engine/group';
@@ -127,13 +128,10 @@ export function Sandbox() {
 
   const display = evaln.displays[current];
   const day = isDay(facts);
-  const lights = useMemo(() => {
-    if (!display) return [];
-    const additionLights = evaln.optionalAdditions
-      .filter((a) => sb.additionsOn.includes(a.id))
-      .flatMap((a) => a.lights);
-    return [...display.lights, ...additionLights];
-  }, [display, evaln, sb.additionsOn]);
+  const lights = useMemo(
+    () => lightsOf(evaln, current, sb.additionsOn),
+    [evaln, current, sb.additionsOn],
+  );
   // by day, her display's shapes and those of any addition switched on (28's
   // cylinder is one)
   const shapes = useMemo(() => {
@@ -231,10 +229,28 @@ export function Sandbox() {
     </section>
   );
 
+  // the same vessel under a second jurisdiction, beside this one
+  const compare = (
+    <JurisdictionCompare
+      jurisdiction={jurisdiction}
+      compare={sb.compare}
+      onCompare={(c) => patch({ compare: c })}
+      facts={facts}
+      record={lead.facts}
+      lights={lights}
+      displayIndex={current}
+      additionsOn={sb.additionsOn}
+      theta={sb.theta}
+      onTheta={(theta) => patch({ theta })}
+      sky={sb.sky}
+    />
+  );
+
   const layoutEl = layout === 'c' ? (
     <LayoutC
       scene={scene}
       tow={tow}
+      compare={compare}
       bearing={bearing}
       arcs={arcs}
       arcsShown={arcsShown}
@@ -248,6 +264,7 @@ export function Sandbox() {
     <LayoutA
       scene={scene}
       tow={tow}
+      compare={compare}
       bearing={bearing}
       bearingShown={sb.bearingAside}
       arcs={arcs}
@@ -269,6 +286,7 @@ export function Sandbox() {
 type Pieces = {
   scene: ReactNode;
   tow: ReactNode;
+  compare: ReactNode;
   bearing: ReactNode;
   arcs: ReactNode;
   arcsShown: boolean;
@@ -282,6 +300,7 @@ type Pieces = {
 function LayoutA({
   scene,
   tow,
+  compare,
   bearing,
   bearingShown,
   arcs,
@@ -320,6 +339,7 @@ function LayoutA({
         <div className="sandbox-stage">
           {scene}
           {tow}
+          {compare}
         </div>
         <div className="sandbox-side">
           {bearing}
@@ -347,6 +367,7 @@ function LayoutA({
 function LayoutC({
   scene,
   tow,
+  compare,
   bearing,
   arcs,
   arcsShown,
@@ -375,6 +396,7 @@ function LayoutC({
       </div>
       {tow}
       {bearing}
+      {compare}
       {chips}
       <div className="fact-row">
         <FactControls />
