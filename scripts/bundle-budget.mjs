@@ -26,7 +26,8 @@ import { gzipSync } from 'node:zlib';
 // index and its styles; measured 596127 B). Identify merged with all of the
 // above measures 596862 B; the total ceiling is that plus 5%. And channels and
 // traffic lanes (#132, +1197 B: three presets, the Rule 9 and 10 lines in both
-// languages) fit well inside that 5% headroom.
+// languages) and the en-XA pseudo-locale (#114, +669 B in CI) fit well inside
+// that 5% headroom.
 const CEILING = { main: 125757, total: 626705 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
