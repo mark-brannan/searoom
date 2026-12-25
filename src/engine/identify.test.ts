@@ -208,6 +208,17 @@ describe("identify: the what's-at-the-masthead questions", () => {
     ).toBe(true);
   });
 
+  it('a combined lantern answers as red and green sidelights', () => {
+    const cs = identifyByAnswers({
+      masthead: [],
+      sidelights: 'both',
+      others: [w],
+    });
+    expect(
+      cs.some((c) => JSON.stringify(c.display).includes('light:sidelights')),
+    ).toBe(true);
+  });
+
   it('nothing answered yet is no candidates', () => {
     expect(
       identifyByAnswers({ masthead: [], sidelights: 'none', others: [] }),
