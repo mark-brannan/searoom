@@ -138,7 +138,7 @@ describe('scene text equivalent: the profile', () => {
 describe('scene text equivalent: the views', () => {
   const { facts, lights } = at('ship');
 
-  it('says what the sandbox-power-60m golden’s lights-only aside draws', () => {
+  it('says what the 60 m power vessel’s lights-only aside draws', () => {
     // white high on the left, green low in the middle, white on the right
     const f = { ...factsOf('ship'), 'fact:length_m': 60 };
     const d = evaluateSignalsIn(jurisdiction, f).displays[0]!;
