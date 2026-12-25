@@ -38,12 +38,25 @@ describe('URL state round-trip', () => {
         sky: 40,
         bearingAside: false,
         drawer: true,
+        compare: 'us/inland',
       },
       signpost: 'eu-cevni',
       locale: 'fi',
       corpus: 'intl@2016.es.boe',
     });
     expect(deserialize(serialize(state))).toEqual(state);
+  });
+
+  it('names a second jurisdiction to compare in one key, off when empty or unknown', () => {
+    expect(serialize(DEFAULT_STATE)).not.toContain('cmp=');
+    expect(deserialize('#/sandbox?cmp=us%2Finland').sandbox.compare).toBe('us/inland');
+    expect(deserialize('#/sandbox?cmp=narnia').sandbox.compare).toBe('');
+    expect(
+      deserialize('#/sandbox?j=us%2Finland&cmp=us%2Finland').sandbox.compare,
+    ).toBe('');
+    expect(serialize(stateWith({ sandbox: { compare: 'us/inland' } }))).toContain(
+      'cmp=us%2Finland',
+    );
   });
 
   it('opens on the 3D view, black sky, hull plain to see, unless the URL says otherwise', () => {

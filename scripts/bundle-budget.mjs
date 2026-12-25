@@ -28,8 +28,10 @@ import { gzipSync } from 'node:zlib';
 // which gzips the same files 1523 B larger). And colregs 0.3.14 with
 // colregs-engine 0.1.14 from npm (the new entries; merged measure 597037 B
 // on Node 22.22, about 598560 B on CI). And the en-XA pseudo-locale
-// (#114, +669 B in CI, so about 599229 B together).
-const CEILING = { main: 125757, total: 599600 };
+// (#114, +669 B in CI, so about 599229 B together). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; +976 B in CI, so about 600205 B together).
+const CEILING = { main: 125757, total: 600800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
