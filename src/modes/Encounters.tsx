@@ -6,11 +6,13 @@
 // them, every key of the record as a control (searoom#95), the derived ones
 // following what they are derived from. Between them, the roles panel
 // (searoom#128): which encounter this is, who gives way and by which
-// paragraph, what own ship must do now and why not another verdict; in a
-// channel or a traffic scheme, the paragraphs of its Rule (searoom#132); then
-// the entries that fired, and the raw record and evaluation in the drawer.
+// paragraph, the manoeuvre that asks for and the one it bars, both drawn on
+// the plan (searoom#129), what own ship must do now and why not another
+// verdict; in a channel or a traffic scheme, the paragraphs of its Rule
+// (searoom#132); then the entries that fired, and the raw record and
+// evaluation in the drawer.
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   BearingView,
@@ -35,10 +37,13 @@ import { placeLights } from '../render/navWright';
 import { useSceneLabels } from '../components/Scene';
 import { SituationControls } from '../components/SituationControls';
 import { RolesPanel } from '../components/RolesPanel';
+import { ManoeuvreOverlay } from '../components/ManoeuvreOverlay';
+import { ManoeuvreKey, ManoeuvreLines } from '../components/ManoeuvreGuidance';
 import { RulesPanel } from '../components/RulesPanel';
 import { WaterRules } from '../components/WaterRules';
 import { DataDrawer } from '../components/DataDrawer';
 import { encounterIn } from '../engine/encounter';
+import { currentStep, guidanceFor, windFrom } from '../engine/manoeuvre';
 import { rovingKeyDown } from '../components/roving';
 import { situationPairs } from '../state/urlState';
 import { usePatch, useJurisdiction, useSlice } from '../state/store';
@@ -132,9 +137,14 @@ export function Encounters() {
       patchApp({ encounters: { direct: d, situation: withDerived(s, d) } }),
     [patchApp],
   );
+  // the stage of Rule 17 picked under the plan; a new preset opens afresh
+  const [stage, setStage] = useState<string | null>(null);
   // a preset is a whole situation: nothing in it is set directly
   const pickPreset = useCallback(
-    (s: Situation) => patchApp({ encounters: { situation: s, direct: [] } }),
+    (s: Situation) => {
+      setStage(null);
+      patchApp({ encounters: { situation: s, direct: [] } });
+    },
     [patchApp],
   );
   const labels = useSceneLabels();
@@ -168,10 +178,27 @@ export function Encounters() {
     () => encounterIn(jurisdiction, situation),
     [jurisdiction, situation],
   );
+  const guidance = useMemo(
+    () => encounter && guidanceFor(jurisdiction, situation, encounter),
+    [jurisdiction, situation, encounter],
+  );
+  const steps = guidance && 'steps' in guidance ? guidance : null;
+  // the stage picked, or the one the engine finds her at
+  const step =
+    steps?.steps.find((x) => x.cite === stage) ??
+    steps?.steps.find((x) => x.cite === currentStep(steps, encounter!));
+  const wind = useMemo(() => windFrom(situation), [situation]);
   // a record the engine refuses says so, never a silently missing panel
   const verdict = encounter ? (
     <>
-      <RolesPanel situation={situation} encounter={encounter} jurisdiction={jurisdiction} />
+      <RolesPanel situation={situation} encounter={encounter} jurisdiction={jurisdiction}>
+        <ManoeuvreLines
+          guidance={guidance!}
+          step={step}
+          jurisdiction={jurisdiction}
+          lengthM={Number(situation[steps?.seat ?? 'self']?.fact['fact:length_m'] ?? 50)}
+        />
+      </RolesPanel>
       <WaterRules
         situation={situation}
         evaluation={encounter.evaluation}
@@ -260,21 +287,41 @@ export function Encounters() {
           <h2>
             <FormattedMessage id="encounters.plan.title" />
           </h2>
-          <SceneView
-            own={own}
-            target={target}
-            relativeBearing={scene.relativeBearing}
-            rangeM={scene.rangeM}
-            cpa={scene.cpa}
-            env={scene.env}
-            labels={sceneLabels}
-            vectorMinutes={VECTOR_MINUTES}
-          />
+          <div className="encounter-plan-stack">
+            <SceneView
+              own={own}
+              target={target}
+              relativeBearing={scene.relativeBearing}
+              rangeM={scene.rangeM}
+              cpa={scene.cpa}
+              env={scene.env}
+              labels={sceneLabels}
+              vectorMinutes={VECTOR_MINUTES}
+            />
+            <ManoeuvreOverlay
+              step={step}
+              wind={wind}
+              own={own}
+              target={target}
+              relativeBearing={scene.relativeBearing}
+              rangeM={scene.rangeM}
+            />
+          </div>
+          {steps && step && <ManoeuvreKey guidance={steps} step={step} onStep={setStage} />}
           <p className="encounter-legend">
             <FormattedMessage
               id="encounters.plan.legend"
               values={{ minutes: VECTOR_MINUTES }}
             />
+            {wind && (
+              <>
+                {' '}
+                <FormattedMessage
+                  id="encounters.manoeuvre.windNote"
+                  values={{ spread: Math.round(wind.spreadDeg) }}
+                />
+              </>
+            )}
           </p>
         </section>
         <section className="panel bearing-panel encounter-bearing">

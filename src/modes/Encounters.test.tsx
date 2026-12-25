@@ -135,8 +135,8 @@ describe('Encounters scene', () => {
       const planOnly = planSvg.slice(0, planSvg.indexOf('</svg>'));
       expect(planOnly.match(/opacity="0.35"/g)?.length).toBe(rings);
       expect(html).toMatch(new RegExp(`aria-checked="true"[^>]*data-preset="${p.id}"`));
-      // one encounter preset on; the vessel presets below are their own groups
-      const gallery = html.slice(0, html.indexOf('situation-controls'));
+      // one encounter preset on; the groups below the gallery are their own
+      const gallery = html.slice(0, html.indexOf('encounter-readout'));
       expect(gallery.match(/aria-checked="true"/g)?.length).toBe(1);
       expect(html).toContain('encounter-bearing');
     });
