@@ -213,3 +213,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t034205z
 - searoom#287: Flashcards filter uses jurisdiction.short names; Arrangement option reads 'Vertical, top to bottom'; preset names unclamped; clip check judges a select's shown option Undo: git revert ([#287](https://github.com/mark-brannan/searoom/pull/287))
+
+### 20261225t034521z
+- searoom#349: a day-shape figure shows once beside its first spelled paragraph and leaves the rule's collapsed list; bundle ceiling raised to 596400 by the measured cost ([#349](https://github.com/mark-brannan/searoom/pull/349))
