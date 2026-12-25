@@ -231,3 +231,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t043113z
 - preset thumbnails zoom out to hold a high light rather than clip it Undo: revert the fix commit ([#313](https://github.com/mark-brannan/searoom/pull/313))
+
+### 20261225t044338z
+- Manoeuvre drawing uses its own sizes, labelled as such: at least 30 degrees, 0.5 nm or half the range, 45 degrees off the wind Under the Inland Rules the same manoeuvres are drawn, and the Rule 34 signal is named and played from the side the other vessel is left on, as Inland 34(a)(i) and 34(c)(i) word it The wind arrow is derived from each vessel's wind side, with its spread stated The arrows are an overlay in searoom, not a nav-wright change A vessel both standing on and not to impede gets an 8(f)(i) stage first Total bundle ceiling raised to 608500 B Undo: revert or edit src/engine/manoeuvre.ts ([#352](https://github.com/mark-brannan/searoom/pull/352))
