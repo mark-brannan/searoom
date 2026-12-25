@@ -38,7 +38,7 @@ function drawnText(intl: IntlShape, m: Manoeuvre): string {
   if (!m.cpa) return turn;
   return intl.formatMessage(
     { id: 'encounters.manoeuvre.passing' },
-    { turn, nm: (m.cpa.cpaM / NM).toFixed(1), ahead: String(m.ahead) },
+    { turn, nm: intl.formatNumber(m.cpa.cpaM / NM, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), ahead: String(m.ahead) },
   );
 }
 
