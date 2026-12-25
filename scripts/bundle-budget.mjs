@@ -33,8 +33,8 @@ import { gzipSync } from 'node:zlib';
 // the signal player the mode now loads, and the lines in both languages;
 // merged measure 607378 B on Node 22.22, so about 608900 B in CI). And
 // restricted visibility (#131: the radar picture, Rule 19's lines and Rule
-// 35's signals in the mode, in both languages; measured 612151 B on Node
-// 22.22, so about 613675 B in CI).
+// 35's signals in the mode, in both languages; measured 612246 B on Node
+// 22.22, so about 613770 B in CI).
 const CEILING = { main: 125757, total: 614000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
