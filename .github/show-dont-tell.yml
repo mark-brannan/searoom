@@ -9,5 +9,6 @@ paths:
   - "index.html"
   - "public/**"       # icons, og image
 checkout: ~/searoom                                 # the user's local clone
-install: corepack npm@10.9.8 ci             # npm 9 cannot read the override in package.json
+# npm 9 cannot read the override in package.json. Node 25+ has no corepack and ships a newer npm.
+install: $(command -v corepack >/dev/null && echo corepack npm@10.9.8 || echo npm) ci
 serve: npm run dev -- --strictPort --port {port}    # {port} = 10000 + PR number
