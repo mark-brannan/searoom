@@ -34,6 +34,12 @@ describe('settings persistence', () => {
     expect(loadSettings()).toEqual({ locale: 'fi', jurisdiction: other });
   });
 
+  it('keeps the stored locale when a pseudo link sets en-XA', () => {
+    saveSettings({ locale: 'fi', jurisdiction: other });
+    saveSettings({ locale: 'en-XA', jurisdiction: other });
+    expect(loadSettings().locale).toBe('fi');
+  });
+
   it('fills what the URL leaves out', () => {
     saveSettings({ locale: 'fi', jurisdiction: other });
     const s = stateFromHash('');

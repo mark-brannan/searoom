@@ -25,11 +25,12 @@ import { gzipSync } from 'node:zlib';
 // index and its styles; measured 596127 B). And channels and traffic lanes
 // (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
-// which gzips the same files 1523 B larger).
+// which gzips the same files 1523 B larger). And the en-XA pseudo-locale
+// (#114, +669 B in CI, so about 597919 B together).
 // And nav-wright 43a57d6 (its oared hulls and Annex I placement), with all of
-// the above: measured 602942 B on Node 22.22. The total ceiling is that
-// measure plus CI's Node 22.24 gzip margin (~1.5 KB), not plus 5%.
-const CEILING = { main: 125757, total: 604500 };
+// the above: about 605000 B in CI. The total ceiling is that measure plus a
+// small margin, not plus 5%.
+const CEILING = { main: 125757, total: 605300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
