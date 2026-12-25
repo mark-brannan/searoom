@@ -307,10 +307,10 @@ export function EntryPage({ page }: { page: ReviewPage }) {
                 type="button"
                 onClick={() => {
                   setCopyFailed(false);
-                  navigator.clipboard
                   Promise.resolve()
                     .then(() => navigator.clipboard.writeText(recordJson(page)))
                     .catch(() => setCopyFailed(true));
+                }}
               >
                 Copy the record
               </button>
