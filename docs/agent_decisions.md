@@ -225,3 +225,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t042102z
 - searoom: centre phone summary text with align-content on a list item, not a flex row inside each summary Undo: git revert ([#351](https://github.com/mark-brannan/searoom/pull/351))
+
+### 20261225t043101z
+- searoom#313 closes #174; the 3D profile pose stays on card 179171149966ad5eb1 Undo: reopen searoom#174 ([#313](https://github.com/mark-brannan/searoom/pull/313))
