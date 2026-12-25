@@ -20,10 +20,12 @@ import { gzipSync } from 'node:zlib';
 // placement and its Annex I sizing, measured 586275 B). And the roles panel
 // (#128, +7253 B over main's 586275 B: the verdict, the conduct strip,
 // the elimination and the compliance verb it reads phases from, with their
-// strings in both languages; measured 593528 B). And the 3D view's Sea and
-// lights-only controls (#93), which took CI's total past the ceiling main had
-// nearly reached; measured 595447 B.
-const CEILING = { main: 125757, total: 597300 };
+// strings in both languages; measured 593528 B). And the Rules reference's
+// day-shape figures (#85, +919 B over main's 595208 B in CI: the figure
+// index and its styles; measured 596127 B). And the 3D view's Sea and
+// lights-only controls (#93), about 265 B over that (main and this head
+// measured side by side).
+const CEILING = { main: 125757, total: 598200 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
