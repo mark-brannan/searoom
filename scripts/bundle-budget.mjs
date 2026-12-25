@@ -20,7 +20,8 @@ import { gzipSync } from 'node:zlib';
 // placement and its Annex I sizing, measured 586275 B). And the roles panel
 // (#128, +7253 B over main's 586275 B: the verdict, the conduct strip,
 // the elimination and the compliance verb it reads phases from, with their
-// strings in both languages; measured 593528 B).
+// strings in both languages; measured 593528 B). And the en-XA
+// pseudo-locale (#114; measured 594302 B together).
 const CEILING = { main: 125757, total: 595400 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
