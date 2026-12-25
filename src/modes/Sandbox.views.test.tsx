@@ -9,7 +9,7 @@ import { Sandbox } from './Sandbox';
 import { catalogs } from '../i18n';
 import { DEFAULT_STATE, stateWith } from '../state/urlState';
 import { useApp } from '../state/store';
-import type { SandboxView, View } from '../state/urlState';
+import type { AppState, SandboxView, View } from '../state/urlState';
 
 function render(view: View, extra: Partial<SandboxView> = {}): string {
   // server rendering reads the store's initial snapshot, not its live one
@@ -105,6 +105,67 @@ describe('Sandbox views', () => {
   it('with the arcs beside it, the 3D view stands alone with no tab bar', () => {
     const html = render('model');
     expect(html).not.toContain('role="tablist"');
+  });
+
+  it('compares nothing until a second jurisdiction is named', () => {
+    const html = render('model');
+    expect(html).toContain('compare-panel');
+    expect(html).not.toContain('compare-side');
+  });
+
+  /** Her panel with US Inland beside International. */
+  function comparePanel(facts: Partial<AppState['facts']>): string {
+    Object.assign(useApp.getInitialState(), {
+      state: stateWith({
+        facts: {
+          'fact:propulsion': 'propulsion:power',
+          'fact:activity': 'activity:none',
+          'fact:position': 'position:underway',
+          'fact:making_way': true,
+          'fact:length_m': 30,
+          ...facts,
+        },
+        sandbox: { compare: 'us/inland' },
+      }),
+    });
+    const html = renderToStaticMarkup(
+      <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
+        <Sandbox />
+      </IntlProvider>,
+    );
+    return html.match(/<section class="panel compare-panel"[\s\S]*?<\/section>/)?.[0] ?? '';
+  }
+
+  it('a vessel pushing ahead: a sternlight under International, two yellow towing lights in its place under US Inland', () => {
+    const html = comparePanel({
+      'fact:activity': 'activity:pushing',
+      'fact:composite_unit': false,
+    });
+    const side = (j: string) =>
+      html.match(new RegExp(`data-jurisdiction="${j}"[\\s\\S]*?</figcaption>`))?.[0] ?? '';
+    expect(side('intl')).toMatch(/sternlight/);
+    expect(side('us/inland')).toMatch(/towing light/);
+    expect(html).toContain('light her differently');
+  });
+
+  // both rule sets ask for an all-round white and sidelights, each from an
+  // entry of its own
+  it('a 10 m power-driven vessel: equal lights read as the same', () => {
+    const html = comparePanel({ 'fact:length_m': 10 });
+    expect(html.match(/compare-side/g)).toHaveLength(2);
+    expect(html).toContain('The same lights under International and US Inland.');
+    expect(html).not.toContain('light her differently');
+  });
+
+  it('by day the comparison draws no pair and gives no verdict on lights', () => {
+    const html = comparePanel({
+      'fact:activity': 'activity:pushing',
+      'fact:composite_unit': false,
+      'fact:time': 'time:day',
+    });
+    expect(html).toContain('hide by day');
+    expect(html).not.toContain('compare-side');
+    expect(html).not.toContain('light her differently');
   });
 
   it('hiding the arcs panel brings the Arcs tab back beside the 3D view', () => {
