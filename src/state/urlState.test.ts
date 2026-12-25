@@ -5,6 +5,7 @@ import {
   DEFAULT_FACTS,
   DEFAULT_STATE,
   MAX_TILT,
+  QUIZ_DIRECTIONS,
   defaultCorpusFor,
   deserialize,
   serialize,
@@ -221,6 +222,13 @@ describe('readable routes (#107)', () => {
     expect([s.mode, s.quiz.seed, s.quiz.n, s.quiz.direction]).toEqual(['quiz', 7, 3, 'reverse']);
     expect(serialize(s)).toMatch(/^#\/quiz\/7\/3\?.*dir=reverse/);
     expect(deserialize(serialize(s))).toEqual(s);
+  });
+  it.each(QUIZ_DIRECTIONS)('a link opens the quiz %s', (direction) => {
+    const s = stateWith({ mode: 'quiz', quiz: { seed: 7, n: 3, direction } });
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+  it('an unknown quiz direction opens the first', () => {
+    expect(deserialize('#/quiz?dir=sideways').quiz.direction).toBe('forward');
   });
   it('bare #/quiz keeps working', () => {
     const s = deserialize('#/quiz');
