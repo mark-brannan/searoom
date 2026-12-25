@@ -58,9 +58,11 @@ export interface SandboxView {
   range: number;
   /** 3D view sky, percent: 0 is black, 100 is a lighter night blue. */
   sky: number;
+  /** 3D view sea, percent: 0 is black, 100 is deep navy. It opens near
+   *  black (nav-wright's own default); around 30 is a lit sea. */
+  sea: number;
   /** 3D view without the seascape: her lights on black, no sea, sky or
-   *  hull hint (the strict exam view). Off by default: the 3D view opens
-   *  on the night sea. */
+   *  hull hint (the strict exam view). Off by default. */
   lightsOnly: boolean;
   /** 3D view mesh, by nav-wright file name; '' is the hull's default. */
   mesh: string;
@@ -166,6 +168,7 @@ export const DEFAULT_SANDBOX: SandboxView = {
   hullHint: 30,
   range: 0.5,
   sky: 0,
+  sea: 10,
   lightsOnly: false,
   mesh: '',
   bearingAside: true,
@@ -548,6 +551,7 @@ export function serialize(state: AppState): string {
     if (sb.hullHint !== d.hullHint) params.set('hh', String(Math.round(sb.hullHint)));
     if (sb.range !== d.range) params.set('rg', String(sb.range));
     if (sb.sky !== d.sky) params.set('bg', String(Math.round(sb.sky)));
+    if (sb.sea !== d.sea) params.set('wa', String(Math.round(sb.sea)));
     if (sb.lightsOnly) params.set('lo', '1');
     if (sb.mesh) params.set('ms', sb.mesh);
     if (!sb.bearingAside) params.set('ba', '0');
@@ -681,6 +685,7 @@ export function deserialize(hash: string): AppState {
   sb.hullHint = percent(params.get('hh')) ?? sb.hullHint;
   sb.range = rangeNm(params.get('rg')) ?? sb.range;
   sb.sky = percent(params.get('bg')) ?? sb.sky;
+  sb.sea = percent(params.get('wa')) ?? sb.sea;
   if (params.get('lo') === '1') sb.lightsOnly = true;
   sb.mesh = params.get('ms') ?? '';
   if (params.get('ba') === '0') sb.bearingAside = false;

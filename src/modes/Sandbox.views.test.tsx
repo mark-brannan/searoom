@@ -56,6 +56,7 @@ describe('Sandbox views', () => {
     'hull-hint',
     'range',
     'sky',
+    'sea',
     'mesh',
   ];
 
@@ -71,7 +72,7 @@ describe('Sandbox views', () => {
 
   it('a control that does not apply to the view is disabled, not hidden', () => {
     const model = render('model');
-    for (const id of ['lights-only', 'mesh', 'range', 'sky', 'hull-hint'])
+    for (const id of ['lights-only', 'mesh', 'range', 'sky', 'sea', 'hull-hint'])
       expect(disabled(model, id), id).toBe(false);
     withArcsHidden(() => {
       const plan = render('plan');
@@ -81,19 +82,20 @@ describe('Sandbox views', () => {
         'mesh',
         'range',
         'sky',
+        'sea',
         'hull-hint',
       ])
         expect(disabled(plan, id), id).toBe(true);
     });
   });
 
-  it('opens on the seascape; lights only parks the sea controls and keeps the rest', () => {
+  it('lights only is off at first, parks the sea controls and keeps the rest', () => {
     const checked = (html: string) =>
       /id="lights-only"[^>]*checked=""/.test(html);
     expect(checked(render('model'))).toBe(false);
     const exam = render('model', { lightsOnly: true });
     expect(checked(exam)).toBe(true);
-    for (const id of ['hull-hint', 'range', 'sky'])
+    for (const id of ['hull-hint', 'range', 'sky', 'sea'])
       expect(disabled(exam, id), id).toBe(true);
     for (const id of ['tilt', 'mesh', 'lights-only'])
       expect(disabled(exam, id), id).toBe(false);

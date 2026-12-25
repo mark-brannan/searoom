@@ -107,6 +107,7 @@
   "scene.range": "Etäisyys",
   "scene.range.value": "{range} mpk",
   "scene.sky": "Taivas",
+  "scene.sea": "Meri",
   "scene.lightsOnly": "Vain valot (koenäkymä)",
   "scene.aside.title": "Vain valot",
   "scene.aside.day": "Päivällä näkymät piilottavat valot ja piirtävät päivämerkit.",

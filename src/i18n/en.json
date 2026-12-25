@@ -107,6 +107,7 @@
   "scene.range": "Range",
   "scene.range.value": "{range} nm",
   "scene.sky": "Sky",
+  "scene.sea": "Sea",
   "scene.lightsOnly": "Lights only (the exam view)",
   "scene.aside.title": "Lights only",
   "scene.aside.day": "By day the views hide her lights and draw her day shapes.",

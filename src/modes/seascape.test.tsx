@@ -1,7 +1,8 @@
 // The night sea (#93): Identify's field shows the bearing view's seascape,
 // the quiz's reverse cards stay lights only, and range fades the hull hint
-// from full at 0.5 nm to gone at 3 nm. The Sandbox's 3D view opens on the
-// night sea; its lights-only toggle takes the sea, sky and hull away.
+// from full at 0.5 nm to gone at 3 nm. The Sandbox's 3D view opens near black,
+// lights the sea on request, and its lights-only toggle takes the sea, sky and
+// hull away.
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
@@ -9,7 +10,6 @@ import { bearingHullOpacity } from 'nav-wright/benchy';
 import { Scene } from '../components/Scene';
 import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
-import { SEASCAPE_SEA } from '../render/Seascape';
 import { DEFAULT_STATE, RANGE_MAX_NM, RANGE_MIN_NM } from '../state/urlState';
 import type { SandboxView } from '../state/urlState';
 
@@ -72,15 +72,21 @@ describe('seascape', () => {
     for (const y of ys) expect(y).toBeLessThan(horizon);
   });
 
-  it("the Sandbox's 3D view opens on the night sea, the sloop hinted", () => {
+  it("the Sandbox's 3D view opens on nav-wright's near-black sea, the sloop hinted", () => {
     const p = sandboxScene();
-    expect(p.sea).toBe(SEASCAPE_SEA);
+    // the renderer's own default: the view opens no brighter than without a sea
+    expect(p.sea).toBe(0.1);
+    expect(p.sky).toBe(0);
     expect(p.hullHint).toBeGreaterThan(0);
     expect(p.range).toBe(RANGE_MIN_NM);
   });
 
+  it('lights the sea when the Sea control is raised', () => {
+    expect(sandboxScene({ sea: 30 }).sea).toBe(0.3);
+  });
+
   it('lights only draws her lights on black: no sea, no sky, no hull', () => {
-    const p = sandboxScene({ lightsOnly: true, sky: 40, hullHint: 80 });
+    const p = sandboxScene({ lightsOnly: true, sky: 40, sea: 30, hullHint: 80 });
     expect(p.sea).toBe(0);
     expect(p.sky).toBe(0);
     expect(p.hullHint).toBe(0);

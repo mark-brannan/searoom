@@ -14,7 +14,7 @@ import { drawnFromBearing, drawnInProfile, useSceneText } from './sceneText';
 import { lights as lightCatalog } from '../data/colregs';
 import type { DisplayLight, DisplayShape, FactRecord } from '../engine/types';
 import type { Arrangement, SeenLight } from '../engine/identify';
-import { SEASCAPE_SEA, Seascape } from '../render/Seascape';
+import { Seascape } from '../render/Seascape';
 import {
   Glow,
   PZ,
@@ -56,6 +56,7 @@ export type SceneSettings = Pick<
   | 'hullHint'
   | 'range'
   | 'sky'
+  | 'sea'
   | 'mesh'
   | 'lightsOnly'
 >;
@@ -547,7 +548,7 @@ function FullScene({
   const { hull, placed, day, placedShapes } = usePlaced(facts, lights, shapes);
   const view = views.includes(settings.view) ? settings.view : views[0];
   // by day the 3D tab draws her day profile: the night-sea controls (hull
-  // hint, range, sky) and the mesh do not apply to it
+  // hint, range, sky, sea) and the mesh do not apply to it
   const dayProfile = day && view === 'model';
   const side = profileSide(settings.theta);
   const onTheta = (t: number) => onChange({ theta: wrapDegrees(t) });
@@ -664,7 +665,7 @@ function FullScene({
             hullHint={lightsOnly ? 0 : settings.hullHint / 100}
             range={settings.range}
             sky={lightsOnly ? 0 : settings.sky / 100}
-            sea={lightsOnly ? 0 : SEASCAPE_SEA}
+            sea={lightsOnly ? 0 : settings.sea / 100}
             labels={sceneLabels}
           />
         )}
@@ -745,6 +746,14 @@ function FullScene({
           readout={percentText(settings.sky)}
           disabled={seaOff}
           onChange={(v) => onChange({ sky: v })}
+        />
+        <SceneSlider
+          id="sea"
+          label={intl.formatMessage({ id: 'scene.sea' })}
+          value={settings.sea}
+          readout={percentText(settings.sea)}
+          disabled={seaOff}
+          onChange={(v) => onChange({ sea: v })}
         />
         <label className="check-row" htmlFor="mesh">
           <FormattedMessage id="scene.mesh" />
