@@ -22,7 +22,7 @@ export interface EncounterPreset {
 
 const NM = 1852;
 
-const ship = (length_m: number, extra: FactRecord = {}): FactRecord => ({
+export const ship = (length_m: number, extra: FactRecord = {}): FactRecord => ({
   'fact:propulsion': 'propulsion:power',
   'fact:activity': 'activity:none',
   'fact:position': 'position:underway',
@@ -31,7 +31,7 @@ const ship = (length_m: number, extra: FactRecord = {}): FactRecord => ({
   ...extra,
 });
 
-const yacht: FactRecord = {
+export const yacht: FactRecord = {
   'fact:propulsion': 'propulsion:sail',
   'fact:activity': 'activity:none',
   'fact:position': 'position:underway',
@@ -40,7 +40,7 @@ const yacht: FactRecord = {
 };
 
 /** A situation from the four numbers the scene reads, plus what else each side says. */
-function pair({
+export function pair({
   own,
   target,
   ownHeading,

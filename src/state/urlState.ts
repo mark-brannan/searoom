@@ -4,6 +4,7 @@
 
 import type { FactRecord, FactValue } from '../engine/types';
 import type { QuizDifficulty } from '../engine/quiz';
+import type { EncounterKind } from '../engine/encounterQuiz';
 import { BASE_JURISDICTION, isJurisdiction } from '../data/jurisdictions';
 import { PRESETS } from '../data/presets';
 import { DEFAULT_SITUATION, ENCOUNTER_PRESETS } from '../data/encounterPresets';
@@ -138,6 +139,16 @@ export const SLICES: SliceKey[] = ['sandbox', 'quiz', 'rules', 'encounters'];
 export type StatePatch = Partial<Omit<AppState, SliceKey>> & {
   [K in SliceKey]?: Partial<AppState[K]>;
 };
+
+/** What is asked: a vessel's lights, either way round, or an encounter. */
+export type QuizDirection = 'forward' | 'reverse' | EncounterKind;
+export const QUIZ_DIRECTIONS: QuizDirection[] = [
+  'forward',
+  'reverse',
+  'verdict',
+  'sighting',
+  'action',
+];
 
 export type QuizMode = 'practice' | 'drill' | 'exam';
 export const QUIZ_MODES: QuizMode[] = ['practice', 'drill', 'exam'];
