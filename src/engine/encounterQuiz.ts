@@ -681,11 +681,11 @@ export function makeEncounterQuestion(kind: EncounterKind, seed: number): Encoun
 export const BEARING_SECTORS = {
   ahead: [-10, -5, 0, 5, 10],
   'starboard-bow': [15, 25, 35, 45, 55, 65, 75],
-  'starboard-beam': [80, 90, 100],
-  'starboard-quarter': [105, 110, 115, 125, 135, 145, 155, 165],
+  'starboard-beam': [80, 90, 100, 105, 110],
+  'starboard-quarter': [115, 125, 135, 145, 155, 165],
   astern: [170, 175, 180, 185, 190],
-  'port-quarter': [195, 205, 215, 225, 235, 245, 250, 255],
-  'port-beam': [260, 270, 280],
+  'port-quarter': [195, 205, 215, 225, 235, 245],
+  'port-beam': [250, 255, 260, 270, 280],
   'port-bow': [285, 295, 305, 315, 325, 335, 345],
 } as const;
 export type BearingSector = keyof typeof BEARING_SECTORS;
