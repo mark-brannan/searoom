@@ -427,7 +427,8 @@ export function Identify() {
             </p>
           )}
           {groups.map((gr) => {
-            const names = few(gr.members.map((m) => shortName(intl, m.facts)));
+            const all = gr.members.map((m) => shortName(intl, m.facts));
+            const names = few(all);
             return (
               <p className="elim ambiguity" key={gr.aspects.join()}>
                 <FormattedMessage
@@ -438,7 +439,7 @@ export function Identify() {
                         intl.formatMessage({ id: `aspect.${a}` }),
                       ),
                     ),
-                    count: names.length,
+                    count: new Set(all).size,
                     members: list(names),
                     differ: list(
                       gr.differ.map((d) =>
