@@ -25,11 +25,12 @@ import { gzipSync } from 'node:zlib';
 // index and its styles; measured 596127 B). And channels and traffic lanes
 // (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
-// which gzips the same files 1523 B larger). And manoeuvre guidance (#129,
-// +10082 B over main's 595727 B: the guidance and its plan overlay, the signal
-// player the mode now loads, and the lines in both languages; measured
-// 605809 B on Node 22.22, so about 607350 B in CI).
-const CEILING = { main: 125757, total: 608500 };
+// which gzips the same files 1523 B larger). And the en-XA pseudo-locale
+// (#114, +669 B in CI, so about 597919 B together). And manoeuvre guidance
+// (#129, +10082 B over main's 595727 B: the guidance and its plan overlay, the
+// signal player the mode now loads, and the lines in both languages; together
+// 606428 B on Node 22.22, so about 607950 B in CI).
+const CEILING = { main: 125757, total: 609000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
