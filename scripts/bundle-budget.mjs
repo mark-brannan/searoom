@@ -36,8 +36,11 @@ import { gzipSync } from 'node:zlib';
 // Node 22.22, so about 608900 B in CI). And restricted visibility (#131: the
 // radar picture, Rule 19's lines and Rule 35's signals in the mode, in both
 // languages; measured 612227 B on Node 22.22, so about 613750 B in CI, and
-// about 614730 B with the comparison's +976 B).
-const CEILING = { main: 125757, total: 615000 };
+// about 614730 B with the comparison's +976 B). And the encounter quiz (#130:
+// its questions, its screen, Identify's third step and their strings in both
+// languages; measured 623569 B on Node 22.22, so about 625100 B in CI, and
+// about 626080 B with the comparison's +976 B).
+const CEILING = { main: 125757, total: 626500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

@@ -164,8 +164,49 @@ for (const width of [360, 1280]) {
   const beforeAnswer = await settled(() => text('#root'));
   if (hasOption) await option.click();
   check(`${width}px quiz answer changes the page`, hasOption && (await changes(() => text('#root'), beforeAnswer)));
+
+  // Identify's third step: where she bears turns each candidate into a verdict
+  await page.goto(`${base}#/identify`, { waitUntil: 'networkidle' });
+  await page.locator('.color-btn').nth(1).click();
+  await page.locator('[data-step="bearing"]').selectOption('starboard-bow');
+  check(
+    `${width}px identify names own ship's part on a steady bearing`,
+    await page.locator('[data-verdict="give-way"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false),
+  );
+
+  // each kind of encounter question takes an answer and cites its Rule (#130)
+  for (const kind of ['verdict', 'sighting', 'action']) {
+    await page.goto(`${base}#/quiz/1/1?dir=${kind}`, { waitUntil: 'networkidle' });
+    const options = page.locator('.quiz-option');
+    await options.first().waitFor({ timeout: 5000 }).catch(() => {});
+    await options.first().click();
+    const answered = await page.locator('.quiz-option.right').count() === 1;
+    const says = await page.locator('.quiz-feedback').first().innerText().catch(() => '');
+    check(`${width}px ${kind} question answers, citing its Rule`, answered && /\d+\(/.test(says));
+    if (width === 1280) {
+      const axe = await new AxeBuilder({ page }).analyze();
+      const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+      check(`${kind} question axe: zero serious or critical violations`, serious.length === 0);
+    }
+  }
 }
 await page.setViewportSize({ width: 1280, height: 720 });
+
+// an exam keeps every verdict back, then gives the score (#130)
+for (const kind of ['forward', 'verdict', 'sighting', 'action']) {
+  await page.goto(`${base}#/quiz/1/1?dir=${kind}&qm=exam`, { waitUntil: 'networkidle' });
+  const waits = (await page.locator('.quiz-option').count()) === 0;
+  await page.locator('.panel button.mode-tab').first().click(); // Start exam
+  let told = 0;
+  for (let i = 0; i < 10; i++) {
+    await page.locator('.quiz-option').first().click();
+    told += await page.locator('.quiz-option.right, .quiz-option.wrong, .quiz-feedback').count();
+    if (i < 9) await page.locator('.panel button.mode-tab').last().click(); // Next question
+  }
+  const done = await page.locator('.panel [role=status]').first().innerText().catch(() => '');
+  check(`${kind} exam: ten questions, no verdict until the score`, waits && told === 0 && /\d+ of 10/.test(done));
+}
 
 // every Sandbox view: axe, then the theta dial and the display chips by keyboard
 for (const view of ['model', 'plan']) {

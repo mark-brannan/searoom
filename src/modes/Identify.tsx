@@ -13,6 +13,76 @@ import type { Arrangement, SeenLight } from '../engine/identify';
 import { bearingLabel, lightFill } from 'nav-wright';
 import { Scene } from '../components/Scene';
 import { serialize, stateWith } from '../state/urlState';
+import { aspectText } from '../components/aspectText';
+import { verdictText } from '../components/verdictText';
+import { BEARING_SECTORS, sightedVerdicts } from '../engine/encounterQuiz';
+import type { BearingSector } from '../engine/encounterQuiz';
+import type { Candidate } from '../engine/identify';
+import { BASE_JURISDICTION } from '../data/jurisdictions';
+
+const SECTORS = Object.keys(BEARING_SECTORS) as BearingSector[];
+type OwnShip = 'power' | 'sail';
+
+/** What a candidate is to own ship, seen on a steady bearing in one sector:
+ * the identification turned into a verdict (searoom#130). */
+function CandidateVerdicts({
+  candidate,
+  sector,
+  own,
+}: {
+  candidate: Candidate;
+  sector: BearingSector;
+  own: OwnShip;
+}) {
+  const intl = useIntl();
+  const patch = usePatch();
+  const verdicts = useMemo(
+    () => sightedVerdicts(candidate.facts, candidate.thetas, sector, own),
+    [candidate, sector, own],
+  );
+  if (verdicts.length === 0)
+    return (
+      <p className="elim">
+        <FormattedMessage id="identify.verdict.notSteady" />
+      </p>
+    );
+  return (
+    <ul className="candidate-verdicts">
+      {verdicts.map((v, i) => {
+        const encounters = { situation: v.situation, direct: [] };
+        return (
+          <li key={i} data-verdict={typeof v.verdict === 'string' ? v.verdict : v.verdict.role}>
+            <FormattedMessage
+              id="identify.verdict.line"
+              values={{
+                aspect: aspectText(intl, v.thetas),
+                verdict:
+                  typeof v.verdict === 'string'
+                    ? intl.formatMessage({ id: `identify.verdict.${v.verdict}` })
+                    : verdictText(intl, v.verdict),
+              }}
+            />
+            {v.impede && (
+              <>
+                {' '}
+                <FormattedMessage id="identify.verdict.impede" values={{ cite: v.impede }} />
+              </>
+            )}{' '}
+            <a
+              href={serialize(stateWith({ mode: 'encounters', encounters }))}
+              onClick={(ev) => {
+                ev.preventDefault();
+                patch({ mode: 'encounters', encounters });
+              }}
+            >
+              <FormattedMessage id="quiz.encounter.open" />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 const COLORS: SeenLight['color'][] = ['white', 'red', 'green', 'yellow'];
 
@@ -24,6 +94,9 @@ export function Identify() {
   const [flashing, setFlashing] = useState(false);
   const [kind, setKind] = useState<SeenLight['kind']>(undefined);
   const [arrangement, setArrangement] = useState<Arrangement>('free');
+  // the optional third step: where she bears, and what own ship is
+  const [sector, setSector] = useState<BearingSector | ''>('');
+  const [own, setOwn] = useState<OwnShip>('power');
 
   const candidates = useMemo(
     () => identifyCandidates(seen, jurisdiction, arrangement),
@@ -245,6 +318,39 @@ export function Identify() {
               )}
             </p>
           )}
+          {candidates.length > 0 && (
+            <div className="seen-controls">
+              <label className="check-row" style={{ margin: 0 }}>
+                <FormattedMessage id="identify.bears.label" />{' '}
+                <select
+                  value={sector}
+                  data-step="bearing"
+                  onChange={(e) => setSector(e.target.value as BearingSector | '')}
+                >
+                  <option value="">{intl.formatMessage({ id: 'identify.bears.unsaid' })}</option>
+                  {SECTORS.map((b) => (
+                    <option key={b} value={b}>
+                      {intl.formatMessage({ id: `identify.bears.${b}` })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {sector && (
+                <label className="check-row" style={{ margin: 0 }}>
+                  <FormattedMessage id="identify.own.label" />{' '}
+                  <select value={own} onChange={(e) => setOwn(e.target.value as OwnShip)}>
+                    <option value="power">{intl.formatMessage({ id: 'identify.own.power' })}</option>
+                    <option value="sail">{intl.formatMessage({ id: 'identify.own.sail' })}</option>
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+          {candidates.length > 0 && sector && jurisdiction !== BASE_JURISDICTION && (
+            <p className="elim">
+              <FormattedMessage id="identify.verdict.international" />
+            </p>
+          )}
           {candidates.map((c, i) => (
             <div className="candidate" key={i}>
               <FormattedMessage
@@ -274,6 +380,13 @@ export function Identify() {
               >
                 <FormattedMessage id="identify.openSandbox" />
               </a>
+              {sector && (
+                <CandidateVerdicts
+                  candidate={c}
+                  sector={sector}
+                  own={own}
+                />
+              )}
             </div>
           ))}
         </div>
