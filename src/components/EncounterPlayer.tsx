@@ -200,7 +200,10 @@ export function EncounterPlayer({
             id="helm-speed"
             max={40}
             value={sog}
-            onOrder={(v) => onHelm({ sogKn: Math.min(40, Math.max(0, v)) })}
+            onOrder={(v) => {
+              const s = Math.min(40, Math.max(0, v));
+              if (s !== sog) onHelm({ sogKn: s });
+            }}
           />
         </label>
         <span className="player-heading">
