@@ -112,6 +112,7 @@
   "compare.title": "Kahden lainkäyttöalueen säännöin",
   "compare.with": "Vertaa",
   "compare.off": "Ei vertailua",
+  "compare.day": "Tässä verrataan valoja, jotka näkymät piilottavat päivällä. Vaihda ajaksi yö, niin näet ne.",
   "compare.same": "Samat valot säännöissä {a} ja {b}.",
   "compare.differ": "Säännöt {a} ja {b} valaisevat aluksen eri tavoin.",
   "sandbox.displays.title": "{count, plural, one {# laillinen valoyhdistelmä} other {# laillista valoyhdistelmää}}",

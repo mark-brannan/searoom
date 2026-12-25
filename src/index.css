@@ -637,6 +637,10 @@ select {
 
 /* the same vessel under two jurisdictions: two bearing views side by side,
    stacked where there is no room for both */
+.compare-panel .arcs-head {
+  flex-wrap: wrap;
+}
+
 .compare-pick {
   display: flex;
   align-items: center;

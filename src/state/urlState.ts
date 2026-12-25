@@ -683,9 +683,10 @@ export function deserialize(hash: string): AppState {
   sb.mesh = params.get('ms') ?? '';
   if (params.get('ba') === '0') sb.bearingAside = false;
   if (params.get('dd') === '1') sb.drawer = true;
-  // a jurisdiction the data does not carry is dropped, as `j` is
+  // one the data does not carry is dropped, as `j` is, and so is the one in
+  // view: there is nothing to compare it with
   const cmp = params.get('cmp');
-  if (cmp && isJurisdiction(cmp)) sb.compare = cmp;
+  if (cmp && cmp !== state.jurisdiction && isJurisdiction(cmp)) sb.compare = cmp;
   const qm = params.get('qm');
   if (qm === 'drill' || qm === 'exam') quiz.mode = qm;
   const qr = params.get('qr');

@@ -51,6 +51,9 @@ describe('URL state round-trip', () => {
     expect(serialize(DEFAULT_STATE)).not.toContain('cmp=');
     expect(deserialize('#/sandbox?cmp=us%2Finland').sandbox.compare).toBe('us/inland');
     expect(deserialize('#/sandbox?cmp=narnia').sandbox.compare).toBe('');
+    expect(
+      deserialize('#/sandbox?j=us%2Finland&cmp=us%2Finland').sandbox.compare,
+    ).toBe('');
     expect(serialize(stateWith({ sandbox: { compare: 'us/inland' } }))).toContain(
       'cmp=us%2Finland',
     );

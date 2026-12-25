@@ -10,6 +10,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { BearingAside } from './Scene';
 import { useLightText } from './displayText';
 import { evaluateSignalsIn } from '../engine/evaluate';
+import { isDay } from '../state/urlState';
 import { JURISDICTIONS, isJurisdiction } from '../data/jurisdictions';
 import type { DisplayEvaluation, DisplayLight, FactRecord } from '../engine/types';
 
@@ -29,10 +30,18 @@ export function lightsOf(
   return [...display.lights, ...additions];
 }
 
-/** One light set in an order-free form, so two jurisdictions' can be compared. */
+/** One light set in an order-free form: what is shown, never which entry of
+ * which rule set asks for it, since a jurisdiction may restate a light under
+ * its own id. */
 const lightKey = (lights: DisplayLight[]) =>
   lights
-    .map((l) => JSON.stringify(Object.entries(l).sort(([a], [b]) => a.localeCompare(b))))
+    .map(({ spec }) =>
+      JSON.stringify(
+        Object.entries(spec)
+          .filter(([k]) => k !== 'note')
+          .sort(([a], [b]) => a.localeCompare(b)),
+      ),
+    )
     .sort()
     .join('|');
 
@@ -84,6 +93,8 @@ export function JurisdictionCompare({
   const short = (id: string) =>
     intl.formatMessage({ id: `jurisdiction.short.${id}`, defaultMessage: id });
   const choices = JURISDICTIONS.filter((j) => j.id !== jurisdiction);
+  // by day the views hide her lights, so there is no pair to draw or judge
+  const day = isDay(facts);
   const same = other !== '' && lightKey(lights) === lightKey(otherLights);
 
   return (
@@ -106,7 +117,12 @@ export function JurisdictionCompare({
           </select>
         </label>
       </div>
-      {other && (
+      {other && day && (
+        <p className="elim bearing-day">
+          <FormattedMessage id="compare.day" />
+        </p>
+      )}
+      {other && !day && (
         <div className="compare-pair">
           {[
             [jurisdiction, lights] as const,
@@ -127,10 +143,10 @@ export function JurisdictionCompare({
           ))}
         </div>
       )}
-      {/* the live region stays mounted, empty when off, so a screen reader
+      {/* the live region stays mounted, empty when off or by day, so a screen reader
           announces the verdict when a jurisdiction is picked */}
       <p className="compare-verdict" role="status">
-        {other ? (
+        {other && !day ? (
           <FormattedMessage
             id={same ? 'compare.same' : 'compare.differ'}
             values={{ a: short(jurisdiction), b: short(other) }}
