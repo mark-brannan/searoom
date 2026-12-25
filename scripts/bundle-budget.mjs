@@ -23,8 +23,10 @@ import { gzipSync } from 'node:zlib';
 // verdict, the conduct strip, the elimination and the compliance verb it
 // reads phases from, with their strings in both languages). And the Rules
 // reference's day-shape figures (#85, +919 B: the figure index and its
-// styles).
-const CEILING = { main: 125757, total: 598700 };
+// styles). And channels and traffic lanes (#132, +1197 B: three presets, the
+// Rule 9 and 10 lines in both languages; about 597250 B on CI's Node 22.24
+// for that change alone).
+const CEILING = { main: 125757, total: 599800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

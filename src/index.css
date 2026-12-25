@@ -1921,6 +1921,29 @@ nav details > summary {
   color: var(--text);
 }
 
+/* the Rules of the water (searoom#132). A flex summary loses its disclosure
+   marker, so the flex row sits inside it, and the phone layout's flex summary
+   is put back to a list item */
+.water-rules summary {
+  cursor: pointer;
+  display: list-item;
+}
+
+.water-rules summary > .entry-head {
+  display: inline-flex;
+  max-width: calc(100% - 1.5em);
+  vertical-align: top;
+}
+
+.water-rules .entry:not([data-live]) summary {
+  color: var(--dim);
+}
+
+.badge.in-force {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
 /* the situation controls (searoom#95): the two vessels side by side, then
    the pair; every key a label over its control */
 .situation-controls {
