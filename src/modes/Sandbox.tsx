@@ -225,7 +225,12 @@ export function Sandbox() {
           lights={lights}
           theta={sb.theta}
           onTheta={(theta) => patch({ theta })}
-          sky={sb.view === 'model' && sb.lightsOnly ? 0 : sb.sky}
+          sky={
+            (views.includes(sb.view) ? sb.view : views[0]) === 'model' &&
+            sb.lightsOnly
+              ? 0
+              : sb.sky
+          }
         />
       )}
     </section>
