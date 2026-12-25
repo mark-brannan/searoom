@@ -15,6 +15,7 @@ import {
   exampleFor,
   findingLinks,
   firesHere,
+  isSignal,
   notReadyReason,
   pageAt,
   pageHash,
@@ -147,14 +148,14 @@ describe('expert review pack', () => {
   });
 
   it('says a page with no lawful display is not ready for review, and why', () => {
+    // the invariant, not a snapshot of the engine's current gaps: a page is
+    // held exactly when its entry draws something and the engine returns no display
+    for (const p of PAGES) {
+      const e = evaluationOf(p);
+      const bare = !!e && isSignal(p.entry) && e.displays.length === 0;
+      expect(notReadyReason(p) !== undefined).toBe(bare);
+    }
     const held = PAGES.filter((p) => notReadyReason(p) !== undefined);
-    expect(held.map(pageHash)).toEqual([
-      '#/us/inland/rule:24e',
-      '#/us/inland/rule:24f_i',
-      '#/us/inland/rule:24f_ii',
-      '#/us/inland/rule:24f_i:special_flashing',
-      '#/us/inland/rule:24f_ii:special_flashing',
-    ]);
     for (const p of held) {
       const out = html(<EntryPage page={p} />);
       expect(out).toContain('Not ready for review');

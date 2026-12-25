@@ -113,9 +113,10 @@ export function EntryPage({ page }: { page: ReviewPage }) {
   const [settings, setSettings] = useState<SceneSettings>({ ...DEFAULT_SANDBOX });
   const patch = (s: Partial<SceneSettings>) => setSettings((o) => ({ ...o, ...s }));
   const { prev, next, n } = neighbours(page);
-  const links = findingLinks(page);
-  const fires = firesHere(page);
-  const notReady = notReadyReason(page);
+  const links = useMemo(() => findingLinks(page), [page]);
+  const fires = useMemo(() => firesHere(page), [page]);
+  const notReady = useMemo(() => notReadyReason(page), [page]);
+  const [copyFailed, setCopyFailed] = useState(false);
   const display = evaln?.displays[Math.min(displayIndex, evaln.displays.length - 1)];
   const lights = useMemo(() => {
     if (!evaln || !display) return [];
@@ -285,10 +286,16 @@ export function EntryPage({ page }: { page: ReviewPage }) {
               into the finding.{' '}
               <button
                 type="button"
-                onClick={() => void navigator.clipboard.writeText(recordJson(page))}
+                onClick={() => {
+                  setCopyFailed(false);
+                  navigator.clipboard
+                    .writeText(recordJson(page))
+                    .catch(() => setCopyFailed(true));
+                }}
               >
                 Copy the record
               </button>
+              {copyFailed && ' Copy failed: select the record above and copy it.'}
             </p>
           )}
           <p className="review-url">Page: {PACK_URL + pageHash(page)}</p>
