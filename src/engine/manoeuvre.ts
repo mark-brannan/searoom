@@ -315,7 +315,15 @@ function restrictedGuidance(
     : rel === 180
       ? []
       : [rel < 180 ? -1 : 1];
-  const barred = forward ? (overtaking ? null : -1) : rel <= 180 ? 1 : -1;
+  const barred = forward
+    ? overtaking
+      ? null
+      : -1
+    : rel === 180
+      ? null
+      : rel < 180
+        ? 1
+        : -1;
   const course = (o: Outcome): Omit<Manoeuvre, 'id' | 'cites' | 'cpa'> => ({
     seat: 'self',
     modality: 'shall',
