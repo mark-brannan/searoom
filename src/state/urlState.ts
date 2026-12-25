@@ -4,6 +4,7 @@
 
 import type { FactRecord, FactValue } from '../engine/types';
 import type { QuizDifficulty } from '../engine/quiz';
+import type { EncounterKind } from '../engine/encounterQuiz';
 import { BASE_JURISDICTION, isJurisdiction } from '../data/jurisdictions';
 import { PRESETS } from '../data/presets';
 import { DEFAULT_SITUATION, ENCOUNTER_PRESETS } from '../data/encounterPresets';
@@ -75,7 +76,7 @@ export interface QuizView {
   seed: number;
   /** Question number within the run, from 1. */
   n: number;
-  direction: 'forward' | 'reverse';
+  direction: QuizDirection;
   mode: QuizMode;
   /** Drill: only scenarios exercising this rule number; '' is all. */
   rule: string;
@@ -138,6 +139,16 @@ export const SLICES: SliceKey[] = ['sandbox', 'quiz', 'rules', 'encounters'];
 export type StatePatch = Partial<Omit<AppState, SliceKey>> & {
   [K in SliceKey]?: Partial<AppState[K]>;
 };
+
+/** What is asked: a vessel's lights, either way round, or an encounter. */
+export type QuizDirection = 'forward' | 'reverse' | EncounterKind;
+export const QUIZ_DIRECTIONS: QuizDirection[] = [
+  'forward',
+  'reverse',
+  'verdict',
+  'sighting',
+  'action',
+];
 
 export type QuizMode = 'practice' | 'drill' | 'exam';
 export const QUIZ_MODES: QuizMode[] = ['practice', 'drill', 'exam'];
@@ -629,7 +640,8 @@ export function deserialize(hash: string): AppState {
     if (Number.isInteger(n) && n >= 1) quiz.n = n;
   }
   const params = new URLSearchParams(query);
-  if (params.get('dir') === 'reverse') quiz.direction = 'reverse';
+  const dir = QUIZ_DIRECTIONS.find((d) => d === params.get('dir'));
+  if (dir) quiz.direction = dir;
   const preset =
     state.mode === 'sandbox' && segments[1]
       ? PRESETS.find((p) => p.id === segments[1])

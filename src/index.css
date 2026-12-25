@@ -2629,3 +2629,17 @@ nav details > summary {
     print-color-adjust: exact;
   }
 }
+
+/* the encounter quiz's plan or lights, and Identify's verdict on a candidate */
+.quiz-plan {
+  max-width: 440px;
+}
+
+.quiz-plan figure {
+  margin: 0;
+}
+
+.candidate-verdicts {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}

@@ -21,13 +21,8 @@ import {
   SceneView,
   bearingLabel,
   bearingTheta,
-  selectHull,
 } from 'nav-wright';
-import type { SceneVessel } from 'nav-wright';
-import { lights as lightCatalog } from '../data/colregs';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
-import { evaluateSignalsIn } from '../engine/evaluate';
-import type { FactRecord } from '../engine/types';
 import {
   pairScene,
   sightingOf,
@@ -38,8 +33,8 @@ import {
   withTargetHeading,
 } from '../engine/situation';
 import type { Situation } from '../engine/situation';
-import { placeLights } from '../render/navWright';
 import { useSceneLabels } from '../components/Scene';
+import { VECTOR_MINUTES, sceneVessel } from '../components/sceneVessel';
 import { SituationControls } from '../components/SituationControls';
 import { RolesPanel } from '../components/RolesPanel';
 import { ManoeuvreOverlay } from '../components/ManoeuvreOverlay';
@@ -58,31 +53,6 @@ import { usePatch, useJurisdiction, useSlice } from '../state/store';
 const NM = 1852;
 /** The bearing view's hull hint: the Sandbox's default strength. */
 const HULL_HINT = 0.3;
-/** How far ahead each vessel's course vector reaches: nav-wright's default. */
-const VECTOR_MINUTES = 6;
-
-/** A vessel as the scene draws her: her hull and the lights of her first
- * lawful display, placed on it. Null for a fact record the engine refuses,
- * as a half-built one from the controls can be. */
-function sceneVessel(
-  jurisdiction: string,
-  facts: FactRecord,
-  heading: number,
-  speedMps: number | undefined,
-): SceneVessel | null {
-  try {
-    const hull = selectHull(facts);
-    const lights = evaluateSignalsIn(jurisdiction, facts).displays[0]?.lights ?? [];
-    return {
-      hull,
-      placed: placeLights(lights, hull.spec, facts, lightCatalog),
-      heading,
-      speedMps,
-    };
-  } catch {
-    return null;
-  }
-}
 
 const sameSituation = (a: Situation, b: Situation) =>
   new URLSearchParams(situationPairs(a)).toString() ===
