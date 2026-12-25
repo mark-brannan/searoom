@@ -105,7 +105,8 @@ push with the rest of `npm test`. Across the grid:
 5. Entries a `rel:excludes` relation separates are never in one display.
 6. A standing `shall` entry (not exempted, overridden or replaced by a
    chosen alternative) is in every display.
-7. An underway display at night or in restricted visibility leaves no dark sector: its lights' arcs cover 360°.
+7. An underway display at night or in restricted visibility leaves no dark
+   sector: its lights' arcs cover 360°.
 8. `known_omissions` is present and every record carries cite, what and why
    (the Rules reference renders them).
 
