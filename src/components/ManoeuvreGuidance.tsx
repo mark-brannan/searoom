@@ -16,6 +16,7 @@ import { usePlayer } from '../audio/usePlayer';
 import { flashesOf, signalByEntry } from '../data/soundSignals';
 import { citeOf } from '../engine/encounter';
 import {
+  INLAND,
   LEAST_ALTERATION_DEG,
   PASSING_DISTANCE_M,
 } from '../engine/manoeuvre';
@@ -234,7 +235,8 @@ export function ManoeuvreLines({
       </section>
     );
   const { lawful, prohibited } = step;
-  const silent = lawful.alterDeg !== 0 && lawful.signals.length === 0;
+  const inland = jurisdiction === INLAND;
+  const silent = !inland && lawful.alterDeg !== 0 && lawful.signals.length === 0;
   return (
     <section className="manoeuvre" aria-labelledby="manoeuvre-title" data-step={step.cite}>
       <h3 id="manoeuvre-title">
@@ -251,6 +253,11 @@ export function ManoeuvreLines({
           }}
         />
       </h3>
+      {inland && (
+        <p className="elim manoeuvre-inland">
+          <FormattedMessage id="encounters.manoeuvre.inland" />
+        </p>
+      )}
       <ul className="manoeuvre-lines">
         <GuidanceLine
           line={lawful}

@@ -26,9 +26,9 @@ import { gzipSync } from 'node:zlib';
 // (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
 // which gzips the same files 1523 B larger). And manoeuvre guidance (#129,
-// +8990 B over main's 595727 B: the guidance and its plan overlay, the signal
+// +9347 B over main's 595727 B: the guidance and its plan overlay, the signal
 // player the mode now loads, and the lines in both languages; measured
-// 604717 B on Node 22.22, so about 606250 B in CI).
+// 605074 B on Node 22.22, so about 606600 B in CI).
 const CEILING = { main: 125757, total: 607000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;

@@ -11,6 +11,7 @@ import { flashesOf, signalByEntry } from '../data/soundSignals';
 import { catalogs } from '../i18n';
 import { citeOf, encounterIn } from './encounter';
 import {
+  INLAND,
   LEAST_ALTERATION_DEG,
   currentStep,
   guidanceFor,
@@ -216,12 +217,24 @@ describe('Rule 34, by the engine', () => {
   });
 });
 
-describe('when there is no guidance, it says why', () => {
-  it('another jurisdiction: its Rules 14 and 34 say other things', () => {
-    const s = preset('crossing-starboard');
-    expect(guidanceFor('us/inland', s, encounterIn('us/inland', s)!)).toEqual({
-      none: 'jurisdiction',
+describe('under the Inland Rules', () => {
+  for (const { id, situation } of ENCOUNTER_PRESETS)
+    it(`${id}: the same manoeuvres, and of Rule 34 only the doubt signal`, () => {
+      const inland = guidanceFor(INLAND, situation, encounterIn(INLAND, situation)!) as Guidance;
+      const intl = guided(situation);
+      const drawn = (g: Guidance) =>
+        g.steps.map((s) => [s.cite, s.lawful.heading, s.prohibited?.heading]);
+      expect(drawn(inland)).toEqual(drawn(intl));
+      expect(inland.steps.flatMap((s) => s.lawful.signals)).toEqual([]);
+      expect(inland.astern).toEqual([]);
+      expect(inland.doubt).toEqual(intl.doubt);
     });
+});
+
+describe('when there is no guidance, it says why', () => {
+  it('a jurisdiction whose paragraphs the lines were not read against', () => {
+    const s = preset('crossing-starboard');
+    expect(guidanceFor('xx', s, encounterIn(J, s)!)).toEqual({ none: 'jurisdiction' });
   });
 
   it('no role and no duty', () => {

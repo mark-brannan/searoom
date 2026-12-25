@@ -74,8 +74,9 @@ export interface Guidance {
   doubt: string[];
 }
 
-/** Why there is no guidance: the Rules read are the International ones, no
- * paragraph gives a duty to act, or the record cannot be drawn. */
+/** Why there is no guidance: the lines were not read against that
+ * jurisdiction's paragraphs, no paragraph gives a duty to act, or the record
+ * cannot be drawn. */
 export type NoGuidance = { none: 'jurisdiction' | 'duty' | 'geometry' };
 
 const RAD = Math.PI / 180;
@@ -215,12 +216,15 @@ type Act = NonNullable<Situation['self']['act']>;
 /** Rule 34's signals for an act of the vessel in the record's own seat, as
  * the engine reads them: 34(a) is a power-driven vessel's alone. 34(b)'s
  * light supplements 34(a)'s whistle, so without the one there is no other. */
-function signalsFor(s: Situation, act: Act): string[] {
+function signalsFor(s: Situation, act: Act, jurisdiction: string): string[] {
   const { applied } = evaluateCircumstancesIn(BASE_JURISDICTION, {
     ...s,
     self: { ...s.self, act },
   });
   const signals = applied.filter((id) => ruleOf(citeOf(id)) === '34');
+  // Inland 34(a) and (b) signal intent, not action, and ask for an answer;
+  // 34(d) is the same in both
+  if (jurisdiction === INLAND) return signals.filter((id) => citeOf(id) === '34(d)');
   return signals.some((id) => citeOf(id) === '34(a)')
     ? signals
     : signals.filter((id) => citeOf(id) !== '34(b)');
@@ -232,6 +236,10 @@ const turnAct = (alterDeg: number): Act | null =>
     : { 'act:alter_course': alterDeg > 0 ? 'alter_course:starboard' : 'alter_course:port' };
 
 const STILL_BOUND: Line = { id: 'stillBound', cites: ['8(f)(ii)'] };
+/** 33 CFR part 83. Its paragraphs say what these lines do, but for 14(a),
+ * 14(d), 15(b) and 34(a) to (c), which the panel states beside them. */
+export const INLAND = 'us/inland';
+
 const RULE_8: Line[] = [
   { id: 'apparent', cites: ['8(b)'] },
   { id: 'alone', cites: ['8(c)'] },
@@ -245,9 +253,8 @@ export function guidanceFor(
   situation: Situation,
   encounter: Encounter,
 ): Guidance | NoGuidance {
-  // the lines are read from the International text; Inland Rules 14, 15 and
-  // 34 say other things, and colregs does not carry their words yet
-  if (jurisdiction !== BASE_JURISDICTION) return { none: 'jurisdiction' };
+  if (jurisdiction !== BASE_JURISDICTION && jurisdiction !== INLAND)
+    return { none: 'jurisdiction' };
   const { evaluation } = encounter;
   const headOn = evaluation.situation === 'situation:head-on';
   const own = strongestRole(evaluation.roles.self);
@@ -273,14 +280,14 @@ export function guidanceFor(
   });
   const lawful = (o: Outcome, line: Parameters<typeof make>[1]): Manoeuvre => {
     const act = turnAct(o.alterDeg);
-    return { ...make(o, line), signals: act ? signalsFor(s, act) : [] };
+    return { ...make(o, line), signals: act ? signalsFor(s, act, jurisdiction) : [] };
   };
   const guidance = (duty: Guidance['duty'], steps: Step[]): Guidance => ({
     seat,
     duty,
     steps,
-    astern: signalsFor(s, { 'act:astern_propulsion': true }),
-    doubt: signalsFor(s, { 'act:doubt': true }),
+    astern: signalsFor(s, { 'act:astern_propulsion': true }, jurisdiction),
+    doubt: signalsFor(s, { 'act:doubt': true }, jurisdiction),
   });
 
   if (!held) {

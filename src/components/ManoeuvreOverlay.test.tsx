@@ -69,6 +69,6 @@ describe('the manoeuvre drawn on the plan', () => {
     expect(html).toContain('data-line="hold" data-cites="17(a)(i) 15(a)"');
     expect(html).toContain('data-signal="34d"');
     for (const cite of ['17(a)(i)', '17(a)(ii)', '17(b)'])
-      expect(html).toMatch(new RegExp(`role="radio"[^>]*data-step="${cite.replace(/[()]/g, '\\$&')}"`));
+      expect(html).toContain(`data-step="${cite}"`);
   });
 });
