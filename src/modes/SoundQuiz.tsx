@@ -8,7 +8,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { makeSoundForward, makeSoundReverse } from '../engine/soundQuiz';
 import { patternGlyphs } from '../audio/signalPattern';
 import { patternWords } from '../components/signalWords';
-import { usePlayer } from './Sound';
+import { usePlayer } from '../audio/usePlayer';
 
 export function SoundQuiz({ lengthM }: { lengthM: number }) {
   const intl = useIntl();

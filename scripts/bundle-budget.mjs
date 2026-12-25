@@ -30,8 +30,12 @@ import { gzipSync } from 'node:zlib';
 // And the en-XA pseudo-locale (#114, +669 B in CI, so about 598145 B together).
 // And the two-jurisdiction comparison (#127, the panel and its catalog
 // strings in both languages; merged measure 597372 B on Node 22.22, so about
-// 598895 B in CI before the 3D controls, about 599125 B with them).
-const CEILING = { main: 125757, total: 599200 };
+// 598895 B in CI before the 3D controls, about 599125 B with them). And
+// manoeuvre guidance (#129: the guidance and its plan overlay, the signal
+// player the mode now loads, and the lines in both languages; merged measure
+// 607378 B on Node 22.22, so about 608900 B in CI, about 609130 B with the
+// 3D controls).
+const CEILING = { main: 125757, total: 609200 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
