@@ -289,6 +289,29 @@ await first.goto(`${base}#/rules`, { waitUntil: 'networkidle' });
 check('first visit: Rules opens on a browse tree', await shows('nav details summary'));
 await fresh.close();
 
+// Encounters in a channel (searoom#132): the sailing vessel's 9(b) with the
+// channel drawn; take the channel away and plain Rule 18 is what is left
+await page.goto(`${base}#/encounters/channel-sail-ship`, { waitUntil: 'networkidle' });
+if ((await page.locator('.water-rules').waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const inChannel =
+    (await page.locator('.encounter-plan [data-env-backdrop]').count()) === 1 &&
+    (await page.locator('.encounter-plan [data-env="narrow-channel"]').count()) === 1 &&
+    (await page.locator('.water-rules [data-cite="9(b)"][data-live]').count()) === 1 &&
+    (await page.locator('.roles-panel [data-seat="self"] .shall-not-impede').count()) === 1;
+  await page.locator('#sit-pair-env-narrow_channel').selectOption('no');
+  check(
+    'Encounters channel: 9(b) with the channel drawn, plain Rule 18 without it',
+    inChannel &&
+      (await settles(
+        () =>
+          !document.querySelector('.encounter-plan [data-env-backdrop]') &&
+          !document.querySelector('.water-rules') &&
+          document.querySelector('.roles-panel [data-seat="self"] .stand-on') != null &&
+          document.querySelector('.roles-panel .deciding')?.dataset.entry === 'rule:18a_iv',
+      )),
+  );
+} else check('Encounters water rules render', false);
+
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILURES`);
