@@ -26,8 +26,11 @@ import { gzipSync } from 'node:zlib';
 // (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
 // which gzips the same files 1523 B larger). And the en-XA pseudo-locale
-// (#114, +669 B in CI, so about 597919 B together).
-const CEILING = { main: 125757, total: 598200 };
+// (#114, +669 B in CI, so about 597919 B together). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; merged measure 597372 B on Node 22.22, so about 598895 B
+// in CI).
+const CEILING = { main: 125757, total: 599200 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
