@@ -10,6 +10,8 @@ import type { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { IntlShape } from 'react-intl';
 import type { CircumstancesEvaluation, VesselRole } from 'colregs-engine';
+import { GuidanceLine } from './ManoeuvreGuidance';
+import { FogSignal } from './RestrictedVisibility';
 import { RuleParagraphs } from './RuleParagraphs';
 import { paragraphsForCite, ruleOf } from '../data/cites';
 import { resolveParagraphs } from '../data/corpusText';
@@ -21,11 +23,14 @@ import {
   constantNamed,
   eliminate,
   flatValue,
+  fogSignalsIn,
   latchChanges,
   unlessRefusal,
   verdictOf,
 } from '../engine/encounter';
 import type { Clause, Encounter, Seat, Verdict } from '../engine/encounter';
+import { NO_ROLES } from '../engine/manoeuvre';
+import { sightingOf } from '../engine/situation';
 import type { Situation, SituationKey } from '../engine/situation';
 import { keyLabelId } from './SituationControls';
 
@@ -254,11 +259,14 @@ function StripItem({
 }
 
 /** What own ship must do: the paragraphs her role puts her under, the
- * phase she is in marked, then Rule 8's action and Rule 2's caveat. */
+ * phase she is in marked, then Rule 8's action and Rule 2's caveat. In
+ * restricted visibility, Rule 19's paragraphs and her Rule 35 signal too. */
 function ConductStrip({
+  situation,
   encounter,
   jurisdiction,
 }: {
+  situation: Situation;
   encounter: Encounter;
   jurisdiction: string;
 }) {
@@ -272,6 +280,12 @@ function ConductStrip({
   const duties = governs ? paragraphsForCite(governs, jurisdiction) : [];
   // the phase may name a paragraph the role's own list leaves out: 13(d)
   if (phase && !duties.includes(phase)) duties.unshift(phase);
+  const restricted = sightingOf(situation) === 'restricted';
+  // 19(a) says when the Rule applies; the rest is what she does
+  if (restricted)
+    duties.push(...paragraphsForCite('19', jurisdiction).filter((c) => c !== '19(a)'));
+  const fog = restricted ? fogSignalsIn(jurisdiction, situation.self.fact) : undefined;
+  const fogCite = fog && (fog.exempt ?? (fog.entries[0] && citeOf(fog.entries[0])));
   // Rule 2 is carried, never computed: the evaluation says it is there
   const caveat = encounter.evaluation.provenance.represented
     .filter((p) => ruleOf(p.cite) === '2')
@@ -296,6 +310,16 @@ function ConductStrip({
             jurisdiction={jurisdiction}
           />
         ))}
+        {fog && fogCite && (
+          <StripItem
+            cite={fogCite}
+            title={titleOf(fogCite)}
+            jurisdiction={jurisdiction}
+            note={
+              <FogSignal signals={fog} facts={situation.self.fact} />
+            }
+          />
+        )}
         <StripItem
           cite="8"
           title={titleOf('8')}
@@ -465,13 +489,23 @@ export function RolesPanel({
   const intl = useIntl();
   const { evaluation } = encounter;
   const v = verdictOf(evaluation);
+  const restricted = sightingOf(situation) === 'restricted';
+  // Rule 19 by its scope entry, then any duty of Rules 4-10 that still holds
+  const deciding = [
+    ...(restricted ? evaluation.scope.filter((id) => citeOf(id) === '19(a)') : []),
+    ...(v.by ? [v.by] : []),
+  ];
   return (
     <section className="panel roles-panel" aria-labelledby="roles-title">
       <h2 id="roles-title">
-        <FormattedMessage id="encounters.roles.title" />
+        <FormattedMessage
+          id={restricted ? 'encounters.roles.titleRestricted' : 'encounters.roles.title'}
+        />
       </h2>
       <p className="verdict" aria-live="polite">
-        {verdictLine(intl, v)}
+        {restricted
+          ? intl.formatMessage({ id: 'encounters.roles.restricted' })
+          : verdictLine(intl, v)}
       </p>
       <dl className="roles">
         <div>
@@ -491,17 +525,14 @@ export function RolesPanel({
           </dd>
         </div>
       </dl>
-      {v.by && (
-        <div className="deciding" data-entry={v.by}>
+      {deciding.map((id) => (
+        <div key={id} className="deciding" data-entry={id}>
           <h3>
-            <FormattedMessage
-              id="encounters.roles.decidedBy"
-              values={{ cite: citeOf(v.by) }}
-            />
+            <FormattedMessage id="encounters.roles.decidedBy" values={{ cite: citeOf(id) }} />
           </h3>
-          <RuleParagraphs cite={citeOf(v.by)} jurisdiction={jurisdiction} />
+          <RuleParagraphs cite={citeOf(id)} jurisdiction={jurisdiction} />
         </div>
-      )}
+      ))}
       {evaluation.overridden.length > 0 && (
         <>
           <h3>
@@ -519,8 +550,20 @@ export function RolesPanel({
         </>
       )}
       {children}
-      <ConductStrip encounter={encounter} jurisdiction={jurisdiction} />
-      <WhyNot situation={situation} evaluation={evaluation} jurisdiction={jurisdiction} />
+      <ConductStrip situation={situation} encounter={encounter} jurisdiction={jurisdiction} />
+      {restricted ? (
+        // Rules 12-18 all fail on the one ground, so they are not gone through
+        <section className="why-not" aria-labelledby="why-title">
+          <h3 id="why-title">
+            <FormattedMessage id="encounters.why.title" />
+          </h3>
+          <ul className="manoeuvre-lines">
+            <GuidanceLine line={NO_ROLES} kind="note" jurisdiction={jurisdiction} />
+          </ul>
+        </section>
+      ) : (
+        <WhyNot situation={situation} evaluation={evaluation} jurisdiction={jurisdiction} />
+      )}
     </section>
   );
 }

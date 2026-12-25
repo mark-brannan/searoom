@@ -9,7 +9,9 @@
 // paragraph, the manoeuvre that asks for and the one it bars, both drawn on
 // the plan (searoom#129), what own ship must do now and why not another
 // verdict; in a channel or a traffic scheme, the paragraphs of its Rule
-// (searoom#132); then the entries that fired, and the raw record and
+// (searoom#132). In restricted visibility (searoom#131) the plan is a radar
+// picture, the bearing view has nothing in it, and Rule 19 takes the place of
+// the verdict. Then the entries that fired, and the raw record and
 // evaluation in the drawer.
 // Above the pair, the run (searoom#96): the scene, the bearing view and the
 // readouts show the record at the run's time, own ship under the learner's
@@ -33,8 +35,11 @@ import type { HelmOrder } from '../engine/kinematics';
 import type { FactRecord } from '../engine/types';
 import {
   pairScene,
+  sightingOf,
+  statesRestricted,
   targetHeadingFor,
   withDerived,
+  withRestricted,
   withTargetHeading,
 } from '../engine/situation';
 import type { Situation } from '../engine/situation';
@@ -45,6 +50,8 @@ import { EncounterPlayer } from '../components/EncounterPlayer';
 import { RolesPanel } from '../components/RolesPanel';
 import { ManoeuvreOverlay } from '../components/ManoeuvreOverlay';
 import { ManoeuvreKey, ManoeuvreLines } from '../components/ManoeuvreGuidance';
+import { RadarPlot } from '../components/RadarPlot';
+import { UnseenView, VisibilityControl } from '../components/RestrictedVisibility';
 import { RulesPanel } from '../components/RulesPanel';
 import { WaterRules } from '../components/WaterRules';
 import { DataDrawer } from '../components/DataDrawer';
@@ -152,7 +159,10 @@ function EncounterPresets({
   onPick: (s: Situation) => void;
 }) {
   const intl = useIntl();
-  const current = ENCOUNTER_PRESETS.find((p) => sameSituation(situation, p.situation))?.id;
+  // a preset in fog is still the preset
+  const inSight =
+    sightingOf(situation) === 'restricted' ? withRestricted(situation, false) : situation;
+  const current = ENCOUNTER_PRESETS.find((p) => sameSituation(inSight, p.situation))?.id;
   // one radio group, as the Sandbox's gallery is: arrows, Home and End move
   return (
     <div
@@ -188,6 +198,8 @@ export function Encounters() {
   const intl = useIntl();
   const jurisdiction = useJurisdiction();
   const { situation, direct } = useSlice('encounters');
+  const sighting = sightingOf(situation);
+  const restricted = sighting === 'restricted';
   const patchApp = usePatch();
   // every change brings the derived keys along, so the record agrees with itself
   const setSituation = useCallback(
@@ -196,19 +208,28 @@ export function Encounters() {
   );
   // the controls change the record and what is set directly as one
   const change = useCallback(
-    (s: Situation, d: string[]) =>
-      patchApp({ encounters: { direct: d, situation: withDerived(s, d) } }),
-    [patchApp],
+    (s: Situation, d: string[]) => {
+      // a vessel picked in fog is in it too, until the two are put in sight
+      const kept =
+        statesRestricted(situation) && sightingOf(s) === 'restricted'
+          ? withRestricted(s, true)
+          : s;
+      patchApp({ encounters: { direct: d, situation: withDerived(kept, d) } });
+    },
+    [patchApp, situation],
   );
   // the stage of Rule 17 picked under the plan; a new preset opens afresh
   const [stage, setStage] = useState<string | null>(null);
-  // a preset is a whole situation: nothing in it is set directly
+  // a preset is a whole situation: nothing in it is set directly. The
+  // visibility stays as it is, so the presets can be compared in fog
   const pickPreset = useCallback(
     (s: Situation) => {
       setStage(null);
-      patchApp({ encounters: { situation: s, direct: [] } });
+      patchApp({
+        encounters: { situation: restricted ? withRestricted(s, true) : s, direct: [] },
+      });
     },
-    [patchApp],
+    [patchApp, restricted],
   );
   const labels = useSceneLabels();
   const sceneLabels = useMemo(
@@ -298,6 +319,16 @@ export function Encounters() {
   );
 
   const presets = <EncounterPresets situation={situation} onPick={pickPreset} />;
+  const visibility = (
+    <VisibilityControl
+      sighting={sighting}
+      assumed={restricted && !statesRestricted(situation)}
+      onRestricted={(on) => {
+        setStage(null);
+        setSituation(withRestricted(situation, on));
+      }}
+    />
+  );
   const controls = (
     <SituationControls
       situation={situation}
@@ -309,6 +340,7 @@ export function Encounters() {
     return (
       <div className="encounters">
         {presets}
+        {visibility}
         <p className="panel" role="status">
           <FormattedMessage id="encounters.incomplete" />
         </p>
@@ -341,9 +373,30 @@ export function Encounters() {
   const { run } = player;
   const altering = played.self.act?.['act:alter_course'];
 
+  // without sight of her there is no plan of her and nothing in the bearing
+  // view: radar gives a bearing and a range, and plotting them her course
+  const key = steps && step && <ManoeuvreKey guidance={steps} step={step} onStep={setStage} />;
+  if (restricted)
+    return (
+      <div className="encounters">
+        {presets}
+        {visibility}
+        <div className="encounters-grid">
+          <RadarPlot scene={scene} step={step}>
+            {key}
+          </RadarPlot>
+          <UnseenView jurisdiction={jurisdiction} facts={scene.targetFacts} />
+        </div>
+        {verdict}
+        {controls}
+        {drawer}
+      </div>
+    );
+
   return (
     <div className="encounters">
       {presets}
+      {visibility}
       {/* quiet while a run plays: a seek, a pause or an order reads once */}
       <p className="encounter-readout" aria-live={player.run.playing ? 'off' : 'polite'}>
         <FormattedMessage
@@ -407,7 +460,7 @@ export function Encounters() {
               rangeM={scene.rangeM}
             />
           </div>
-          {steps && step && <ManoeuvreKey guidance={steps} step={step} onStep={setStage} />}
+          {key}
           <p className="encounter-legend">
             <FormattedMessage
               id="encounters.plan.legend"

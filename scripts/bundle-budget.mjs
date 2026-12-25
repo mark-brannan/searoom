@@ -30,8 +30,10 @@ import { gzipSync } from 'node:zlib';
 // strings in both languages; +1000 B of ceiling over the shared base). And
 // manoeuvre guidance (#129: the guidance and its plan overlay, the signal
 // player the mode now loads, and the lines in both languages; +10000 B of
+// ceiling). And restricted visibility (#131: the radar picture, Rule 19's
+// lines and Rule 35's signals in the mode, in both languages; +4800 B of
 // ceiling).
-const CEILING = { main: 125757, total: 611500 };
+const CEILING = { main: 125757, total: 616300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

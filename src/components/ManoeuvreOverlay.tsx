@@ -11,7 +11,8 @@ import type { SceneVessel } from 'nav-wright';
 import type { Course, Manoeuvre, Step } from '../engine/manoeuvre';
 import type { Seat } from '../engine/encounter';
 
-const SIZE = 440;
+/** The plan's and the radar picture's side, px. */
+export const SIZE = 440;
 const HULL_PX = 34;
 const RING_GAP_PX = 6;
 const RING_STEP_PX = 5;
@@ -26,7 +27,7 @@ const EDGE_PX = 14;
 const NM = 1852;
 const RAD = Math.PI / 180;
 
-type Point = readonly [number, number];
+export type Point = readonly [number, number];
 
 /** How far the hull and its outermost ring reach from a vessel's centre. */
 function reach(v: SceneVessel): number {
@@ -61,7 +62,7 @@ export function planFrame(
 }
 
 /** The point `px` from another on a true course. */
-const along = ([x, y]: Point, course: number, px: number): Point => [
+export const along = ([x, y]: Point, course: number, px: number): Point => [
   x + px * Math.sin(course * RAD),
   y - px * Math.cos(course * RAD),
 ];
@@ -75,7 +76,7 @@ function lengthOf(from: Point, course: number): number {
   return px;
 }
 
-function Arrow({
+export function Arrow({
   from,
   course,
   kind,
