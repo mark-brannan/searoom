@@ -136,7 +136,7 @@ function Closest({
       <circle cx={a[0]} cy={a[1]} r={3.5} />
       <circle cx={b[0]} cy={b[1]} r={3.5} />
       <text x={(a[0] + b[0]) / 2} y={(a[1] + b[1]) / 2 + 17} textAnchor="middle">
-        {intl.formatMessage({ id: 'encounters.manoeuvre.closest' }, { nm: (cpaM / NM).toFixed(1) })}
+        {intl.formatMessage({ id: 'encounters.manoeuvre.closest' }, { nm: intl.formatNumber(cpaM / NM, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}
       </text>
     </g>
   );
