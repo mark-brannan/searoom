@@ -260,7 +260,7 @@ check('first visit: Identify opens on a dark sea', await shows('.bearing-sea'));
 await first.locator('.identify-empty button').click();
 check('first visit: the worked example names a vessel', await shows('.candidate'));
 await first.goto(`${base}#/quiz`, { waitUntil: 'networkidle' });
-check('first visit: Quiz says how it is asked and scored', await shows('.quiz-intro'));
+check('first visit: Quiz opens straight on a question', await shows('.quiz-option'));
 await first.goto(`${base}#/rules`, { waitUntil: 'networkidle' });
 check('first visit: Rules opens on a browse tree', await shows('nav details summary'));
 await fresh.close();

@@ -219,8 +219,6 @@ export function Quiz() {
   const [score, setScore] = useState({ right: 0, total: 0 });
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [note, setNote] = useState<string | null>(null);
-  // the framing goes with the visit's first answer; a mode or level switch keeps it gone
-  const [everAnswered, setEverAnswered] = useState(false);
   // exam run, local: it starts on the button, not on the link
   const [exam, setExam] = useState<{ deadline: number; log: boolean[] } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -260,7 +258,6 @@ export function Quiz() {
 
   const finish = (ok: boolean) => {
     setResult(ok);
-    setEverAnswered(true);
     setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
     const nextProgress = record(progress, question.fixtureName, ok);
     saveProgress(nextProgress);
@@ -485,16 +482,6 @@ export function Quiz() {
           <span className="theta-readout theta-readout-short">{difficultyName}</span>
         </div>
 
-        {mode !== 'exam' && !everAnswered && (
-          <div className="quiz-intro">
-            <p>
-              <FormattedMessage id="quiz.intro.ways" />
-            </p>
-            <p className="elim">
-              <FormattedMessage id={`quiz.intro.scoring.${mode}`} />
-            </p>
-          </div>
-        )}
         {mode === 'exam' && !exam && (
           <div>
             <p>
