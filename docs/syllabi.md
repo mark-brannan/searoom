@@ -45,13 +45,13 @@ The rule column is this research's reading, not the RYA's.
 
 ## What this means for step 2
 
-- **USCG first.** The exam subjects include both the International and Inland rules with no rule numbers, so the set takes all of both; the USCG corpus is live.
-- `us/inland` is live with no paragraphs yet, so an Inland-only paragraph has no text to show.
-- **RYA is two sets, or one with a level.** Day Skipper names 5, 7–10 and 12–19 and puts the rest under general rules; Yachtmaster takes all but Annexes 1 and 3.
-- **ICC is thin.** The RYA guidance names no rule numbers, and its sample questions are examples, not a list.
+- **USCG first.** The exam names all of both rule sets; the `intl` corpus is live.
+- `us/inland` has no paragraphs yet, so an Inland-only rule has no text to show.
+- **RYA is two sets, or one with a level.** Day Skipper: 5, 7–10, 12–19; Yachtmaster: all but Annexes 1, 3.
+- **ICC is thin.** The guidance names no rule numbers; its sample questions are examples.
 - **Still open:** the RYA's own copy of both syllabi has not been read.
-- **Still open:** whether the USCG exam asks about the Annexes; 46 CFR 11.910 does not say.
-- **Not used:** UNECE Resolution 40 and the NMC's exam pages could not be read, so nothing here rests on them.
+- **Still open:** whether the USCG exam asks about the Annexes.
+- **Not used:** UNECE Resolution 40 and the NMC exam pages, which could not be read.
 
 ## Sources
 
