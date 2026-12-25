@@ -1425,10 +1425,10 @@ blockquote.signal-text p {
     font-size: 11px;
   }
 
+  /* stays a list item: a flex summary loses its disclosure triangle */
   summary {
     min-height: 44px;
-    display: flex;
-    align-items: center;
+    align-content: center;
   }
 
   .chip.play {
@@ -1881,11 +1881,9 @@ nav details > summary {
 }
 
 /* the Rules of the water (searoom#132). A flex summary loses its disclosure
-   marker, so the flex row sits inside it, and the phone layout's flex summary
-   is put back to a list item */
+   marker, so the flex row sits inside it */
 .water-rules summary {
   cursor: pointer;
-  display: list-item;
 }
 
 .water-rules summary > .entry-head {
