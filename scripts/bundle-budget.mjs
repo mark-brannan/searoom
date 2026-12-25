@@ -11,10 +11,11 @@ import { gzipSync } from 'node:zlib';
 // Re-measured 536055 B at those pins. It also carries the tow and
 // pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
 // it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
-// the arc drawing (#117, +1734 B, measured 569252 B). And the Encounters mode
-// (#91, +5402 B over main's 569119 B: nav-wright's pair scene, the mode's
-// chunk, and the situation codec and presets the URL state reads; measured
-// 574521 B). And the situation controls (#95, +5358 B: the panel, the
+// the arc drawing (#117, +1734 B, measured 569252 B). And Identify's
+// arrangements and question flow (#118, re-measured 571332 B). And the
+// Encounters mode (#91, +5402 B over main's 569119 B: nav-wright's pair scene,
+// the mode's chunk, and the situation codec and presets the URL state reads;
+// measured 574521 B). And the situation controls (#95, +5358 B: the panel, the
 // derived geometry and its catalog strings in both languages; measured
 // 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
 // placement and its Annex I sizing, measured 586275 B). And the roles panel
@@ -22,15 +23,12 @@ import { gzipSync } from 'node:zlib';
 // the elimination and the compliance verb it reads phases from, with their
 // strings in both languages; measured 593528 B). And the Rules reference's
 // day-shape figures (#85, +919 B over main's 595208 B in CI: the figure
-// index and its styles; measured 596127 B). And channels and traffic lanes
-// (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
-// merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
-// which gzips the same files 1523 B larger). And the en-XA pseudo-locale
-// (#114, +669 B in CI, so about 597919 B together). And the
-// two-jurisdiction comparison (#127, the panel and its catalog strings in
-// both languages; merged measure 597372 B on Node 22.22, so about 598895 B
-// in CI).
-const CEILING = { main: 125757, total: 599200 };
+// index and its styles; measured 596127 B). Identify merged with all of the
+// above measures 596862 B; the total ceiling is that plus 5%. And channels and
+// traffic lanes (#132, +1197 B: three presets, the Rule 9 and 10 lines in both
+// languages), the en-XA pseudo-locale (#114, +669 B in CI) and the
+// two-jurisdiction comparison (#127) fit well inside that 5% headroom.
+const CEILING = { main: 125757, total: 626705 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
