@@ -249,12 +249,7 @@ describe('extreme is the quiz as it was', () => {
   // fixture set, so a colregs bump that adds fixtures re-records the names
   it.each([
     [1, 'constrained by draft, by day', 0, 3],
-    [
-      2,
-      'Rule 35(b): the same vessel underway but stopped -- two prolonged blasts, not one',
-      0,
-      4,
-    ],
+    [2, 'Rule 35(c): sailing vessel 15 m in restricted visibility', 0, 4],
     [7, 'same yacht motoring', 0, 4],
   ])('forward seed %i', (seed, name, answerIndex, options) => {
     const q = makeForward(seed);
@@ -265,12 +260,12 @@ describe('extreme is the quiz as it was', () => {
   it.each([
     [
       1,
-      'Rule 35(b): the same vessel underway but stopped -- two prolonged blasts, not one',
-      90,
+      'Rule 35(i): 15 m at anchor in restricted visibility -- not obliged to ring the bell',
+      0,
       1,
       4,
     ],
-    [2, 'trawler 30 m drifting', 0, 2, 4],
+    [2, 'fishing other than trawling, gear out 200 m, not making way', 0, 3, 4],
     [3, 'Rule 35(e): the same tow unmanned -- she sounds nothing', 45, 0, 4],
   ])('reverse seed %i', (seed, name, theta, answerIndex, options) => {
     const q = makeReverse(seed);

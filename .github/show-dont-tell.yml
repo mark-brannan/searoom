@@ -9,5 +9,5 @@ paths:
   - "index.html"
   - "public/**"       # icons, og image
 checkout: ~/searoom                                 # the user's local clone
-install: npm ci
+install: corepack npm@10.9.8 ci             # npm 9 cannot read the override in package.json
 serve: npm run dev -- --strictPort --port {port}    # {port} = 10000 + PR number
