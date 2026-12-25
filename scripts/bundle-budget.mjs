@@ -29,7 +29,8 @@ import { gzipSync } from 'node:zlib';
 // which gzips the same files 1523 B larger).
 // The ceiling sums both branches' raises over the shared 595400 B: this
 // branch's +5240 B (600640) and main's +2100 B (597500); not re-measured.
-const CEILING = { main: 125757, total: 602740 };
+// And the en-XA pseudo-locale (#114, +669 B in CI, ceiling raised 700 B).
+const CEILING = { main: 125757, total: 603440 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
