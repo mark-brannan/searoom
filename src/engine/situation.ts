@@ -411,6 +411,42 @@ export function withDerived(s: Situation, direct: readonly string[] = []): Situa
   return withAspect(out);
 }
 
+/** Which of Part B's Sections II and III a pair is under. Rule 11 needs the
+ * two in sight; 19(a) needs them not in sight and in or near restricted
+ * visibility, so either vessel being in it is enough. With neither, only
+ * Section I is left (4). A record that leaves `geo:in_sight` out says none
+ * of it. */
+export type Sighting = 'in-sight' | 'restricted' | 'out-of-sight' | 'unstated';
+
+export function sightingOf(s: Situation): Sighting {
+  const seen = s.pair?.geo?.['geo:in_sight'];
+  if (seen === undefined) return 'unstated';
+  if (seen) return 'in-sight';
+  return [s.self, s.other].some((v) => v?.fact['fact:visibility'] === 'visibility:restricted')
+    ? 'restricted'
+    : 'out-of-sight';
+}
+
+/** The same pair in restricted visibility and detected by radar alone, or
+ * back in sight of one another. */
+export function withRestricted(s: Situation, restricted: boolean): Situation {
+  const vessel = (v: Vessel): Vessel => {
+    const { 'fact:visibility': _, ...fact } = v.fact;
+    return {
+      ...v,
+      fact: (restricted
+        ? { ...fact, 'fact:visibility': 'visibility:restricted' }
+        : fact) as FactRecord,
+    };
+  };
+  return {
+    ...s,
+    self: vessel(s.self),
+    ...(s.other ? { other: vessel(s.other) } : {}),
+    pair: { ...s.pair, geo: { ...s.pair?.geo, 'geo:in_sight': !restricted } },
+  };
+}
+
 /** The situation with one vessel's fact record replaced. */
 export function withVesselFacts(
   s: Situation,

@@ -2044,6 +2044,108 @@ nav details > summary {
   margin-left: 6px;
 }
 
+/* restricted visibility (searoom#131): the control, the radar picture in the
+   plan's place and the empty view beside it */
+.encounter-visibility .elim {
+  margin: 6px 0 0;
+}
+
+.radar-plot {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 8px auto 0;
+  fill: none;
+}
+
+.radar-face {
+  fill: var(--sea-below);
+}
+
+.radar-ring {
+  stroke: var(--grid-line);
+}
+
+.radar-bearing {
+  stroke: var(--grid-line);
+}
+
+.radar-plot text {
+  fill: var(--dim);
+  stroke: none;
+  font-size: 11px;
+}
+
+.radar-heading {
+  stroke: var(--accent-soft);
+  stroke-width: 1.2;
+}
+
+.radar-beam {
+  stroke: var(--accent-soft);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+
+.radar-own {
+  fill: var(--accent-soft);
+}
+
+.radar-echo {
+  stroke: var(--yellow);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.radar-trail {
+  fill: var(--yellow);
+  fill-opacity: 0.6;
+}
+
+.radar-track {
+  stroke: var(--yellow);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.radar-cpa {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+
+.radar-cpa text {
+  fill: var(--text);
+  font-size: 12px;
+}
+
+/* no lamp shows through it: a blank, not a dark sea */
+.unseen-view {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: var(--sea-below);
+  color: var(--dim);
+}
+
+.unseen-view.fog {
+  background: radial-gradient(ellipse at 50% 60%, #35445a, var(--panel-2) 75%);
+  color: var(--text);
+}
+
+.encounter-unseen h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+.fog-signal p {
+  margin: 4px 0;
+}
+
+.conduct-item .fog-signal {
+  font-size: 13px;
+}
+
 /* the Rules of the water (searoom#132). A flex summary loses its disclosure
    marker, so the flex row sits inside it */
 .water-rules summary {

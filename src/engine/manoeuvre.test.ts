@@ -13,12 +13,13 @@ import { citeOf, encounterIn } from './encounter';
 import {
   INLAND,
   LEAST_ALTERATION_DEG,
+  NO_ROLES,
   currentStep,
   guidanceFor,
   windFrom,
 } from './manoeuvre';
 import type { Guidance, Line } from './manoeuvre';
-import { withDerived, withTargetHeading } from './situation';
+import { withDerived, withRestricted, withTargetHeading } from './situation';
 import type { Situation } from './situation';
 
 const J = 'intl';
@@ -273,6 +274,90 @@ describe('when there is no guidance, it says why', () => {
   });
 });
 
+describe('in restricted visibility, Rule 19 for own ship', () => {
+  const fog = (s: Situation) => withRestricted(s, true);
+  /** The other vessel on this relative bearing, both on one course and speed. */
+  const abreast = (rel: number): Situation => {
+    const s = preset('crossing-starboard');
+    return fog(
+      withDerived({
+        ...withTargetHeading(s, 0),
+        self: { ...s.self, geo: { 'geo:rel_bearing_deg': rel } },
+      }),
+    );
+  };
+
+  for (const { id, situation } of ENCOUNTER_PRESETS)
+    it(`${id}: one stage, 19(d), and own ship's`, () => {
+      for (const j of [J, INLAND]) {
+        const s = fog(situation);
+        const g = guidanceFor(j, s, encounterIn(j, s)!) as Guidance;
+        expect(g.seat).toBe('self');
+        expect(g.duty).toBe('visibility:restricted');
+        expect(g.steps.map((x) => x.cite)).toEqual(['19(d)']);
+        // Rule 34 is for vessels in sight of one another
+        expect([...g.steps[0]!.lawful.signals, ...g.astern, ...g.doubt]).toEqual([]);
+      }
+    });
+
+  // [her bearing, the turn drawn, the turn barred and its paragraph]
+  const sectors: [number, string, string, string][] = [
+    [0, 'starboard', 'port', '19(d)(i)'],
+    [89, 'starboard', 'port', '19(d)(i)'],
+    [90, 'port', 'starboard', '19(d)(ii)'],
+    [179, 'port', 'starboard', '19(d)(ii)'],
+    [181, 'starboard', 'port', '19(d)(ii)'],
+    [270, 'starboard', 'port', '19(d)(ii)'],
+    [271, 'starboard', 'port', '19(d)(i)'],
+  ];
+  for (const [rel, turn, bar, cite] of sectors)
+    it(`she bears ${rel}°: ${turn} drawn, ${bar} barred by ${cite}`, () => {
+      const [step] = guided(abreast(rel)).steps;
+      expect(side(step!.lawful.alterDeg)).toBe(turn);
+      expect(side(step!.prohibited!.alterDeg)).toBe(bar);
+      expect(step!.prohibited!.cites).toEqual([cite]);
+      // 19(e) is about a vessel forward of the beam
+      expect(step!.notes.some((n) => n.id === 'leastSpeed')).toBe(cite === '19(d)(i)');
+    });
+
+  it('right astern, either turn is toward her: none is drawn', () => {
+    const [step] = guided(abreast(180)).steps;
+    expect(step!.lawful.alterDeg).toBe(0);
+    expect(step!.notes.map((n) => n.id)).toContain('rightAstern');
+  });
+
+  it('a vessel being overtaken is left out of the bar on a turn to port', () => {
+    const [step] = guided(fog(preset('overtaking'))).steps;
+    expect(step!.prohibited).toBeNull();
+    expect(step!.notes.map((n) => n.id)).toContain('overtakenExcepted');
+    // the same vessel, once own ship no longer comes up on her
+    const s = preset('overtaking');
+    const slower = withDerived({
+      ...s,
+      self: { ...s.self, kin: { ...s.self.kin, 'kin:sog_kn': 5 } },
+    });
+    expect(guided(fog(slower)).steps[0]!.prohibited!.cites).toEqual(['19(d)(i)']);
+  });
+
+  it('the vessel standing on in sight has to act in fog', () => {
+    const s = preset('crossing-port');
+    expect(guided(s).steps[0]!.lawful.alterDeg).toBe(0);
+    expect(guided(fog(s)).steps[0]!.lawful.alterDeg).toBeGreaterThan(0);
+  });
+
+  it('only a power-driven vessel is told to have her engines ready', () => {
+    const told = (id: string) =>
+      guided(fog(preset(id))).steps[0]!.notes.some((n) => n.id === 'engines');
+    expect(told('crossing-starboard')).toBe(true);
+    expect(told('sail-opposite-tacks')).toBe(false);
+  });
+
+  it('a duty not to impede is Section I, so it still holds', () => {
+    const notes = guided(fog(preset('channel-sail-ship'))).steps[0]!.notes;
+    expect(notes).toContainEqual({ id: 'seaRoom', cites: ['8(f)(i)', '9(b)'] });
+  });
+});
+
 describe('the wind of a Rule 12 encounter, from the side each has it on', () => {
   it('opposite tacks, close-hauled: from the north', () => {
     expect(windFrom(preset('sail-opposite-tacks'))!.fromDeg).toBe(0);
@@ -364,6 +449,36 @@ describe('every line rests on words of the paragraph it cites', () => {
     ],
     notStandOn: [['8(f)(iii)', 'remains fully obliged to comply with Rules 4-19 when the two vessels are approaching one another so as to involve risk of collision']],
     keepClear: [['18(f)(i)', 'keep well clear of all other vessels and avoid impeding their navigation']],
+    radarAlone: [
+      ['19(d)', 'detects by radar alone the presence of another vessel shall determine if a close-quarters situation is developing and/or risk of collision exists'],
+      ['19(d)', 'If so, she shall take avoiding action in ample time'],
+    ],
+    portForward: [
+      ['19(d)', 'so far as possible the following shall be avoided'],
+      ['19(d)(i)', 'An alteration of course to port for a vessel forward of the beam, other than for a vessel being overtaken'],
+    ],
+    towardAbaft: [
+      ['19(d)', 'so far as possible the following shall be avoided'],
+      ['19(d)(ii)', 'An alteration of course toward a vessel abeam or abaft the beam'],
+    ],
+    overtakenExcepted: [
+      ['19(d)(i)', 'other than for a vessel being overtaken'],
+      ['13(b)', 'shall be deemed to be overtaking when'],
+    ],
+    rightAstern: [['19(d)(ii)', 'toward a vessel abeam or abaft the beam']],
+    leastSpeed: [
+      ['19(e)', 'Except where it has been determined that a risk of collision does not exist'],
+      ['19(e)', 'hears apparently forward of her beam the fog signal of another vessel, or which cannot avoid a close-quarters situation with another vessel forward of her beam'],
+      ['19(e)', 'the minimum at which she can be kept on her course'],
+      ['19(e)', 'if necessary take all her way off and in any event navigate with extreme caution until danger of collision is over'],
+    ],
+    safeSpeed: [['19(b)', 'shall proceed at a safe speed adapted to the prevailing circumstances and conditions of restricted visibility']],
+    engines: [['19(b)', 'A power-driven vessel shall have her engines ready for immediate maneuver']],
+    dueRegard: [['19(c)', 'shall have due regard to the prevailing circumstances and conditions of restricted visibility when complying with Rules 4-10']],
+    noRoles: [
+      ['11', 'Rules 11-18 apply to vessels in sight of one another'],
+      ['19(a)', 'applies to vessels not in sight of one another when navigating in or near an area of restricted visibility'],
+    ],
     notKeepingClear: [['18(f)(i)', 'keep well clear of all other vessels and avoid impeding their navigation']],
   };
   const PREFIX = 'encounters.manoeuvre.line.';
@@ -387,11 +502,12 @@ describe('every line rests on words of the paragraph it cites', () => {
       ...ENCOUNTER_PRESETS.map((p) => p.situation),
       ...cases.filter((c) => c.status === 'binding').map((c) => c.situation),
     ];
-    for (const s of situations) {
+    const lines = (g: Guidance) =>
+      g.steps.flatMap((x): (Line | null)[] => [x.lawful, x.prohibited, ...x.notes]);
+    for (const s of [...situations, ...situations.map((x) => withRestricted(x, true))]) {
       const g = guide(s);
       if ('none' in g) continue;
-      const shown: (Line | null)[] = g.steps.flatMap((x) => [x.lawful, x.prohibited, ...x.notes]);
-      for (const line of shown)
+      for (const line of [...lines(g), NO_ROLES])
         if (line)
           expect(
             GROUNDS[line.id]!.some(([cite]) => line.cites.includes(cite)),
