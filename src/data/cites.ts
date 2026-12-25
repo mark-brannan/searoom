@@ -67,6 +67,16 @@ export function jurisdictionForEntry(entryId: string): string | undefined {
   return c && (c.jurisdiction ?? fixtures.jurisdiction);
 }
 
+/** Every fixture's facts that fire the given entry, with its jurisdiction. */
+export function casesForEntry(entryId: string) {
+  return fixtures.cases
+    .filter((c) => expectsEntry(c.expect, entryId))
+    .map((c) => ({
+      facts: c.facts,
+      jurisdiction: c.jurisdiction ?? fixtures.jurisdiction,
+    }));
+}
+
 /** All entries in force under a jurisdiction citing into a given rule. */
 export function entriesForRule(
   rule: string,
