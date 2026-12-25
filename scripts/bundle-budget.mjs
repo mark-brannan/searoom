@@ -27,8 +27,9 @@ import { gzipSync } from 'node:zlib';
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
 // which gzips the same files 1523 B larger).
 // And nav-wright 43a57d6 (its oared hulls and Annex I placement), with all of
-// the above: measured 602942 B on Node 22.22.
-const CEILING = { main: 125757, total: 633089 };
+// the above: measured 602942 B on Node 22.22. The total ceiling is that
+// measure plus CI's Node 22.24 gzip margin (~1.5 KB), not plus 5%.
+const CEILING = { main: 125757, total: 604500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
