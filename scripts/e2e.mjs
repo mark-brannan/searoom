@@ -336,6 +336,28 @@ if ((await page.locator('.water-rules').waitFor({ timeout: 5000 }).then(() => tr
   );
 } else check('Encounters water rules render', false);
 
+// Encounters manoeuvre guidance (searoom#129): the vessel standing on steps
+// through Rule 17, and the plan's arrows and the panel's lines follow
+await page.goto(`${base}#/encounters/crossing-port`, { waitUntil: 'networkidle' });
+if ((await page.locator('.manoeuvre-key').waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const stage = async (cite) => {
+    await page.locator(`.manoeuvre-key [data-step="${cite}"]`).click();
+    return page.evaluate(() => {
+      const heading = (kind) =>
+        document.querySelector(`.manoeuvre-overlay [data-manoeuvre="${kind}"]`)?.dataset.heading;
+      const line = (kind) =>
+        document.querySelector(`.roles-panel .manoeuvre-line.${kind}`)?.dataset.cites;
+      return [heading('lawful'), line('lawful'), heading('prohibited'), line('prohibited')].join('|');
+    });
+  };
+  check(
+    'Encounters manoeuvre: Rule 17 steps through hold, may act, shall act',
+    (await stage('17(a)(i)')) === '0|17(a)(i) 15(a)|330|17(a)(i)' &&
+      (await stage('17(a)(ii)')) === '90|17(a)(ii)|330|17(c)' &&
+      (await stage('17(b)')) === '90|17(b)|0|17(b)',
+  );
+} else check('Encounters manoeuvre guidance renders', false);
+
 // No text cut off under the pseudo-locale, at phone and desktop width. A page
 // of its own, so what these visits store reaches no check above.
 const long = await (await browser.newContext({ colorScheme: 'dark' })).newPage();

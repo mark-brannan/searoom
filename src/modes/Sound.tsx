@@ -7,7 +7,7 @@
 // comes from Annex III's length band, so a hundred-metre ship and a launch
 // do not sound alike.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useJurisdiction } from '../state/store';
 import { useCorpusId } from '../state/corpusContext';
@@ -22,46 +22,14 @@ import {
   patternDurationS,
   patternGlyphs,
   whistleBandFor,
-  type SignalPattern,
 } from '../audio/signalPattern';
-import { audioAvailable, playPattern, type Playing } from '../audio/synth';
+import { audioAvailable } from '../audio/synth';
+import { usePlayer } from '../audio/usePlayer';
 import { patternWords } from '../components/signalWords';
 import { SoundQuiz } from './SoundQuiz';
 
 /** Hull lengths that sit one in each Annex III whistle band. */
 const LENGTHS = [12, 30, 120, 250];
-
-export function usePlayer(lengthM: number) {
-  const playing = useRef<Playing | null>(null);
-  const [nowPlaying, setNowPlaying] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const stop = useCallback(() => {
-    playing.current?.stop();
-    playing.current = null;
-    if (timer.current) clearTimeout(timer.current);
-    setNowPlaying(null);
-  }, []);
-
-  useEffect(() => stop, [stop]);
-
-  const play = useCallback(
-    (id: string, pattern: SignalPattern, hullM?: number) => {
-      stop();
-      const handle = playPattern(pattern, { lengthM: hullM ?? lengthM });
-      if (!handle) return;
-      playing.current = handle;
-      setNowPlaying(id);
-      timer.current = setTimeout(
-        () => setNowPlaying(null),
-        (handle.durationS + 0.2) * 1000,
-      );
-    },
-    [lengthM, stop],
-  );
-
-  return { play, stop, nowPlaying };
-}
 
 function SignalRow({
   signal,

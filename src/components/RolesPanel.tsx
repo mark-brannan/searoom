@@ -454,10 +454,13 @@ export function RolesPanel({
   situation,
   encounter,
   jurisdiction,
+  children,
 }: {
   situation: Situation;
   encounter: Encounter;
   jurisdiction: string;
+  /** the manoeuvre guidance, before the conduct strip */
+  children?: ReactNode;
 }) {
   const intl = useIntl();
   const { evaluation } = encounter;
@@ -515,6 +518,7 @@ export function RolesPanel({
           ))}
         </>
       )}
+      {children}
       <ConductStrip encounter={encounter} jurisdiction={jurisdiction} />
       <WhyNot situation={situation} evaluation={evaluation} jurisdiction={jurisdiction} />
     </section>

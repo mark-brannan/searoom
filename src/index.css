@@ -1767,6 +1767,11 @@ nav details > summary {
   --hull-stroke: var(--accent-soft);
 }
 
+/* the scene marks the closest point in its own accent, unset in this app */
+.encounter-plan {
+  --accent: var(--accent-soft);
+}
+
 .encounter-legend {
   margin: 6px 0 0;
   font-size: 12.5px;
@@ -1986,6 +1991,125 @@ nav details > summary {
   margin: 2px 0 0;
   padding-left: 18px;
   color: var(--text);
+}
+
+/* manoeuvre guidance (searoom#129): the plan's arrows laid over the scene,
+   their key under it, and each paragraph's line in the roles panel */
+.encounter-plan-stack {
+  position: relative;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.manoeuvre-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+}
+
+.manoeuvre-arrow {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.manoeuvre-arrow.lawful {
+  stroke: var(--text);
+}
+
+.manoeuvre-arrow.prohibited {
+  stroke: var(--dim);
+  stroke-width: 2.5;
+}
+
+.manoeuvre-arrow.prohibited > line {
+  stroke-dasharray: 2 6;
+}
+
+.manoeuvre-closest {
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+
+.manoeuvre-closest text,
+.manoeuvre-wind text {
+  fill: var(--text);
+  stroke: none;
+  font-size: 12px;
+}
+
+.manoeuvre-wind {
+  stroke: var(--yellow);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.manoeuvre-key {
+  margin-top: 8px;
+}
+
+.manoeuvre-key ul,
+.manoeuvre-lines {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+
+.manoeuvre-key li {
+  padding-left: 34px;
+  position: relative;
+  font-size: 14px;
+}
+
+.manoeuvre-key li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 24px;
+  border-top: 3px solid var(--text);
+}
+
+.manoeuvre-key li.prohibited {
+  color: var(--dim);
+}
+
+.manoeuvre-key li.prohibited::before {
+  border-top: 3px dotted var(--dim);
+}
+
+.manoeuvre-line {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.manoeuvre-line .tick {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.manoeuvre-line .x {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.manoeuvre-line details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+.manoeuvre-signal {
+  margin: 4px 0;
+}
+
+.manoeuvre-flash {
+  color: var(--dim);
+  margin-left: 6px;
 }
 
 /* the Rules of the water (searoom#132). A flex summary loses its disclosure
