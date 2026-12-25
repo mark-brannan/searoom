@@ -239,14 +239,14 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): Violation[] {
 
 /**
  * Violation classes already reported to colregs, keyed by the normalised
- * message the sweep prints. `covers` scopes each entry to the records the
- * report is about: a violation of a listed class on any other record is
- * unreported and fails. An entry must still cover at least one violation (a
- * stale entry fails), so fixing it upstream forces the line out.
+ * message the sweep prints. `covers` scopes each report to the records it is
+ * about: a violation of a listed class on any other record is unreported and
+ * fails. Each message and issue pair must still cover at least one violation (a
+ * stale one fails), so fixing it upstream forces the line out.
  */
 interface Reported {
   issue: string;
-  covers: (f: FactRecord, ev: DisplayEvaluation) => boolean;
+  covers: (f: FactRecord, ev: DisplayEvaluation, d?: Display) => boolean;
 }
 // A `may` option is optional, so the engine emits "show nothing" as one more
 // alternative: a display with no entries or no lights, beside the lit ones.
@@ -265,27 +265,12 @@ const emptyAlternative: Reported = {
   issue: 'mark-brannan/colregs#223',
   covers: (_f, ev) => ev.applied.some((id) => EMPTY_ALT_ENTRIES.has(id)),
 };
-const REPORTED: Record<string, Reported> = {
-  '[..]: no entries': emptyAlternative,
-  '[..]: shows nothing': emptyAlternative,
-};
-
-/**
- * Classes the sweep finds that no colregs issue carries yet, so the sweep
- * names them rather than fails on them (docs/engine-notes.md, "Not swept").
- * Same staleness rule as REPORTED, per message and class: one that no longer
- * occurs fails, and a class that gets an issue moves into REPORTED.
- */
-interface NotSwept {
-  why: string;
-  covers: (f: FactRecord, ev: DisplayEvaluation, d?: Display) => boolean;
-}
 // Rule 27(g) relieves a vessel under 12 m of the Rule 27 lights, and the data
 // gives her nothing in their place (the Rule 23 and 25 entries read
 // activity:none), so she shows no light at all. Only the lone empty display
-// left when 27(g) exempted a Rule 27 entry is this class.
-const smallVessel27g: NotSwept = {
-  why: 'Rule 27(g) exempts the Rule 27 lights and nothing replaces them',
+// left when 27(g) exempted a Rule 27 entry is this report.
+const smallVessel27g: Reported = {
+  issue: 'mark-brannan/colregs#252',
   covers: (f, ev, d) =>
     Number(f['fact:length_m']) < 12 &&
     ev.displays.length === 1 &&
@@ -293,20 +278,20 @@ const smallVessel27g: NotSwept = {
     ev.exempted.some((x) => x.by === 'rule:27g'),
 };
 // A power-driven vessel pushing ahead, not a composite unit: an empty
-// alternative beside the 24(c) display. colregs#223's shape, on a `shall`
-// entry the report does not cover. Only the display naming no entry is this class.
-const pushingEmptyAlt: NotSwept = {
-  why: 'an empty alternative beside 24(c) and 24(d)',
+// alternative beside the 24(c) and 24(d) displays. colregs#223's shape, on
+// entries that issue does not cover. Only the display naming no entry is this report.
+const pushingEmptyAlt: Reported = {
+  issue: 'mark-brannan/colregs#252',
   covers: (f, ev, d) =>
     d?.entries.length === 0 &&
     ev.applied.includes('rule:24d') &&
     f['fact:activity'] === 'activity:pushing' &&
     f['fact:composite_unit'] === false,
 };
-const NOT_SWEPT: Record<string, NotSwept[]> = {
+const REPORTED: Record<string, Reported[]> = {
   '[..]: dark all round, no lights': [smallVessel27g],
-  '[..]: no entries': [pushingEmptyAlt],
-  '[..]: shows nothing': [pushingEmptyAlt],
+  '[..]: no entries': [emptyAlternative, pushingEmptyAlt],
+  '[..]: shows nothing': [emptyAlternative, pushingEmptyAlt],
 };
 
 describe('property sweep over the fact space (#123)', () => {
@@ -317,8 +302,7 @@ describe('property sweep over the fact space (#123)', () => {
 
   it('holds every display invariant across the grid', () => {
     const unreported = new Map<string, string>();
-    const covered = new Set<string>();
-    const unswept = new Set<string>(); // `message: why`
+    const covered = new Set<string>(); // `message: issue`
     for (const { jurisdiction, facts: f } of grid()) {
       const ev = evaluateSignalsIn(jurisdiction, f);
       for (const { message, display } of violationsOf(ev, f)) {
@@ -327,9 +311,8 @@ describe('property sweep over the fact space (#123)', () => {
           .replace(/\[[^\]]*\]/, '[..]')
           .replace(/\d+ sternlights/, 'N sternlights')
           .replace(/rule:\S+/g, 'R');
-        const named = NOT_SWEPT[key]?.find((n) => n.covers(f, ev, display));
-        if (REPORTED[key]?.covers(f, ev)) covered.add(key);
-        else if (named) unswept.add(`${key}: ${named.why}`);
+        const report = REPORTED[key]?.find((r) => r.covers(f, ev, display));
+        if (report) covered.add(`${key}: ${report.issue}`);
         else if (!unreported.has(key))
           unreported.set(key, `${jurisdiction} ${JSON.stringify(f)}`);
       }
@@ -338,13 +321,11 @@ describe('property sweep over the fact space (#123)', () => {
       [...unreported].map(([v, rec]) => `${v}\n    first record: ${rec}`),
     ).toEqual([]);
     expect(darkJudged, 'dark-sector check judged no display').toBeGreaterThan(0);
-    const stale = Object.keys(REPORTED).filter((k) => !covered.has(k));
+    const stale = Object.entries(REPORTED)
+      .flatMap(([key, reports]) => reports.map((r) => `${key}: ${r.issue}`))
+      .filter((k) => !covered.has(k));
     expect(stale, 'reported classes no longer occur; drop them').toEqual([]);
-    const gone = Object.entries(NOT_SWEPT)
-      .flatMap(([key, classes]) => classes.map((n) => `${key}: ${n.why}`))
-      .filter((k) => !unswept.has(k));
-    expect(gone, 'unswept classes no longer occur; drop them').toEqual([]);
-    // inVocabulary's skip is pinned like the two lists: when colregs drops
+    // inVocabulary's skip is pinned like the reported list: when colregs drops
     // the Rule 28 us/inland omission, the grid must judge cbd there again.
     const rule28 = (applicability.known_omissions ?? []).some(
       (o) => o.cite === '28' && o.what.includes('us/inland'),
