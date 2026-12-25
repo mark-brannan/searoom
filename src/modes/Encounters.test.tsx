@@ -1,4 +1,4 @@
-// Encounters (searoom#91), against its done-when: the six presets render
+// Encounters (searoom#91), against its done-when: the presets render
 // with the correct aspect in the bearing view and the correct arcs in plan,
 // and the situation round-trips through the URL.
 import { describe, expect, it } from 'vitest';
@@ -76,9 +76,10 @@ describe('Encounters presets: what own ship sees of her', () => {
     ['overtaking', 'astern', { red: false, green: false }],
     ['sail-opposite-tacks', 'port-bow', { red: true, green: false }],
     ['sail-same-tack-windward', 'starboard-beam', { red: false, green: true }],
+    ['power-sail', 'port-bow', { red: true, green: false }],
   ];
 
-  it('covers all six presets the issue names', () => {
+  it("covers the six presets the issue names, and searoom#128's power meets sail", () => {
     expect(ENCOUNTER_PRESETS.map((p) => p.id).sort()).toEqual(
       cases.map(([id]) => id).sort(),
     );
@@ -237,8 +238,8 @@ describe('Encounters situation controls', () => {
     const cpa = html.slice(html.indexOf('data-key="pair:geo:cpa_m"'));
     expect(cpa.slice(0, cpa.indexOf('</div>'))).toMatch(/readOnly|readonly/);
     expect(html).toContain(catalogs.en['situation.derived']);
-    const sight = html.slice(html.indexOf('data-key="pair:geo:in_sight"'));
-    expect(sight.slice(0, sight.indexOf('</select>'))).toMatch(/value="" selected/);
+    const channel = html.slice(html.indexOf('data-key="pair:env:narrow_channel"'));
+    expect(channel.slice(0, channel.indexOf('</select>'))).toMatch(/value="" selected/);
   });
 
   it('a value typed before its inputs are complete is kept once they are', () => {
