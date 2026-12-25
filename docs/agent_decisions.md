@@ -204,3 +204,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t030938z
 - syllabi.md drops the UNECE Resolution 40 and NMC page claims that could not be read, rather than holding the PR Undo: restore the rows once the pages are read ([#291](https://github.com/mark-brannan/searoom/pull/291))
+
+### 20261225t031148z
+- The bundle-budget ceiling moves 595400 to 596000 to hold the merged measure of 595455 B Undo: trim the bundle or revert the line ([#298](https://github.com/mark-brannan/searoom/pull/298))
