@@ -20,7 +20,7 @@ import {
   LEAST_ALTERATION_DEG,
   PASSING_DISTANCE_M,
 } from '../engine/manoeuvre';
-import type { Guidance, Line, Manoeuvre, Modality, NoGuidance, Step } from '../engine/manoeuvre';
+import type { Intent, Guidance, Line, Manoeuvre, Modality, NoGuidance, Step } from '../engine/manoeuvre';
 
 const NM = 1852;
 const suffix = (id: string) => id.replace(/^[a-z_0-9]+:/, '');
@@ -121,9 +121,11 @@ export function ManoeuvreKey({
 function Signals({
   entries,
   act,
+  intent,
   player,
 }: {
   entries: string[];
+  intent?: Intent;
   act: 'turn' | 'astern' | 'doubt';
   player: ReturnType<typeof usePlayer>;
 }) {
@@ -143,8 +145,14 @@ function Signals({
             <span aria-hidden="true">{patternGlyphs(s.pattern)}</span>{' '}
             <FormattedMessage
               id="encounters.manoeuvre.sound"
-              values={{ words, cite: s.paragraph, act }}
+              values={{ words, cite: intent?.cite ?? s.paragraph, act }}
             />{' '}
+            {intent && (
+              <FormattedMessage
+                id="encounters.manoeuvre.intent"
+                values={{ leaves: intent.leaves, overtaking: String(intent.cite === '34(c)(i)') }}
+              />
+            )}{' '}
             {audioAvailable() && (
               <button
                 type="button"
@@ -236,7 +244,7 @@ export function ManoeuvreLines({
     );
   const { lawful, prohibited } = step;
   const inland = jurisdiction === INLAND;
-  const silent = !inland && lawful.alterDeg !== 0 && lawful.signals.length === 0;
+  const silent = lawful.alterDeg !== 0 && lawful.signals.length === 0;
   return (
     <section className="manoeuvre" aria-labelledby="manoeuvre-title" data-step={step.cite}>
       <h3 id="manoeuvre-title">
@@ -265,10 +273,17 @@ export function ManoeuvreLines({
           modality={lawful.modality}
           jurisdiction={jurisdiction}
         >
-          <Signals entries={lawful.signals} act="turn" player={player} />
+          <Signals
+            entries={lawful.signals}
+            act="turn"
+            intent={lawful.intent}
+            player={player}
+          />
           {silent && (
             <p className="manoeuvre-signal">
-              <FormattedMessage id="encounters.manoeuvre.silent" />
+              <FormattedMessage
+                id={inland ? 'encounters.manoeuvre.silentInland' : 'encounters.manoeuvre.silent'}
+              />
             </p>
           )}
         </GuidanceLine>

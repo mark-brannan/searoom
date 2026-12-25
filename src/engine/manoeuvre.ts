@@ -52,6 +52,14 @@ export interface Manoeuvre extends Line, Course {
   with?: Course;
   /** Rule 34's signals for it, as colregs entry ids */
   signals: string[];
+  /** Inland, where the signal states an intention rather than an action: its
+   * paragraph, and the side she means to leave the other vessel on */
+  intent?: Intent;
+}
+
+export interface Intent {
+  cite: '34(a)(i)' | '34(c)(i)';
+  leaves: 'port' | 'starboard';
 }
 
 export interface Step {
@@ -123,7 +131,17 @@ function outcome(p: Pair, alterDeg: number, otherAlterDeg = 0) {
   });
   // a closest point already past leaves the present range the closest
   const cpa = m.tcpaS > 0 ? { cpaM: m.cpaM, tcpaS: m.tcpaS } : { cpaM: p.rangeM, tcpaS: 0 };
-  return { alterDeg, heading, cpa, ahead: crossesAhead(p, heading, otherHeading) };
+  return { alterDeg, heading, otherHeading, cpa, ahead: crossesAhead(p, heading, otherHeading) };
+}
+
+/** The side she has the other vessel on when they are closest. */
+function leaves(p: Pair, o: Outcome): Intent['leaves'] {
+  const k = (NM / 3600) * o.cpa.tcpaS;
+  const at = (trig: (r: number) => number) =>
+    p.rangeM * trig(p.bearing * RAD) +
+    k * (p.otherSog * trig(o.otherHeading * RAD) - p.sog * trig(o.heading * RAD));
+  const bearing = Math.atan2(at(Math.sin), at(Math.cos)) / RAD;
+  return wrap(bearing - o.heading) < 180 ? 'starboard' : 'port';
 }
 
 /** Whether her track crosses the other's ahead of where the other then is. */
@@ -216,18 +234,36 @@ type Act = NonNullable<Situation['self']['act']>;
 /** Rule 34's signals for an act of the vessel in the record's own seat, as
  * the engine reads them: 34(a) is a power-driven vessel's alone. 34(b)'s
  * light supplements 34(a)'s whistle, so without the one there is no other. */
-function signalsFor(s: Situation, act: Act, jurisdiction: string): string[] {
+function signalsFor(s: Situation, act: Act): string[] {
   const { applied } = evaluateCircumstancesIn(BASE_JURISDICTION, {
     ...s,
     self: { ...s.self, act },
   });
   const signals = applied.filter((id) => ruleOf(citeOf(id)) === '34');
-  // Inland 34(a) and (b) signal intent, not action, and ask for an answer;
-  // 34(d) is the same in both
-  if (jurisdiction === INLAND) return signals.filter((id) => citeOf(id) === '34(d)');
   return signals.some((id) => citeOf(id) === '34(a)')
     ? signals
     : signals.filter((id) => citeOf(id) !== '34(b)');
+}
+
+/** Inland 34(a) and 34(c)(i): two power-driven vessels in sight of one
+ * another, one short blast for leaving the other to port and two for leaving
+ * her to starboard, whichever way she turns to do it. colregs carries the
+ * International signals only; the blasts and flashes are the same, so theirs
+ * are played. 34(b)'s light supplements 34(a) alone. */
+function inlandSignals(
+  s: Situation,
+  situation: string | undefined,
+  act: Act,
+): { cite: Intent['cite']; signals: string[] } | null {
+  const whistled = (v: Situation | undefined) =>
+    v !== undefined && signalsFor(v, act).some((id) => citeOf(id) === '34(a)');
+  if (!whistled(s) || !whistled(swapped(s))) return null;
+  const signals = signalsFor(s, act);
+  if (situation === 'situation:head-on' || situation === 'situation:crossing')
+    return { cite: '34(a)(i)', signals };
+  if (situation === 'situation:overtaking')
+    return { cite: '34(c)(i)', signals: signals.filter((id) => citeOf(id) === '34(a)') };
+  return null;
 }
 
 const turnAct = (alterDeg: number): Act | null =>
@@ -237,7 +273,7 @@ const turnAct = (alterDeg: number): Act | null =>
 
 const STILL_BOUND: Line = { id: 'stillBound', cites: ['8(f)(ii)'] };
 /** 33 CFR part 83. Its paragraphs say what these lines do, but for 14(a),
- * 14(d), 15(b) and 34(a) to (c), which the panel states beside them. */
+ * 14(d), 15(b) and 34, which the panel states beside them. */
 export const INLAND = 'us/inland';
 
 const RULE_8: Line[] = [
@@ -276,18 +312,37 @@ export function guidanceFor(
     modality: 'shall',
     signals: [],
     ...line,
-    ...o,
+    alterDeg: o.alterDeg,
+    heading: o.heading,
+    cpa: o.cpa,
+    ahead: o.ahead,
   });
   const lawful = (o: Outcome, line: Parameters<typeof make>[1]): Manoeuvre => {
     const act = turnAct(o.alterDeg);
-    return { ...make(o, line), signals: act ? signalsFor(s, act, jurisdiction) : [] };
+    if (!act) return make(o, line);
+    if (jurisdiction !== INLAND) return { ...make(o, line), signals: signalsFor(s, act) };
+    const side = leaves(p, o);
+    const given = inlandSignals(s, evaluation.situation, turnAct(side === 'port' ? 1 : -1)!);
+    if (!given) return make(o, line);
+    return {
+      ...make(o, line),
+      signals: given.signals,
+      intent: { cite: given.cite, leaves: side },
+    };
+  };
+  const asternSignals = (): string[] => {
+    const act: Act = { 'act:astern_propulsion': true };
+    if (jurisdiction !== INLAND) return signalsFor(s, act);
+    const given = inlandSignals(s, evaluation.situation, act);
+    // three blasts are 34(a)'s; 34(c)(i) has none for overtaking
+    return given?.cite === '34(a)(i)' ? given.signals : [];
   };
   const guidance = (duty: Guidance['duty'], steps: Step[]): Guidance => ({
     seat,
     duty,
     steps,
-    astern: signalsFor(s, { 'act:astern_propulsion': true }, jurisdiction),
-    doubt: signalsFor(s, { 'act:doubt': true }, jurisdiction),
+    astern: asternSignals(),
+    doubt: signalsFor(s, { 'act:doubt': true }),
   });
 
   if (!held) {

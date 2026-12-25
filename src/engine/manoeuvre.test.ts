@@ -217,17 +217,40 @@ describe('Rule 34, by the engine', () => {
   });
 });
 
+// 33 CFR 83.34: the paragraph, whether three blasts apply, and for each stage
+// with a turn the side the other vessel is left on. A pair not listed is not
+// two power-driven vessels, and has none.
+const INLAND_SIGNALS: Record<string, [string, 0 | 1, ...('port' | 'starboard')[]]> = {
+  'crossing-starboard': ['34(a)(i)', 1, 'port'],
+  'crossing-port': ['34(a)(i)', 1, 'port', 'port'],
+  'head-on': ['34(a)(i)', 1, 'port'],
+  overtaking: ['34(c)(i)', 0, 'starboard'],
+  'tss-ferry-crossing': ['34(a)(i)', 1, 'port', 'port'],
+};
+
 describe('under the Inland Rules', () => {
   for (const { id, situation } of ENCOUNTER_PRESETS)
-    it(`${id}: the same manoeuvres, and of Rule 34 only the doubt signal`, () => {
+    it(`${id}: the same manoeuvres, with its own Rule 34 signal`, () => {
       const inland = guidanceFor(INLAND, situation, encounterIn(INLAND, situation)!) as Guidance;
       const intl = guided(situation);
       const drawn = (g: Guidance) =>
         g.steps.map((s) => [s.cite, s.lawful.heading, s.prohibited?.heading]);
       expect(drawn(inland)).toEqual(drawn(intl));
-      expect(inland.steps.flatMap((s) => s.lawful.signals)).toEqual([]);
-      expect(inland.astern).toEqual([]);
       expect(inland.doubt).toEqual(intl.doubt);
+      const [cite, astern, ...turns] = INLAND_SIGNALS[id] ?? [undefined, 0];
+      expect(
+        inland.steps.flatMap((s) => (s.lawful.intent ? [s.lawful.intent] : [])),
+      ).toEqual(turns.map((leaves) => ({ cite, leaves })));
+      // one blast for leaving her to port, two to starboard
+      for (const { lawful } of inland.steps)
+        expect(lawful.signals.map((x) => signalByEntry(x)?.id).filter(Boolean)).toEqual(
+          lawful.intent
+            ? [lawful.intent.leaves === 'port' ? '34a.starboard' : '34a.port']
+            : [],
+        );
+      expect(inland.astern.map((x) => signalByEntry(x)?.id).filter(Boolean)).toEqual(
+        astern ? ['34a.astern'] : [],
+      );
     });
 });
 
