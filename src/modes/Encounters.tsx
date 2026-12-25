@@ -4,8 +4,10 @@
 // view is what own ship sees of the target: θ comes from the pair geometry,
 // so turning the target turns which of her lights own ship sees. Below
 // them, every key of the record as a control (searoom#95), the derived ones
-// following what they are derived from. Who gives way is not said here yet;
-// the roles panel is later work.
+// following what they are derived from. Between them, the roles panel
+// (searoom#128): which encounter this is, who gives way and by which
+// paragraph, what own ship must do now and why not another verdict; then
+// the entries that fired, and the raw record and evaluation in the drawer.
 
 import { useCallback, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -31,6 +33,10 @@ import type { Situation } from '../engine/situation';
 import { placeLights } from '../render/navWright';
 import { useSceneLabels } from '../components/Scene';
 import { SituationControls } from '../components/SituationControls';
+import { RolesPanel } from '../components/RolesPanel';
+import { RulesPanel } from '../components/RulesPanel';
+import { DataDrawer } from '../components/DataDrawer';
+import { encounterIn } from '../engine/encounter';
 import { rovingKeyDown } from '../components/roving';
 import { situationPairs } from '../state/urlState';
 import { usePatch, useJurisdiction, useSlice } from '../state/store';
@@ -156,6 +162,41 @@ export function Encounters() {
     [jurisdiction, scene],
   );
 
+  const encounter = useMemo(
+    () => encounterIn(jurisdiction, situation),
+    [jurisdiction, situation],
+  );
+  // a record the engine refuses says so, never a silently missing panel
+  const verdict = encounter ? (
+    <>
+      <RolesPanel situation={situation} encounter={encounter} jurisdiction={jurisdiction} />
+      <RulesPanel
+        evaln={encounter.evaluation}
+        jurisdiction={jurisdiction}
+        titleId="encounters.rules.title"
+        explainId="encounters.rules.explain"
+      />
+    </>
+  ) : (
+    <p className="panel" role="status">
+      <FormattedMessage id="encounters.unevaluated" />
+    </p>
+  );
+  const drawer = (
+    <DataDrawer
+      jurisdiction={jurisdiction}
+      records={[
+        { titleId: 'drawer.situation', value: situation },
+        ...(encounter
+          ? [
+              { titleId: 'drawer.evaluation', value: encounter.evaluation },
+              { titleId: 'drawer.phases', value: encounter.phases },
+            ]
+          : []),
+      ]}
+    />
+  );
+
   const presets = <EncounterPresets situation={situation} onPick={pickPreset} />;
   const controls = (
     <SituationControls
@@ -171,7 +212,9 @@ export function Encounters() {
         <p className="panel" role="status">
           <FormattedMessage id="encounters.incomplete" />
         </p>
+        {encounter && verdict}
         {controls}
+        {drawer}
       </div>
     );
 
@@ -242,7 +285,9 @@ export function Encounters() {
           />
         </section>
       </div>
+      {verdict}
       {controls}
+      {drawer}
     </div>
   );
 }

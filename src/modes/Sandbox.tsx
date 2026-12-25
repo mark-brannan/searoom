@@ -14,7 +14,7 @@ import { FactControls } from '../components/FactControls';
 import { ALL_VIEWS, Arcs, BearingAside, Scene } from '../components/Scene';
 import { DisplayChips } from '../components/DisplayChips';
 import { RulesPanel } from '../components/RulesPanel';
-import { DataDrawer } from '../components/DataDrawer';
+import { DataDrawer, displayRecords } from '../components/DataDrawer';
 import { TowScene } from '../components/TowScene';
 import { JurisdictionCompare, lightsOf } from '../components/JurisdictionCompare';
 import { useDisplayText } from '../components/displayText';
@@ -185,8 +185,7 @@ export function Sandbox() {
   const rules = <RulesPanel evaln={evaln} jurisdiction={jurisdiction} />;
   const drawer = (
     <DataDrawer
-      evaln={evaln}
-      facts={facts}
+      records={displayRecords(evaln, facts)}
       jurisdiction={jurisdiction}
       open={sb.drawer}
       onOpen={(drawer) => patch({ drawer })}
