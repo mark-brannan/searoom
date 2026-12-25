@@ -56,7 +56,7 @@ export function towGroupFromRecords(
   return navTowGroupFromRecords(
     lead as unknown as NavTowRecord,
     members as unknown as NavTowRecord[],
-    data as unknown as NavTowData,
+    { ...data, geometry: annexIGeometry } as unknown as NavTowData,
   );
 }
 
