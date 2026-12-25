@@ -31,7 +31,7 @@ import { QuizModes, useExam } from '../components/QuizExam';
 import { EncounterQuiz } from './EncounterQuiz';
 import { isEncounterKind } from '../engine/encounterQuiz';
 import { RuleParagraphs } from '../components/RuleParagraphs';
-import { QUIZ_DIRECTIONS, QUIZ_MODES } from '../state/urlState';
+import { QUIZ_MODES } from '../state/urlState';
 import { usePatch, useJurisdiction, useSlice } from '../state/store';
 import { bearingLabel } from 'nav-wright';
 import type { QuizView } from '../state/urlState';

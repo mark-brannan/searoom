@@ -69,9 +69,6 @@ export interface SandboxView {
   compare: string;
 }
 
-export const QUIZ_DIRECTIONS = ['forward', 'reverse', 'mixed'] as const;
-export type QuizDirection = (typeof QUIZ_DIRECTIONS)[number];
-
 /** The Quiz's view state. */
 export interface QuizView {
   /** Run seed; question n asks seed + n - 1, so a URL reopens it. */
@@ -141,10 +138,11 @@ export type StatePatch = Partial<Omit<AppState, SliceKey>> & {
 };
 
 /** What is asked: a vessel's lights, either way round, or an encounter. */
-export type QuizDirection = 'forward' | 'reverse' | EncounterKind;
+export type QuizDirection = 'forward' | 'reverse' | 'mixed' | EncounterKind;
 export const QUIZ_DIRECTIONS: QuizDirection[] = [
   'forward',
   'reverse',
+  'mixed',
   'verdict',
   'sighting',
   'action',
