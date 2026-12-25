@@ -92,9 +92,8 @@ COLREGS length thresholds (7, 12, 20, 50, 100 m and a value either side), the
 tow-length and max-speed bands, composite unit or not when pushing, day and
 night, good and restricted visibility, under `intl` and `us/inland` (less cbd
 under `us/inland`, out of vocabulary there per colregs' known omissions).
-About 22,000 records, roughly a second and a half, so it runs on every push
-with the rest of `npm test`, and again as its own CI step (`Property sweep`) so
-its seconds show on the run. Across the grid:
+About 22,000 records, roughly a second and a half in CI, so it runs on every
+push with the rest of `npm test`. Across the grid:
 
 1. Where an entry that shows a light or a shape fires, a display exists, and
    no display sitting beside others is empty (it names entries and shows a
