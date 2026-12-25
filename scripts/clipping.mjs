@@ -19,6 +19,10 @@ export const MEASURED = [
     hash: '#/identify?loc=en-XA',
     select: { 'select >> nth=1': 'vertical' },
   },
+  ...['verdict', 'sighting', 'action'].map((kind) => ({
+    name: `quiz, ${kind} question`,
+    hash: `#/quiz/1/1?loc=en-XA&dir=${kind}`,
+  })),
 ];
 
 // Runs in the page. One line each: the page scrolling sideways; a select past
