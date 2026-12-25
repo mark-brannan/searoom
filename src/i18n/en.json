@@ -718,7 +718,7 @@
   "quiz.encounter.open": "Open in Encounters",
   "quiz.encounter.explain": "The right answer is read from the rules engine’s verdict on this pair of vessels, never written for the question.",
   "quiz.sighting.prompt": "Own ship: {own}. She shows these lights, bears {bearing}° relative and closes on a steady bearing. What is she, and who gives way?",
-  "quiz.sighting.aspect": "{side, select, ahead {own ship right ahead of her} astern {own ship right astern of her} port {own ship {deg}° off her bow to port} other {own ship {deg}° off her bow to starboard}}",
+  "quiz.sighting.aspect": "{side, select, ahead {own ship right ahead of her} astern {own ship right astern of her} port {own ship {deg}° off her bow to port} either {own ship {deg}° off her bow, to either side} other {own ship {deg}° off her bow to starboard}}",
   "quiz.sighting.option": "{vessel}, {aspect}: {part}",
   "quiz.sighting.partOnly": "That is the vessel. Own ship’s part is the other one.",
   "quiz.sighting.wouldShow": "{vessel}, {aspect}, would show this instead:",

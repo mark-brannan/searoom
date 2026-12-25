@@ -13,6 +13,7 @@ import type { Arrangement, SeenLight } from '../engine/identify';
 import { bearingLabel, lightFill } from 'nav-wright';
 import { Scene } from '../components/Scene';
 import { serialize, stateWith } from '../state/urlState';
+import { aspectText } from '../components/aspectText';
 import { verdictText } from '../components/verdictText';
 import { BEARING_SECTORS, sightedVerdicts } from '../engine/encounterQuiz';
 import type { BearingSector } from '../engine/encounterQuiz';
@@ -28,12 +29,10 @@ function CandidateVerdicts({
   candidate,
   sector,
   own,
-  aspectsOf,
 }: {
   candidate: Candidate;
   sector: BearingSector;
   own: OwnShip;
-  aspectsOf: (thetas: number[]) => string;
 }) {
   const intl = useIntl();
   const patch = usePatch();
@@ -56,7 +55,7 @@ function CandidateVerdicts({
             <FormattedMessage
               id="identify.verdict.line"
               values={{
-                aspect: aspectsOf(v.thetas),
+                aspect: aspectText(intl, v.thetas),
                 verdict:
                   typeof v.verdict === 'string'
                     ? intl.formatMessage({ id: `identify.verdict.${v.verdict}` })
@@ -386,7 +385,6 @@ export function Identify() {
                   candidate={c}
                   sector={sector}
                   own={own}
-                  aspectsOf={aspectsOf}
                 />
               )}
             </div>

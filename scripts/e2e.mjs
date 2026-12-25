@@ -193,6 +193,21 @@ for (const width of [360, 1280]) {
 }
 await page.setViewportSize({ width: 1280, height: 720 });
 
+// an exam keeps every verdict back, then gives the score (#130)
+for (const kind of ['forward', 'verdict', 'sighting', 'action']) {
+  await page.goto(`${base}#/quiz/1/1?dir=${kind}&qm=exam`, { waitUntil: 'networkidle' });
+  const waits = (await page.locator('.quiz-option').count()) === 0;
+  await page.locator('.panel button.mode-tab').first().click(); // Start exam
+  let told = 0;
+  for (let i = 0; i < 10; i++) {
+    await page.locator('.quiz-option').first().click();
+    told += await page.locator('.quiz-option.right, .quiz-option.wrong, .quiz-feedback').count();
+    if (i < 9) await page.locator('.panel button.mode-tab').last().click(); // Next question
+  }
+  const done = await page.locator('.panel [role=status]').first().innerText().catch(() => '');
+  check(`${kind} exam: ten questions, no verdict until the score`, waits && told === 0 && /\d+ of 10/.test(done));
+}
+
 // every Sandbox view: axe, then the theta dial and the display chips by keyboard
 for (const view of ['model', 'plan']) {
   await page.goto(`${base}#/sandbox?p=power&a=none&pos=underway&len=30&view=${view}`, { waitUntil: 'networkidle' });

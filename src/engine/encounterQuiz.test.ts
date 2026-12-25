@@ -262,6 +262,9 @@ describe('the speed that holds a bearing steady', () => {
     expect(steadySpeed(45, 45, 10)).toBeNull();
     expect(steadySpeed(150, 200, 10)).toBeNull();
   });
+  it('is none on parallel courses, which never close', () => {
+    for (let b = 95; b < 180; b += 5) expect(steadySpeed(b, b + 180, 8), `${b}`).toBeNull();
+  });
 });
 
 describe('Identify’s third step: a vessel seen, on a steady bearing', () => {
@@ -281,6 +284,24 @@ describe('Identify’s third step: a vessel seen, on a steady bearing', () => {
   });
   it('coming up from astern: own ship is overtaken, and stands on', () => {
     expect(parts(ship(60), [0], 'astern', 'power')).toEqual(['13(a) stand-on']);
+  });
+  it('on one bearing name, never two parts: the sectors split at 13(b)’s line', () => {
+    expect(parts(ship(60), [315], 'starboard-beam', 'power')).toEqual(['15(a) give-way']);
+    expect(parts(ship(60), [315], 'starboard-quarter', 'power')).toEqual(['13(a) stand-on']);
+    // lights seen from all round, a vessel making way and one stopped
+    const round = Array.from({ length: 72 }, (_, i) => i * 5);
+    const stopped = ship(60, { 'fact:making_way': false });
+    for (const facts of [ship(60), stopped, yacht])
+      for (const sector of Object.keys(BEARING_SECTORS) as (keyof typeof BEARING_SECTORS)[])
+        for (const own of ['power', 'sail'] as const) {
+          const from = sightedVerdicts(facts, round, sector, own).flatMap((v) => v.thetas);
+          expect(new Set(from).size, `${sector}, own ship under ${own}`).toBe(from.length);
+        }
+  });
+  it('a stopped vessel holds a steady bearing from right ahead alone', () => {
+    const stopped = ship(60, { 'fact:activity': 'activity:nuc', 'fact:making_way': false });
+    expect(parts(stopped, [90], 'ahead', 'power')).toEqual(['18(a)(i) give-way']);
+    expect(parts(stopped, [90], 'starboard-bow', 'power')).toEqual([]);
   });
   it('two sailing vessels: the wind decides', () => {
     expect(parts(yacht, [315], 'starboard-bow', 'sail')).toEqual(['wind']);

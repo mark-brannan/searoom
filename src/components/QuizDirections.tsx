@@ -17,7 +17,7 @@ export function QuizDirections({
 }) {
   const intl = useIntl();
   const patchApp = usePatch();
-  const { direction } = useSlice('quiz');
+  const { direction, mode } = useSlice('quiz');
   return (
     <div
       className="chips"
@@ -33,8 +33,9 @@ export function QuizDirections({
           data-direction={d}
           onClick={() => {
             onPick();
-            // encounters are practised only: no drill, exam or level
-            patchApp({ quiz: { direction: d, ...(isEncounterKind(d) ? { mode: 'practice' } : {}) } });
+            // no misses are kept on encounters, so there are none to drill
+            const drill = isEncounterKind(d) && mode === 'drill';
+            patchApp({ quiz: { direction: d, ...(drill ? { mode: 'practice' } : {}) } });
           }}
         >
           <FormattedMessage id={`quiz.${d}.name`} />

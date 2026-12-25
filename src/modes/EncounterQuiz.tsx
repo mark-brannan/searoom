@@ -8,8 +8,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { IntlShape } from 'react-intl';
 import { SceneView } from 'nav-wright';
+import { aspectText } from '../components/aspectText';
 import { describeFacts } from '../components/factLabel';
 import { QuizDirections } from '../components/QuizDirections';
+import { QuizModes, useExam } from '../components/QuizExam';
 import { RadarPlot } from '../components/RadarPlot';
 import { RuleParagraphs } from '../components/RuleParagraphs';
 import { Scene, useSceneLabels } from '../components/Scene';
@@ -29,17 +31,6 @@ const NM = 1852;
 /** The questions' rule set, whatever jurisdiction is in view. */
 const J = BASE_JURISDICTION;
 
-/** Where own ship is off her bow, in degrees: a named sector would put both
- * sides of 13(b)'s line, 22.5 degrees abaft the beam, "on her quarter". */
-function offHerBow(intl: IntlShape, theta: number): string {
-  const side =
-    theta === 0 ? 'ahead' : theta === 180 ? 'astern' : theta < 180 ? 'starboard' : 'port';
-  return intl.formatMessage(
-    { id: 'quiz.sighting.aspect' },
-    { side, deg: theta > 180 ? 360 - theta : theta },
-  );
-}
-
 /** An option as the button says it. */
 function optionText(intl: IntlShape, q: EncounterQuestion, i: number): string {
   if (q.kind === 'verdict') return verdictText(intl, q.options[i]!.verdict);
@@ -55,7 +46,7 @@ function optionText(intl: IntlShape, q: EncounterQuestion, i: number): string {
     { id: 'quiz.sighting.option' },
     {
       vessel: describeFacts(intl, facts),
-      aspect: offHerBow(intl, theta),
+      aspect: aspectText(intl, [theta]),
       part: intl.formatMessage({ id: `quiz.part.${verdict.role}` }),
     },
   );
@@ -185,7 +176,7 @@ function WhyNot({ question: q, picked }: { question: EncounterQuestion; picked: 
           id="quiz.sighting.wouldShow"
           values={{
             vessel: describeFacts(intl, facts),
-            aspect: offHerBow(intl, theta),
+            aspect: aspectText(intl, [theta]),
           }}
         />
       </p>
@@ -211,7 +202,8 @@ export function EncounterQuiz({ kind }: { kind: EncounterKind }) {
   const intl = useIntl();
   const jurisdiction = useJurisdiction();
   const patchApp = usePatch();
-  const { seed: runSeed, n } = useSlice('quiz');
+  const { seed: runSeed, n, mode } = useSlice('quiz');
+  const inExam = mode === 'exam';
   const seed = runSeed + n - 1;
   const question = useMemo(() => makeEncounterQuestion(kind, seed), [kind, seed]);
   const [picked, setPicked] = useState<number | null>(null);
@@ -219,14 +211,23 @@ export function EncounterQuiz({ kind }: { kind: EncounterKind }) {
   // a new question by any route (back/forward, an edited link) starts unanswered
   useEffect(() => setPicked(null), [question]);
 
+  const clear = () => {
+    setPicked(null);
+    setScore({ right: 0, total: 0 });
+  };
+  const exam = useExam(clear);
+
   const { situation, answerIndex } = question;
   const answer = (i: number) => {
     if (picked !== null) return;
     setPicked(i);
+    exam.record(i === answerIndex);
     setScore((s) => ({ right: s.right + (i === answerIndex ? 1 : 0), total: s.total + 1 }));
   };
   const optionClass = (i: number) => {
     if (picked === null) return 'quiz-option';
+    // an exam keeps the verdict back until the end
+    if (inExam) return i === picked ? 'quiz-option selected' : 'quiz-option';
     if (i === answerIndex) return 'quiz-option right';
     return i === picked ? 'quiz-option wrong' : 'quiz-option';
   };
@@ -241,110 +242,127 @@ export function EncounterQuiz({ kind }: { kind: EncounterKind }) {
         <FormattedMessage id="quiz.title" />
       </h2>
       <QuizDirections onPick={() => setPicked(null)}>
-        <span className="quiz-score-line">
-          <FormattedMessage
-            id="quiz.score"
-            values={{ score: score.right, total: score.total }}
-          />
-        </span>
+        {!inExam && (
+          <span className="quiz-score-line">
+            <FormattedMessage
+              id="quiz.score"
+              values={{ score: score.right, total: score.total }}
+            />
+          </span>
+        )}
       </QuizDirections>
+      <QuizModes
+        modes={['practice', 'exam']}
+        mode={inExam ? 'exam' : 'practice'}
+        onPick={(m) => {
+          clear();
+          exam.clear();
+          patchApp({ quiz: { mode: m, seed, n: 1 } });
+        }}
+      />
+      {exam.panel}
       {jurisdiction !== J && (
         <p className="elim">
           <FormattedMessage id="quiz.encounter.international" />
         </p>
       )}
 
-      {question.kind === 'sighting' ? (
+      {exam.asking && (
         <>
-          <p>
-            <FormattedMessage
-              id="quiz.sighting.prompt"
-              values={{
-                own: describeFacts(intl, situation.self.fact),
-                bearing: situation.self.geo!['geo:rel_bearing_deg'],
-              }}
-            />
-          </p>
-          <div className="quiz-plan">
-            <Scene
-              presentation="mini"
-              facts={situation.other!.fact}
-              lights={question.display.lights}
-              settings={{ view: 'model', theta: question.theta }}
-            />
+          {question.kind === 'sighting' ? (
+            <>
+              <p>
+                <FormattedMessage
+                  id="quiz.sighting.prompt"
+                  values={{
+                    own: describeFacts(intl, situation.self.fact),
+                    bearing: situation.self.geo!['geo:rel_bearing_deg'],
+                  }}
+                />
+              </p>
+              <div className="quiz-plan">
+                <Scene
+                  presentation="mini"
+                  facts={situation.other!.fact}
+                  lights={question.display.lights}
+                  settings={{ view: 'model', theta: question.theta }}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <Meeting situation={situation} />
+              <MeetingScene situation={situation} />
+            </>
+          )}
+          {question.kind !== 'sighting' && (
+            <p className="quiz-prompt-line">
+              <FormattedMessage
+                id={
+                  question.kind === 'action'
+                    ? `quiz.action.prompt.${question.stage}`
+                    : 'quiz.verdict.prompt'
+                }
+              />
+            </p>
+          )}
+          <div className="quiz-options">
+            {question.options.map((_, i) => (
+              <button
+                key={i}
+                className={optionClass(i)}
+                onClick={() => answer(i)}
+                aria-pressed={picked === i}
+                data-option={optionId(question, i)}
+              >
+                {optionText(intl, question, i)}
+              </button>
+            ))}
           </div>
-        </>
-      ) : (
-        <>
-          <Meeting situation={situation} />
-          <MeetingScene situation={situation} />
-        </>
-      )}
-      {question.kind !== 'sighting' && (
-        <p className="quiz-prompt-line">
-          <FormattedMessage
-            id={
-              question.kind === 'action'
-                ? `quiz.action.prompt.${question.stage}`
-                : 'quiz.verdict.prompt'
-            }
-          />
-        </p>
-      )}
-      <div className="quiz-options">
-        {question.options.map((_, i) => (
-          <button
-            key={i}
-            className={optionClass(i)}
-            onClick={() => answer(i)}
-            aria-pressed={picked === i}
-            data-option={optionId(question, i)}
-          >
-            {optionText(intl, question, i)}
-          </button>
-        ))}
-      </div>
 
-      {picked !== null && (
-        <>
-          <p className={`quiz-feedback ${wrong ? 'no' : 'ok'}`} role="status">
-            <FormattedMessage
-              id={wrong ? 'quiz.incorrect' : 'quiz.correct'}
-              values={{ cite: cites.join(', ') }}
-            />
-          </p>
-          {wrong && <WhyNot question={question} picked={picked} />}
-          <div className="quiz-why">
-            <Rules titleId="quiz.why.right" cites={cites} />
-            {others.length > 0 && <Rules titleId="quiz.why.chosen" cites={others} />}
-          </div>
-          <p>
-            <a
-              href={serialize(stateWith(open))}
-              onClick={(ev) => {
-                ev.preventDefault();
-                patchApp(open);
+          {picked !== null && !inExam && (
+            <>
+              <p className={`quiz-feedback ${wrong ? 'no' : 'ok'}`} role="status">
+                <FormattedMessage
+                  id={wrong ? 'quiz.incorrect' : 'quiz.correct'}
+                  values={{ cite: cites.join(', ') }}
+                />
+              </p>
+              {wrong && <WhyNot question={question} picked={picked} />}
+              <div className="quiz-why">
+                <Rules titleId="quiz.why.right" cites={cites} />
+                {others.length > 0 && <Rules titleId="quiz.why.chosen" cites={others} />}
+              </div>
+              <p>
+                <a
+                  href={serialize(stateWith(open))}
+                  onClick={(ev) => {
+                    ev.preventDefault();
+                    patchApp(open);
+                  }}
+                >
+                  <FormattedMessage id="quiz.encounter.open" />
+                </a>
+              </p>
+              <p className="elim">
+                <FormattedMessage id="quiz.encounter.explain" />
+              </p>
+            </>
+          )}
+          <div className="chips">
+            <button
+              className="mode-tab"
+              disabled={inExam && picked === null}
+              onClick={() => {
+                setPicked(null);
+                patchApp({ quiz: { n: n + 1 } });
               }}
             >
-              <FormattedMessage id="quiz.encounter.open" />
-            </a>
-          </p>
-          <p className="elim">
-            <FormattedMessage id="quiz.encounter.explain" />
-          </p>
+              <FormattedMessage id="quiz.next" />
+            </button>
+          </div>
         </>
       )}
-      <div className="chips">
-        <button
-          className="mode-tab"
-          onClick={() => {
-            setPicked(null);
-            patchApp({ quiz: { n: n + 1 } });
-          }}
-        >
-          <FormattedMessage id="quiz.next" />
-        </button>
-      </div>
     </div>
   );
 }

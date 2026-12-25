@@ -27,6 +27,7 @@ import {
 } from '../engine/quizProgress';
 import type { Progress } from '../engine/quizProgress';
 import { QuizDirections } from '../components/QuizDirections';
+import { QuizModes, useExam } from '../components/QuizExam';
 import { EncounterQuiz } from './EncounterQuiz';
 import { isEncounterKind } from '../engine/encounterQuiz';
 import { RuleParagraphs } from '../components/RuleParagraphs';
@@ -36,8 +37,6 @@ import { bearingLabel } from 'nav-wright';
 import type { QuizView } from '../state/urlState';
 import type { Display, FactRecord } from '../engine/types';
 
-export const EXAM_COUNT = 10;
-export const EXAM_SECONDS = 600;
 
 /** Cites of the display a reverse option stands for (the generator's first display). */
 function reverseOptionCite(jurisdiction: string, facts: FactRecord): string {
@@ -227,21 +226,12 @@ function LightQuiz() {
   const [score, setScore] = useState({ right: 0, total: 0 });
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [note, setNote] = useState<string | null>(null);
-  // exam run, local: it starts on the button, not on the link
-  const [exam, setExam] = useState<{ deadline: number; log: boolean[] } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const exam = useExam(() => {
+    clearAnswer();
+    setScore({ right: 0, total: 0 });
+  });
 
   const seed = quizSeed + quizIndex;
-  const examDone =
-    mode === 'exam' &&
-    exam !== null &&
-    (exam.log.length >= EXAM_COUNT || now >= exam.deadline);
-
-  useEffect(() => {
-    if (!exam || examDone) return;
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
-  }, [exam, examDone]);
 
   // a new question by any route (back/forward, an edited link, the
   // jurisdiction switcher) starts unanswered
@@ -270,17 +260,17 @@ function LightQuiz() {
     const nextProgress = record(progress, question.fixtureName, ok);
     saveProgress(nextProgress);
     setProgress(nextProgress);
-    if (mode === 'exam' && exam) setExam({ ...exam, log: [...exam.log, ok] });
+    exam.record(ok);
   };
 
   const judge = (lawful: boolean) => {
-    if (judgement !== null || examDone) return;
+    if (judgement !== null || exam.done) return;
     setJudgement(lawful);
     if (lawful !== !unlawful && mode !== 'exam') finish(false);
   };
 
   const answer = (i: number) => {
-    if (picked !== null || examDone) return;
+    if (picked !== null || exam.done) return;
     if (question.kind === 'reverse' && judgement === null) return;
     setPicked(i);
     if (question.kind === 'forward') return finish(i === question.answerIndex);
@@ -302,24 +292,16 @@ function LightQuiz() {
     else patch({ n: quizN + 1 });
   };
 
-  const startExam = () => {
-    clearAnswer();
-    setNow(Date.now());
-    setScore({ right: 0, total: 0 });
-    setExam({ deadline: Date.now() + EXAM_SECONDS * 1000, log: [] });
-    patch({ seed: Math.floor(Math.random() * 1_000_000) + 1, n: 1 });
-  };
-
   const setMode = (m: QuizView['mode']) => {
     clearAnswer();
-    setExam(null);
+    exam.clear();
     setScore({ right: 0, total: 0 });
     patch({ mode: m, seed: seed, n: 1 });
   };
 
   const setDifficulty = (d: QuizDifficulty) => {
     clearAnswer();
-    setExam(null);
+    exam.clear();
     setScore({ right: 0, total: 0 });
     // a drill seed picked for the old level can ask about another rule at this one
     const nextSeed =
@@ -377,10 +359,6 @@ function LightQuiz() {
         ? citeOf(jurisdiction, question.options[picked].display)
         : reverseOptionCite(jurisdiction, question.options[picked].facts);
 
-  const secondsLeft = exam ? Math.max(0, Math.ceil((exam.deadline - now) / 1000)) : EXAM_SECONDS;
-  const clock = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
-  const examRight = exam ? exam.log.filter(Boolean).length : 0;
-
   const share = () => {
     const href = window.location.href;
     // no clipboard (insecure origin) or a refused write: show the link instead
@@ -392,7 +370,7 @@ function LightQuiz() {
       );
   };
 
-  const showQuestion = mode !== 'exam' || (exam !== null && !examDone);
+  const showQuestion = exam.asking;
 
   return (
     <div>
@@ -410,22 +388,7 @@ function LightQuiz() {
             </span>
           )}
         </QuizDirections>
-        <div
-          className="chips"
-          role="radiogroup"
-          aria-label={intl.formatMessage({ id: 'quiz.mode.label' })}
-        >
-          {QUIZ_MODES.map((m) => (
-            <button
-              key={m}
-              className={`chip${mode === m ? ' active' : ''}`}
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => setMode(m)}
-            >
-              <FormattedMessage id={`quiz.mode.${m}`} />
-            </button>
-          ))}
+        <QuizModes modes={QUIZ_MODES} mode={mode} onPick={setMode}>
           {mode === 'drill' && (
             <select
               value={quizRule}
@@ -454,7 +417,7 @@ function LightQuiz() {
               ))}
             </select>
           )}
-        </div>
+        </QuizModes>
         <div className="theta-control">
           <label htmlFor="quiz-difficulty">
             <FormattedMessage id="quiz.difficulty.label" />
@@ -472,40 +435,7 @@ function LightQuiz() {
           <span className="theta-readout theta-readout-short">{difficultyName}</span>
         </div>
 
-        {mode === 'exam' && !exam && (
-          <div>
-            <p>
-              <FormattedMessage
-                id="quiz.exam.intro"
-                values={{ count: EXAM_COUNT, minutes: EXAM_SECONDS / 60 }}
-              />
-            </p>
-            <button className="mode-tab" onClick={startExam}>
-              <FormattedMessage id="quiz.exam.start" />
-            </button>
-          </div>
-        )}
-        {mode === 'exam' && examDone && exam && (
-          <div role="status">
-            <p>
-              <FormattedMessage
-                id={exam.log.length >= EXAM_COUNT ? 'quiz.exam.done' : 'quiz.exam.timeUp'}
-                values={{ score: examRight, total: EXAM_COUNT, answered: exam.log.length }}
-              />
-            </p>
-            <button className="mode-tab" onClick={startExam}>
-              <FormattedMessage id="quiz.exam.again" />
-            </button>
-          </div>
-        )}
-        {mode === 'exam' && exam && !examDone && (
-          <p className="elim">
-            <FormattedMessage
-              id="quiz.exam.progress"
-              values={{ n: quizIndex + 1, count: EXAM_COUNT, time: clock }}
-            />
-          </p>
-        )}
+        {exam.panel}
 
         {showQuestion && question.kind === 'forward' && (
           <>

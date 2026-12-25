@@ -155,7 +155,8 @@ export function steadySpeed(bearing: number, aspect: number, ownSog: number): nu
   const other = -Math.sin(aspect * RAD);
   if (Math.abs(own) < 1e-9 || Math.abs(other) < 1e-9) return null;
   const sog = (ownSog * own) / other;
-  return sog > 0 && closingSpeed(bearing, aspect, ownSog, sog) > 0 ? sog : null;
+  // parallel courses at one speed close at nothing but a rounding error
+  return sog > 0 && closingSpeed(bearing, aspect, ownSog, sog) > 1e-6 ? sog : null;
 }
 
 /** How fast the range closes, kn. */
@@ -676,16 +677,16 @@ export function makeEncounterQuestion(kind: EncounterKind, seed: number): Encoun
 
 // --- Identify's third step -------------------------------------------------
 
-/** Where the other vessel bears from own ship, by nav-wright's names for the
- * same sectors of aspect, as degrees off the bow. */
+/** Where the other vessel bears from own ship, as degrees off the bow. Each
+ * sector keeps to one side of 13(b)'s line, so the beam runs to 112.5. */
 export const BEARING_SECTORS = {
   ahead: [-10, -5, 0, 5, 10],
   'starboard-bow': [15, 25, 35, 45, 55, 65, 75],
-  'starboard-beam': [80, 90, 100],
-  'starboard-quarter': [105, 110, 115, 125, 135, 145, 155, 165],
+  'starboard-beam': [80, 90, 100, 105, 110],
+  'starboard-quarter': [115, 125, 135, 145, 155, 165],
   astern: [170, 175, 180, 185, 190],
-  'port-quarter': [195, 205, 215, 225, 235, 245, 250, 255],
-  'port-beam': [260, 270, 280],
+  'port-quarter': [195, 205, 215, 225, 235, 245],
+  'port-beam': [250, 255, 260, 270, 280],
   'port-bow': [285, 295, 305, 315, 325, 335, 345],
 } as const;
 export type BearingSector = keyof typeof BEARING_SECTORS;
@@ -707,12 +708,10 @@ const OWN_SOG = 8;
 const FASTEST = 6;
 
 /** Her speed for a steady, closing bearing; null when none gives one. A
- * stopped vessel own ship is closing is let through at 0: her bearing draws
- * aft, but too slowly at a distance to be told from a steady one. */
+ * stopped vessel's bearing is steady only from right ahead. */
 function sightedSpeed(facts: FactRecord, bearing: number, theta: number): number | null {
-  const closes = Math.cos(bearing * RAD) > 0;
   if (facts['fact:making_way'] === false || facts['fact:position'] !== 'position:underway')
-    return closes ? 0 : null;
+    return bearing === 0 ? 0 : null;
   if (bearing % 180 === 0 && theta % 180 === 0) {
     if (bearing === 0) return theta === 0 ? OWN_SOG : OWN_SOG / 2;
     return theta === 0 ? OWN_SOG * 1.5 : null;

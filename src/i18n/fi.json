@@ -745,7 +745,7 @@
   "quiz.encounter.open": "Avaa kohtaamisissa",
   "quiz.encounter.explain": "Oikea vastaus luetaan sääntömoottorin tuloksesta tälle alusparille; sitä ei ole kirjoitettu kysymystä varten.",
   "quiz.sighting.prompt": "Oma alus: {own}. Toinen alus näyttää nämä valot, on suuntimassa {bearing}° keulasta ja lähestyy suuntiman muuttumatta. Mikä alus se on, ja kuka väistää?",
-  "quiz.sighting.aspect": "{side, select, ahead {oma alus suoraan sen edessä} astern {oma alus suoraan sen perässä} port {oma alus {deg}° sen keulasta vasemmalle} other {oma alus {deg}° sen keulasta oikealle}}",
+  "quiz.sighting.aspect": "{side, select, ahead {oma alus suoraan sen edessä} astern {oma alus suoraan sen perässä} port {oma alus {deg}° sen keulasta vasemmalle} either {oma alus {deg}° sen keulasta kummalle tahansa puolelle} other {oma alus {deg}° sen keulasta oikealle}}",
   "quiz.sighting.option": "{vessel}, {aspect}: {part}",
   "quiz.sighting.partOnly": "Alus on oikea. Oman aluksen osa on toinen.",
   "quiz.sighting.wouldShow": "{vessel}, {aspect}, näyttäisi sen sijaan tämän:",

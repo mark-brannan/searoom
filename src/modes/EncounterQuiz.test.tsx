@@ -56,6 +56,19 @@ describe.each(['en', 'fi'] as const)('the encounter quiz in %s', (locale) => {
   });
 });
 
+it.each(ENCOUNTER_KINDS)('an exam of %s questions waits for its start button', (direction) => {
+  Object.assign(useApp.getInitialState(), {
+    state: stateWith({ mode: 'quiz', quiz: { direction, mode: 'exam' } }),
+  });
+  const html = renderToStaticMarkup(
+    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
+      <Quiz />
+    </IntlProvider>,
+  );
+  expect(html).toContain(catalogs.en['quiz.exam.start']);
+  expect(html).not.toContain('data-option');
+});
+
 it('a question in fog is asked on own ship’s radar, and never says what the other vessel is', () => {
   const seed = Array.from({ length: 100 }, (_, i) => i + 1).find((n) => {
     const q = makeEncounterQuestion('verdict', n);
