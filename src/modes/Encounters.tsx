@@ -229,13 +229,13 @@ export function Encounters() {
       : null;
 
   const encounter = useMemo(
-    () => encounterIn(jurisdiction, situation),
-    [jurisdiction, situation],
+    () => encounterIn(jurisdiction, played),
+    [jurisdiction, played],
   );
   // a record the engine refuses says so, never a silently missing panel
   const verdict = encounter ? (
     <>
-      <RolesPanel situation={situation} encounter={encounter} jurisdiction={jurisdiction} />
+      <RolesPanel situation={played} encounter={encounter} jurisdiction={jurisdiction} />
       <RulesPanel
         evaln={encounter.evaluation}
         jurisdiction={jurisdiction}
@@ -252,7 +252,7 @@ export function Encounters() {
     <DataDrawer
       jurisdiction={jurisdiction}
       records={[
-        { titleId: 'drawer.situation', value: situation },
+        { titleId: 'drawer.situation', value: played },
         ...(encounter
           ? [
               { titleId: 'drawer.evaluation', value: encounter.evaluation },
