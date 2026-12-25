@@ -41,7 +41,7 @@ The rule column is this research's reading, not the RYA's.
 |---|---|---|
 | RYA syllabi (Day Skipper, Coastal / Yachtmaster) | No reproduction terms seen on either copy read | Rule and paragraph numbers only |
 | RYA TG10-14 ICC guidance | "© Royal Yachting Association" on its body pages. CEVNI answer papers are withheld "for obvious reason" | Rule numbers from our own reading; no question text |
-| USCG sample exams | Published yearly (46 U.S.C. 7116); government works, no U.S. copyright (17 U.S.C. 105); live questions undisclosed (7510) | Ids and question text, from the samples alone |
+| USCG sample exams | Published yearly (7116); federal works, no copyright (17 U.S.C. 105); live questions undisclosed (7510) | Ids and question text, from the samples alone |
 
 ## What this means for step 2
 
