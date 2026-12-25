@@ -909,6 +909,23 @@ select {
   margin-top: 8px;
 }
 
+/* a paragraph with its day-shape figures beside it, under it when narrow */
+.rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 12px;
+}
+
+.rule-row > .rule-text {
+  flex: 1 1 320px;
+}
+
+.rule-figure {
+  flex: 0 1 220px;
+  margin: 0 0 8px;
+}
+
 details summary {
   cursor: pointer;
   color: var(--dim);
@@ -1834,6 +1851,29 @@ nav details > summary {
   margin: 2px 0 0;
   padding-left: 18px;
   color: var(--text);
+}
+
+/* the Rules of the water (searoom#132). A flex summary loses its disclosure
+   marker, so the flex row sits inside it, and the phone layout's flex summary
+   is put back to a list item */
+.water-rules summary {
+  cursor: pointer;
+  display: list-item;
+}
+
+.water-rules summary > .entry-head {
+  display: inline-flex;
+  max-width: calc(100% - 1.5em);
+  vertical-align: top;
+}
+
+.water-rules .entry:not([data-live]) summary {
+  color: var(--dim);
+}
+
+.badge.in-force {
+  border-color: var(--yellow);
+  color: var(--yellow);
 }
 
 /* the situation controls (searoom#95): the two vessels side by side, then
