@@ -1,4 +1,4 @@
-// Encounters (searoom#91), against its done-when: the presets render
+// Encounters (searoom#91), against its done-when: every preset renders
 // with the correct aspect in the bearing view and the correct arcs in plan,
 // and the situation round-trips through the URL.
 import { describe, expect, it } from 'vitest';
@@ -11,6 +11,7 @@ import { withKeyValue } from '../components/SituationControls';
 import { catalogs } from '../i18n';
 import { lights as lightCatalog } from '../data/colregs';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
+import { citeOf, encounterIn } from '../engine/encounter';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import {
   SITUATION_KEYS,
@@ -77,9 +78,12 @@ describe('Encounters presets: what own ship sees of her', () => {
     ['sail-opposite-tacks', 'port-bow', { red: true, green: false }],
     ['sail-same-tack-windward', 'starboard-beam', { red: false, green: true }],
     ['power-sail', 'port-bow', { red: true, green: false }],
+    ['channel-sail-ship', 'ahead', { red: true, green: false }],
+    ['tss-ferry-crossing', 'starboard-bow', { red: false, green: true }],
+    ['tss-fishing-lane', 'port-beam', { red: true, green: true }],
   ];
 
-  it("covers the six presets the issue names, and searoom#128's power meets sail", () => {
+  it('covers every preset the issues name', () => {
     expect(ENCOUNTER_PRESETS.map((p) => p.id).sort()).toEqual(
       cases.map(([id]) => id).sort(),
     );
@@ -217,6 +221,92 @@ describe('Encounters URL state', () => {
       encounters: { situation: withTargetHeading(preset('head-on'), 170) },
     });
     expect(serialize(s)).not.toContain('kin.');
+  });
+});
+
+// searoom#132's done-when: the channel preset shows the sailing vessel's 9(b)
+// obligation with the channel drawn, and the same pair outside the channel
+// shows plain Rule 18.
+describe('Encounters: channels and traffic separation schemes', () => {
+  const verdict = (s: Situation) => {
+    const { situation, roles, overridden } = encounterIn(BASE_JURISDICTION, s)!.evaluation;
+    const lines = (rs: typeof roles.self) => rs.map((r) => ({ role: r.role, cite: citeOf(r.by) }));
+    return {
+      situation,
+      self: lines(roles.self),
+      other: lines(roles.other),
+      overridden: overridden.map((o) => ({ cite: citeOf(o.id), by: citeOf(o.by) })),
+    };
+  };
+  const withEnv = (s: Situation, env: NonNullable<Situation['pair']>['env']) => ({
+    ...s,
+    pair: { ...s.pair, env },
+  });
+
+  it('in the channel, the sailing vessel must not impede the ship (9(b))', () => {
+    const s = preset('channel-sail-ship');
+    expect(verdict(s).self).toEqual([{ role: 'role:shall-not-impede', cite: '9(b)' }]);
+    expect(verdict(s).overridden).toContainEqual({ cite: '18(a)(iv)', by: '9(b)' });
+    const html = render(s);
+    expect(html).toContain('data-env="narrow-channel"');
+    expect(html).toContain('data-env-backdrop');
+    expect(html).toContain('data-water="narrow_channel"');
+    expect(html).toMatch(/data-seat="self"><span class="badge role shall-not-impede"/);
+    expect(html).toMatch(/data-cite="9\(b\)" data-live="true"/);
+    // one roles panel on the page
+    expect(html.match(/data-seat="self"><span class="badge role/g)?.length).toBe(1);
+  });
+
+  it('the same pair outside the channel is plain Rule 18: the ship gives way', () => {
+    const s = withEnv(preset('channel-sail-ship'), { 'env:narrow_channel': false });
+    expect(verdict(s).self).toEqual([{ role: 'role:stand-on', cite: '18(a)(iv)' }]);
+    expect(verdict(s).other).toEqual([{ role: 'role:give-way', cite: '18(a)(iv)' }]);
+    expect(verdict(s).overridden).toEqual([]);
+    const html = render(s);
+    expect(html).not.toContain('data-env-backdrop');
+    expect(html).not.toContain('data-water');
+  });
+
+  it('a ferry crossing the lane is a plain crossing, with Rule 10 beside it', () => {
+    const s = preset('tss-ferry-crossing');
+    expect(verdict(s).situation).toBe('situation:crossing');
+    expect(verdict(s).other).toEqual([{ role: 'role:give-way', cite: '15(a)' }]);
+    const html = render(s);
+    expect(html).toContain('data-env="traffic-lane"');
+    expect(html).toContain('data-env-separation');
+    for (const c of ['10(b)', '10(c)', '10(i)', '10(j)'])
+      expect(html).toContain(`data-cite="${c}"`);
+  });
+
+  it('a trawler in the lane must not impede the ship following it (10(i))', () => {
+    const s = preset('tss-fishing-lane');
+    expect(verdict(s).other).toEqual([{ role: 'role:shall-not-impede', cite: '10(i)' }]);
+    expect(verdict(s).overridden).toContainEqual({ cite: '18(a)(iii)', by: '10(i)' });
+    expect(render(s)).toMatch(/data-cite="10\(i\)" data-live="true"/);
+    // out of the scheme, Rule 18 has the ship keep out of her way
+    const open = withEnv(s, {});
+    expect(verdict(open).self).toEqual([{ role: 'role:give-way', cite: '18(a)(iii)' }]);
+  });
+
+  it('a small power vessel in the lane must not impede a ship following it (10(j))', () => {
+    const base = preset('tss-ferry-crossing');
+    const s: Situation = {
+      ...base,
+      other: { ...base.other!, fact: { ...base.other!.fact, 'fact:length_m': 15 } },
+    };
+    expect(verdict(s).other).toContainEqual({ role: 'role:shall-not-impede', cite: '10(j)' });
+  });
+
+  it('every preset gives the pair its roles, and only the water it names', () => {
+    for (const p of ENCOUNTER_PRESETS) {
+      const v = verdict(p.situation);
+      const env = p.situation.pair?.env ?? {};
+      expect(render(p.situation).match(/data-water=/g)?.length ?? 0, p.id).toBe(
+        Object.values(env).filter(Boolean).length,
+      );
+      // head-on assigns no give-way: each alters to starboard (14(a))
+      if (p.id !== 'head-on') expect(v.self.length + v.other.length, p.id).toBeGreaterThan(0);
+    }
   });
 });
 
