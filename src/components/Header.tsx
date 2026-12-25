@@ -10,6 +10,7 @@ const MODES: Mode[] = [
   'rules',
   'sound',
   'vessels',
+  'encounters',
 ];
 
 /** One row: the mark, the mode tabs, the settings button (#105). On a phone

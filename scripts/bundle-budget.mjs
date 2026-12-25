@@ -12,7 +12,13 @@ import { gzipSync } from 'node:zlib';
 // pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
 // it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
 // the arc drawing (#117, +1734 B, measured 569252 B). And Identify's
-// arrangements and question flow (#118, re-measured 571332 B).
+// arrangements and question flow (#118, re-measured 571332 B). And the
+// Encounters mode (#91, +5402 B over main's 569119 B: nav-wright's pair scene,
+// the mode's chunk, and the situation codec and presets the URL state reads;
+// measured 574521 B). And the situation controls (#95, +5358 B: the panel, the
+// derived geometry and its catalog strings in both languages; measured
+// 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
+// placement and its Annex I sizing, measured 586275 B).
 const CEILING = { main: 125757, total: 599899 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
