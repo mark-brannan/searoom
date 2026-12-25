@@ -2,8 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # hold/* only: deploy.yml builds a preview when this push run finishes.
   push:
-    branches-ignore: [main]
+    branches: ['hold/**']
 
 permissions:
   contents: read

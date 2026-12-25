@@ -57,6 +57,14 @@ const states = [
     'sandbox-seaplane',
     '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
   ],
+  // by day (#85): her day shapes on the daylight ground, her lights hidden.
+  // The anchored sloop's ball, and the trawler's two cones apexes together.
+  ['sandbox-day-anchored', '#/sandbox?p=sail&a=none&pos=anchored&len=12&nc=1&t=day'],
+  ['sandbox-day-trawler', '#/sandbox/trawler?t=day'],
+  // Encounters (#91): two ships crossing, own ship seeing the red sidelight
+  // of one on her starboard bow; and two yachts on opposite tacks
+  ['encounters', '#/encounters'],
+  ['encounters-sail', '#/encounters/sail-opposite-tacks'],
 ];
 // Vessels (#114): a card per traced mesh at its fixed pose (theta 300, tilt 12;
 // no randomness), each shot as its own golden, `vessels-<id>-<width>`. The
@@ -143,6 +151,39 @@ async function compare(goldenPng, actualPng) {
   );
 }
 
+// The page is ready to shoot when its mode has loaded (no `.mode-loading`
+// line), every 3D view on it has its canvas and no
+// loading stand-in over it (nav-wright shows `.scene-3d-loading` until the
+// mesh is in the scene), the fonts are in, and the page height has held for
+// ten frames. A fixed wait shot a slow mesh half-loaded at 360 px (a run on a PR
+// that touched no Vessels code); this waits a slow render out instead. A
+// mesh that never loads still fails, at the timeout, not as a wrong picture.
+async function ready(page) {
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.footer') &&
+      !document.querySelector('.mode-loading') &&
+      [...document.querySelectorAll('.scene-3d-stack')].every(
+        (s) => s.querySelector('canvas') && !s.querySelector('.scene-3d-loading'),
+      ),
+    undefined,
+    { timeout: 30000 },
+  );
+  // layout settled: the page's height unchanged over 10 frames in a row
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    let last = -1;
+    for (let same = 0, n = 0; same < 10; n++) {
+      if (n > 1800) throw new Error('layout never settled: page height kept changing');
+      await frame();
+      const h = document.documentElement.scrollHeight;
+      same = h === last ? same + 1 : 0;
+      last = h;
+    }
+  });
+}
+
 let failed = 0;
 let seeded = false;
 for (const [w, h] of widths) {
@@ -163,7 +204,7 @@ for (const [w, h] of widths) {
     seeded = Boolean(setup?.seed);
     for (const [sel, value] of Object.entries(setup?.select ?? {}))
       await page.selectOption(sel, value);
-    await page.waitForTimeout(600);
+    await ready(page);
     // Past the viewport: at 360 px the first screen holds only the fact
     // record, so a viewport shot never sees the vessel drawing or the
     // displays. Clipped to the viewport width and MAX_HEIGHT so a long page
