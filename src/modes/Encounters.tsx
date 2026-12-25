@@ -6,7 +6,8 @@
 // them, every key of the record as a control (searoom#95), the derived ones
 // following what they are derived from. Between them, the roles panel
 // (searoom#128): which encounter this is, who gives way and by which
-// paragraph, what own ship must do now and why not another verdict; then
+// paragraph, what own ship must do now and why not another verdict; in a
+// channel or a traffic scheme, the paragraphs of its Rule (searoom#132); then
 // the entries that fired, and the raw record and evaluation in the drawer.
 
 import { useCallback, useMemo } from 'react';
@@ -35,6 +36,7 @@ import { useSceneLabels } from '../components/Scene';
 import { SituationControls } from '../components/SituationControls';
 import { RolesPanel } from '../components/RolesPanel';
 import { RulesPanel } from '../components/RulesPanel';
+import { WaterRules } from '../components/WaterRules';
 import { DataDrawer } from '../components/DataDrawer';
 import { encounterIn } from '../engine/encounter';
 import { rovingKeyDown } from '../components/roving';
@@ -170,6 +172,11 @@ export function Encounters() {
   const verdict = encounter ? (
     <>
       <RolesPanel situation={situation} encounter={encounter} jurisdiction={jurisdiction} />
+      <WaterRules
+        situation={situation}
+        evaluation={encounter.evaluation}
+        jurisdiction={jurisdiction}
+      />
       <RulesPanel
         evaln={encounter.evaluation}
         jurisdiction={jurisdiction}
