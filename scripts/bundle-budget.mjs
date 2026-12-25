@@ -30,7 +30,10 @@ import { gzipSync } from 'node:zlib';
 // two-jurisdiction comparison (#127, the panel and its catalog strings in
 // both languages; merged measure 597372 B on Node 22.22, so about 598895 B
 // in CI).
-const CEILING = { main: 125757, total: 599200 };
+// And nav-wright 43a57d6 (its oared hulls and Annex I placement), with all of
+// the above: about 605000 B in CI before the comparison, so about 606000 B
+// with it. The total ceiling is that measure plus a small margin, not plus 5%.
+const CEILING = { main: 125757, total: 606300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

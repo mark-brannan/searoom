@@ -23,11 +23,16 @@ const underway = (
   }) as FactRecord;
 
 const sail = { 'fact:propulsion': 'propulsion:sail' };
+const oars = { 'fact:propulsion': 'propulsion:oars' };
 const doing = (a: string) => ({ 'fact:activity': `activity:${a}` });
 
 /** Keyed by `HullSpec.id`. */
 export const HULL_SCENES: Readonly<Record<string, FactRecord>> = {
-  open: underway(5, { 'fact:propulsion': 'propulsion:oars' }),
+  open: underway(5, oars),
+  'dragon-boat': underway(12.5, oars),
+  longship: underway(30, oars),
+  trireme: underway(36.9, oars),
+  tessarakonteres: underway(128, oars),
   'power-small': underway(12),
   'power-large': underway(35),
   'sail-small': underway(12, sail),
