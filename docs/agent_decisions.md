@@ -198,3 +198,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t024604z
 - searoom#333: a page with no lawful display drops the views and display chips and says it is not ready, with the engine's two-step replacement as the reason ([#333](https://github.com/mark-brannan/searoom/pull/333))
+
+### 20261225t024743z
+- goldens: one shot per screen, 360 px only, default state (8 shots) goldens: a screen that cannot be shot is reported in the summary, not failed ([#347](https://github.com/mark-brannan/searoom/pull/347))
