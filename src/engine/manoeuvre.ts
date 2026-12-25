@@ -8,7 +8,7 @@ import type { EffectRole } from 'colregs-engine';
 import { citeOf, strongestRole, swapped } from './encounter';
 import type { Encounter, Seat } from './encounter';
 import { evaluateCircumstancesIn } from './evaluate';
-import { motion, pairScene } from './situation';
+import { motion, pairScene, sightingOf, withRestricted } from './situation';
 import type { Situation } from './situation';
 import { BASE_JURISDICTION } from '../data/jurisdictions';
 import { ruleOf } from '../data/cites';
@@ -75,7 +75,7 @@ export interface Guidance {
   /** whose manoeuvre it is: own ship's, or the other's when only she has a
    * duty to act */
   seat: Seat;
-  duty: EffectRole | 'situation:head-on';
+  duty: EffectRole | 'situation:head-on' | 'visibility:restricted';
   steps: Step[];
   /** the signals the notes name: 34(a) astern, 34(d) doubt */
   astern: string[];
@@ -283,6 +283,104 @@ const RULE_8: Line[] = [
   { id: 'speed', cites: ['8(e)'] },
 ];
 
+/** Why neither vessel gives way or stands on in restricted visibility. */
+export const NO_ROLES: Line = { id: 'noRoles', cites: ['11', '19(a)'] };
+
+/** Whether own ship is overtaking the other, which 19(d)(i) excepts. Rule 13
+ * says what overtaking is, for vessels in sight, so the engine is asked about
+ * the same pair in sight. */
+function isOvertaking(jurisdiction: string, s: Situation): boolean {
+  const { roles } = evaluateCircumstancesIn(jurisdiction, withRestricted(s, false));
+  return roles.self.some((r) => citeOf(r.by) === '13(a)');
+}
+
+/** Rule 19 for own ship. Every duty in it falls on both vessels alike, so
+ * there is no give-way vessel whose manoeuvre is drawn instead. */
+function restrictedGuidance(
+  jurisdiction: string,
+  s: Situation,
+  { evaluation }: Encounter,
+): Guidance | NoGuidance {
+  const p = pairOf(s);
+  if (!p) return { none: 'geometry' };
+  const rel = wrap(p.bearing - p.heading);
+  const forward = rel < 90 || rel > 270;
+  const overtaking = forward && isOvertaking(jurisdiction, s);
+  // the sides 19(d) leaves open: not to port for a vessel forward of the beam,
+  // nor toward one abeam or abaft it; right astern, either side is toward her
+  const sides: readonly (1 | -1)[] = forward
+    ? overtaking
+      ? [1, -1]
+      : [1]
+    : rel === 180
+      ? []
+      : [rel < 180 ? -1 : 1];
+  const barred = forward
+    ? overtaking
+      ? null
+      : -1
+    : rel === 180
+      ? null
+      : rel < 180
+        ? 1
+        : -1;
+  const course = (o: Outcome): Omit<Manoeuvre, 'id' | 'cites' | 'cpa'> => ({
+    seat: 'self',
+    modality: 'shall',
+    signals: [],
+    alterDeg: o.alterDeg,
+    heading: o.heading,
+    ahead: o.ahead,
+  });
+  const sail = s.self.fact['fact:propulsion'] === 'propulsion:sail';
+  const open =
+    sides.length > 0 ? clearing(p, sides, sail ? windFrom(s)?.fromDeg : undefined) : outcome(p, 0);
+  const impeding = evaluation.roles.self.find((r) => r.role === 'role:shall-not-impede');
+  const impeded = evaluation.roles.other.find((r) => r.role === 'role:shall-not-impede');
+  return {
+    seat: 'self',
+    duty: 'visibility:restricted',
+    steps: [
+      {
+        cite: '19(d)',
+        lawful: { ...course(open), id: 'radarAlone', cites: ['19(d)'], cpa: open.cpa },
+        // barred whatever distance it passes at
+        prohibited:
+          barred === null
+            ? null
+            : {
+                ...course(outcome(p, barred * LEAST_ALTERATION_DEG)),
+                ...(forward
+                  ? { id: 'portForward', cites: ['19(d)(i)'] }
+                  : { id: 'towardAbaft', cites: ['19(d)(ii)'] }),
+              },
+        notes: [
+          ...(overtaking ? [{ id: 'overtakenExcepted', cites: ['19(d)(i)', '13(b)'] }] : []),
+          ...(rel === 180 ? [{ id: 'rightAstern', cites: ['19(d)(ii)'] }] : []),
+          ...(forward ? [{ id: 'leastSpeed', cites: ['19(e)'] }] : []),
+          { id: 'safeSpeed', cites: ['19(b)'] },
+          ...(s.self.fact['fact:propulsion'] === 'propulsion:power'
+            ? [{ id: 'engines', cites: ['19(b)'] }]
+            : []),
+          { id: 'dueRegard', cites: ['19(c)'] },
+          ...(impeding
+            ? [
+                { id: 'seaRoom', cites: ['8(f)(i)', citeOf(impeding.by)] },
+                STILL_BOUND,
+              ]
+            : impeded
+              ? [{ id: 'notStandOn', cites: ['8(f)(iii)'] }]
+              : []),
+          ...RULE_8,
+        ],
+      },
+    ],
+    // Rule 34's signals are for vessels in sight of one another
+    astern: [],
+    doubt: [],
+  };
+}
+
 /** The guidance for one encounter, or why there is none. */
 export function guidanceFor(
   jurisdiction: string,
@@ -291,6 +389,8 @@ export function guidanceFor(
 ): Guidance | NoGuidance {
   if (jurisdiction !== BASE_JURISDICTION && jurisdiction !== INLAND)
     return { none: 'jurisdiction' };
+  if (sightingOf(situation) === 'restricted')
+    return restrictedGuidance(jurisdiction, situation, encounter);
   const { evaluation } = encounter;
   const headOn = evaluation.situation === 'situation:head-on';
   const own = strongestRole(evaluation.roles.self);
