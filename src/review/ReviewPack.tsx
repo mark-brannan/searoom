@@ -24,6 +24,7 @@ import {
   findingLinks,
   firesHere,
   isSignal,
+  notReadyReason,
   pageAt,
   pageHash,
   recordJson,
@@ -114,6 +115,7 @@ export function EntryPage({ page }: { page: ReviewPage }) {
   const { prev, next, n } = neighbours(page);
   const links = findingLinks(page);
   const fires = firesHere(page);
+  const notReady = notReadyReason(page);
   const display = evaln?.displays[Math.min(displayIndex, evaln.displays.length - 1)];
   const lights = useMemo(() => {
     if (!evaln || !display) return [];
@@ -199,7 +201,15 @@ export function EntryPage({ page }: { page: ReviewPage }) {
           )}
         </section>
 
-        {evaln && isSignal(entry) && (
+        {notReady && (
+          <section>
+            <p className="review-warn" role="note">
+              <strong>Not ready for review</strong>: {notReady}
+            </p>
+          </section>
+        )}
+
+        {evaln && !notReady && isSignal(entry) && (
           <section>
             <h2>The three views</h2>
             <div className="review-views">
@@ -236,7 +246,7 @@ export function EntryPage({ page }: { page: ReviewPage }) {
           </section>
         )}
 
-        {evaln && (
+        {evaln && !notReady && (
           <section>
             <h2>
               Lawful displays ({evaln.displays.length})

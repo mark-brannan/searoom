@@ -101,6 +101,28 @@ export function isSignal(e: Entry): boolean {
   return (x.lights?.length ?? 0) + (x.shapes?.length ?? 0) > 0;
 }
 
+/**
+ * Why a page cannot be reviewed yet: its entry draws something, but the
+ * engine returns no lawful display for its record. Undefined for a page
+ * that is ready.
+ */
+export function notReadyReason(p: ReviewPage): string | undefined {
+  const evaln = evaluationOf(p);
+  if (!evaln || !isSignal(p.entry) || evaln.displays.length > 0) return undefined;
+  const replaces = new Map(
+    resolveEntries(p.jurisdiction).map((e) => [
+      e.id,
+      (e as { 'rel:in_lieu_of'?: string[] })['rel:in_lieu_of'] ?? [],
+    ]),
+  );
+  const applied = (id: string) => replaces.get(id)!.filter((r) => evaln.applied.includes(r));
+  for (const top of evaln.applied)
+    for (const middle of applied(top))
+      for (const base of applied(middle))
+        return `the record applies ${top} in lieu of ${middle}, itself in lieu of ${base}. colregs-engine does not follow that two-step replacement, so it returns no lawful display.`;
+  return 'colregs-engine returns no lawful display for this record; the cause has not been checked.';
+}
+
 /** The data releases a page was built from, for a finding to quote. */
 export const VERSIONS = `colregs ${colregsVersion} · colregs-engine ${engineVersion} · nav-wright ${navWrightVersion}`;
 

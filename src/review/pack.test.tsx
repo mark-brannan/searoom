@@ -15,6 +15,7 @@ import {
   exampleFor,
   findingLinks,
   firesHere,
+  notReadyReason,
   pageAt,
   pageHash,
 } from './pack';
@@ -143,6 +144,24 @@ describe('expert review pack', () => {
     const out = html(<EntryPage page={p} />);
     expect(out).toContain('No fixture fires this entry');
     expect(out).not.toContain('The three views');
+  });
+
+  it('says a page with no lawful display is not ready for review, and why', () => {
+    const held = PAGES.filter((p) => notReadyReason(p) !== undefined);
+    expect(held.map(pageHash)).toEqual([
+      '#/us/inland/rule:24e',
+      '#/us/inland/rule:24f_i',
+      '#/us/inland/rule:24f_ii',
+      '#/us/inland/rule:24f_i:special_flashing',
+      '#/us/inland/rule:24f_ii:special_flashing',
+    ]);
+    for (const p of held) {
+      const out = html(<EntryPage page={p} />);
+      expect(out).toContain('Not ready for review');
+      expect(out).toContain('two-step replacement');
+      expect(out).not.toContain('The three views');
+      expect(out).not.toContain('Lawful displays');
+    }
   });
 
   it('indexes every page', () => {
