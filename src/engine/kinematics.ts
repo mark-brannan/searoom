@@ -2,8 +2,11 @@
 // time, own ship under the learner's helm, the situation record recomputed
 // at every step. The target holds her course and speed. A run is its start
 // record plus the helm orders given so far, so any moment of it is replayed
-// from the start: scrubbing back and forth lands on the same record.
+// from the start: scrubbing back and forth lands on the same record. So does
+// Rule 13(d)'s history: a vessel found overtaking at any step keeps
+// `hist:was_overtaking` for the rest of the run.
 
+import { applicability } from '../data/colregs';
 import { windFrom } from './manoeuvre';
 import { pairScene, withDerived } from './situation';
 import type { Situation } from './situation';
@@ -28,6 +31,14 @@ const wrap = (d: number) => ((d % 360) + 360) % 360;
 /** The shortest turn from `a` to `b`, deg, positive to starboard. */
 const turn = (a: number, b: number) => ((((b - a) % 360) + 540) % 360) - 180;
 const round = (v: number, step: number) => Number((Math.round(v / step) * step).toFixed(6));
+/** 13(a)'s sector, read from colregs' entry: where the overtaking vessel
+ * bears from the one she comes up with, deg. */
+const ASTERN = (
+  applicability.entries.find((e) => e.id === 'rule:13a') as unknown as {
+    when: { any_of: [{ 'other:geo:rel_bearing_deg': { gt: number; lt: number } }] };
+  }
+).when.any_of[0]['other:geo:rel_bearing_deg'];
+const astern = (bearing: number) => wrap(bearing) > ASTERN.gt && wrap(bearing) < ASTERN.lt;
 
 interface EastNorth {
   e: number;
@@ -62,8 +73,10 @@ export function canPlay(s: Situation): boolean {
  * she turns, the record says so (`kin:rot_deg_min`,
  * `act:alter_course`). The range and bearing follow the motion (the
  * positions, where both are stated), and the CPA, TCPA and bearing rate are
- * derived afresh, whatever the start set directly. `start` itself when the
- * record cannot play.
+ * derived afresh, whatever the start set directly. A vessel the run has
+ * found overtaking (13(a)) has `hist:was_overtaking` set, and it stays set:
+ * colregs carries no "past and clear", so only a new run clears it. `start`
+ * itself when the record cannot play.
  */
 export function situationAt(
   start: Situation,
@@ -98,9 +111,25 @@ export function situationAt(
       if (o.sogKn !== undefined) sog = Math.max(0, o.sogKn);
     }
   };
+  // 13(d): who has been overtaking so far, and so stays it
+  let ownWas = start.self.hist?.['hist:was_overtaking'] === true;
+  let targetWas = start.other.hist?.['hist:was_overtaking'] === true;
+  const inSight =
+    start.pair?.geo?.['geo:in_sight'] === true &&
+    [start.self, start.other].every((v) => v.fact['fact:position'] === 'position:underway');
+  const latch = () => {
+    if (!inSight || ownWas || targetWas) return;
+    // the CPA is still ahead: the pair is closing
+    const vo = velocity(heading, sog);
+    if (rel.e * (vt.e - vo.e) + rel.n * (vt.n - vo.n) >= 0) return;
+    const bearing = Math.atan2(rel.e, rel.n) / RAD;
+    ownWas = astern(bearing + 180 - scene.targetHeading);
+    targetWas = astern(bearing - heading);
+  };
   const end = Math.max(0, tS);
   for (let t = 0; t < end; ) {
     obey(t);
+    latch();
     const dt = Math.min(STEP_S, end - t);
     const left = turn(heading, ordered);
     const swing = steered
@@ -116,6 +145,7 @@ export function situationAt(
     t += dt;
   }
   obey(end);
+  latch();
   // nothing has moved and nothing been ordered: the start as it was stated
   if (end === 0 && next === 0) return start;
 
@@ -157,13 +187,15 @@ export function situationAt(
             'kin:position': moved(targetPos, { e: vt.e * end, n: vt.n * end }),
           },
         }
-      : start.other,
+      : { ...start.other },
     pair: {
       ...start.pair,
       geo: { ...start.pair?.geo, 'geo:range_m': round(rangeM, 1) },
     },
   };
   if (Object.keys(out.self.act ?? {}).length === 0) delete out.self.act;
+  if (ownWas) out.self.hist = { ...out.self.hist, 'hist:was_overtaking': true };
+  if (targetWas) out.other!.hist = { ...out.other!.hist, 'hist:was_overtaking': true };
   // nothing derivable is held as the start set it: the motion moves all of it
   return withDerived(underWind(out, start));
 }

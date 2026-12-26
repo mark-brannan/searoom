@@ -2,6 +2,8 @@
 // each step, and a helm on own ship whose alteration opens the CPA.
 import { describe, expect, it } from 'vitest';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
+import { BASE_JURISDICTION } from '../data/jurisdictions';
+import { encounterIn, verdictOf } from './encounter';
 import { aspectOf, derivedValues, motion, withDerived } from './situation';
 import type { Situation } from './situation';
 import { canPlay, runLength, situationAt, TURN_RATE_DEG_MIN, withOrder } from './kinematics';
@@ -192,6 +194,37 @@ describe('situationAt: under sail', () => {
     expect(at.other!.kin!['kin:wind_side']).toBe('wind_side:starboard');
     // Rule 12(a)(ii) now applies, so both statements are there and disagree
     expect(at.self.geo!['geo:windward']).toBe(!at.other!.geo!['geo:windward']);
+  });
+});
+
+describe('situationAt: 13(d)', () => {
+  const verdict = (s: Situation) =>
+    verdictOf(encounterIn(BASE_JURISDICTION, s)!.evaluation);
+
+  it('the overtaking preset run past her leaves own ship still giving way', () => {
+    const s = preset('overtaking');
+    const past = situationAt(s, [], geo(s)['geo:tcpa_s']! + 600);
+    expect(geo(past)['geo:tcpa_s']).toBeLessThan(0);
+    expect(past.self.hist!['hist:was_overtaking']).toBe(true);
+    expect(past.other!.hist!['hist:was_overtaking']).toBe(false);
+    const v = verdict(past);
+    expect(v.situation).toBe('situation:overtaking');
+    expect(v.self?.role).toBe('role:give-way');
+    expect(v.other?.role).toBe('role:stand-on');
+  });
+
+  it('a crossing run past CPA latches neither vessel', () => {
+    const s = preset('crossing-starboard');
+    const past = situationAt(s, [], geo(s)['geo:tcpa_s']! + 600);
+    expect(past.self.hist!['hist:was_overtaking']).toBe(false);
+    expect(past.other!.hist!['hist:was_overtaking']).toBe(false);
+  });
+
+  it('the history is the run so far: none at the start, and the start record untouched', () => {
+    const s = preset('overtaking');
+    situationAt(s, [], 600);
+    expect(situationAt(s, [], 0)).toBe(s);
+    expect(s.self.hist!['hist:was_overtaking']).toBe(false);
   });
 });
 
