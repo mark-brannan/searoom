@@ -232,6 +232,7 @@ export function Aspect() {
                 lights={scene.lights}
                 settings={{ view: 'model', theta: scene.theta }}
                 presentation="mini"
+                hideBearing
               />
             )}
             {phase === 'ask' && <Dial aim={aim} onAim={setAim} onPick={pick} />}

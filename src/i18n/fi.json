@@ -105,6 +105,7 @@
   "scene.text.full": "Sen valot: {display}. {seen}",
   "scene.text.day": "Päivällä sen merkit: {display}.",
   "scene.text.seen": "{theta} asteen suunnasta, {aspect}: {lights}",
+  "scene.text.lightsAlone": "Sen valot: {lights}",
   "scene.text.profile": "{side}: {lights}",
   "scene.text.over": "{upper}, alla {lower}",
   "scene.text.at.left": "vasemmalla {lights}",
