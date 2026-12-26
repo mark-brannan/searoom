@@ -241,6 +241,12 @@ describe('readable routes (#107)', () => {
     expect(serialize(s)).toMatch(/^#\/quiz\/7\/3\?.*dir=reverse/);
     expect(deserialize(serialize(s))).toEqual(s);
   });
+  it('a mixed run round-trips; an unknown direction reads as forward', () => {
+    const s = deserialize('#/quiz/7/3?dir=mixed');
+    expect(s.quiz.direction).toBe('mixed');
+    expect(deserialize(serialize(s))).toEqual(s);
+    expect(deserialize('#/quiz/7/3?dir=sideways').quiz.direction).toBe('forward');
+  });
   it.each(QUIZ_DIRECTIONS)('a link opens the quiz %s', (direction) => {
     const s = stateWith({ mode: 'quiz', quiz: { seed: 7, n: 3, direction } });
     expect(deserialize(serialize(s))).toEqual(s);
