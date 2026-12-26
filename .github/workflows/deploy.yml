@@ -204,10 +204,8 @@ jobs:
         with:
           path: site
 
-  # A job with no status function in its `if` is skipped when any job above it
-  # was skipped, not only the one it needs, and build-preview is skipped
-  # whenever there is no hold/* branch. So deploy and verify-live each name the
-  # one result they depend on.
+  # A plain `if` also skips a job when any earlier job was skipped (build-preview
+  # is, with no hold/* branch), so deploy and verify-live test the one they need.
   deploy:
     needs: assemble
     if: ${{ !cancelled() && needs.assemble.result == 'success' }}
