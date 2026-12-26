@@ -17,6 +17,7 @@ import {
   defaultCorpusFor,
   DEFAULT_SANDBOX,
   DEFAULT_STATE,
+  deserialize,
   isDay,
   serialize,
 } from '../state/urlState';
@@ -140,15 +141,25 @@ export function EntryPage({ page }: { page: ReviewPage }) {
       .flatMap((a) => a.shapes);
     return [...display.shapes, ...extra];
   }, [evaln, display, day, additionsOn]);
-  const appLink =
+  // the link carries only the facts the URL can spell; offer it only when the
+  // app would read this very record back
+  const appHash =
     example &&
-    `../${serialize({
+    serialize({
       ...DEFAULT_STATE,
       mode: 'sandbox',
       jurisdiction,
       corpus: defaultCorpusFor(jurisdiction),
       facts: example.facts,
-    })}`;
+    });
+  const survives =
+    !!example &&
+    !!appHash &&
+    Object.entries(example.facts).every(([k, v]) => {
+      const back = (deserialize(appHash).facts as Record<string, unknown>)[k];
+      return JSON.stringify(back) === JSON.stringify(v);
+    });
+  const appLink = appHash && survives ? `../${appHash}` : undefined;
   // the modality the app's rules panel shows: Rule 20(c) can shift it for
   // the page's record
   const modality = evaln?.modalities[entry.id] ?? entry.modality;
@@ -213,6 +224,12 @@ export function EntryPage({ page }: { page: ReviewPage }) {
           {appLink && (
             <p>
               <a href={appLink}>Open this record in the app</a>
+            </p>
+          )}
+          {example && !appLink && (
+            <p className="review-prose">
+              The app cannot open this record: its link does not carry every
+              fact the page shows.
             </p>
           )}
         </section>
