@@ -2,7 +2,7 @@
 // followed by a pick of her heading on a dial, scored by angular error.
 // A finished drill is appended to the quiz's local progress store.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Scene } from '../components/Scene';
@@ -18,6 +18,7 @@ import {
   inSternSector,
   scoreDrill,
 } from '../engine/aspect';
+import type { AspectScene } from '../engine/aspect';
 import { QuizDirections } from '../components/QuizDirections';
 import { describeFacts } from '../components/factLabel';
 import { loadAspectRuns, recordAspectRun } from '../engine/quizProgress';
@@ -57,6 +58,8 @@ function Dial({
 }) {
   const intl = useIntl();
   const ref = useRef<SVGSVGElement>(null);
+  // the clock is already running: a keyboard should not have to find the dial
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   const at = (e: PointerEvent<SVGSVGElement>) => {
     const box = ref.current!.getBoundingClientRect();
     return readingAt(
@@ -67,7 +70,8 @@ function Dial({
   const key = (e: KeyboardEvent<SVGSVGElement>) => {
     const step = e.shiftKey ? 45 : 5;
     const from = aim ?? 0;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') onAim((from + step) % 360);
+    if (/^[0-7]$/.test(e.key)) onAim(Number(e.key) * 45);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') onAim((from + step) % 360);
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') onAim((from + 360 - step) % 360);
     else if ((e.key === 'Enter' || e.key === ' ') && aim !== null) onPick(aim);
     else return;
@@ -141,11 +145,8 @@ function RecentRuns({ runs }: { runs: AspectRun[] }) {
 export function Aspect() {
   const jurisdiction = useJurisdiction();
   const intl = useIntl();
-  const [seed, setSeed] = useState(0);
-  const scenes = useMemo(
-    () => (seed ? aspectScenes(seed, jurisdiction, ASPECT_SCENES) : []),
-    [seed, jurisdiction],
-  );
+  // drawn once at the start, so a change of jurisdiction waits for the next drill
+  const [scenes, setScenes] = useState<AspectScene[]>([]);
   const [phase, setPhase] = useState<Phase>('idle');
   const [aim, setAim] = useState<number | null>(null);
   const [picks, setPicks] = useState<(number | null)[]>([]);
@@ -153,7 +154,9 @@ export function Aspect() {
   const index = picks.length;
 
   const start = () => {
-    setSeed(Math.floor(Math.random() * 1e9) + 1);
+    const drawn = aspectScenes(Math.floor(Math.random() * 1e9) + 1, jurisdiction, ASPECT_SCENES);
+    if (drawn.length === 0) return;
+    setScenes(drawn);
     setPicks([]);
     setAim(null);
     setPhase('glimpse');
@@ -208,6 +211,11 @@ export function Aspect() {
             values={{ scenes: ASPECT_SCENES, glimpse: GLIMPSE_MS / 1000, answer: ANSWER_MS / 1000 }}
           />
         </p>
+        {(phase === 'idle' || phase === 'done') && (
+          <p className="elim">
+            <FormattedMessage id="aspect.keys" />
+          </p>
+        )}
         {phase !== 'idle' && phase !== 'done' && (
           <p className="quiz-score-line" role="status">
             <FormattedMessage

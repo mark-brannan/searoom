@@ -22,6 +22,7 @@
   "mode.flashcards": "Muis\u00adti\u00adkor\u00adtit",
   "aspect.title": "Suuntaharjoitus",
   "aspect.intro": "{scenes} alusta, vain valot. Kukin näkyy {glimpse} s; sitten sinulla on {answer} s osoittaa sen kulkusuunta.",
+  "aspect.keys": "Näppäimistöllä: 0–7 osoittaa merkkiviivaan, ylhäältä myötäpäivään; nuolet säätävät; Enter valitsee.",
   "aspect.start": "Aloita",
   "aspect.again": "Uusi harjoitus",
   "aspect.glimpse": "Alus {n}/{of}: katso valot",
