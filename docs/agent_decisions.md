@@ -252,3 +252,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t071230z
 - a live run can be saved as a trace file, beyond the issue's words a replayed recording is not in the URL 17(b) is never marked, since the engine does not judge it ([#355](https://github.com/mark-brannan/searoom/pull/355))
+
+### 20261226t081432z
+- a pack page prefers, among its fixtures, one whose views show its entry the pack's app link says not making way for a record silent on it Undo: revert 036869b ([#333](https://github.com/mark-brannan/searoom/pull/333))
