@@ -243,3 +243,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t062903z
 - aspect trainer opens from the Quiz picker, not a ninth tab: nine 44 px tabs do not fit 360 px Undo: add 'aspect' back to MODES in Header.tsx with a mode.aspect label ([#290](https://github.com/mark-brannan/searoom/pull/290))
+
+### 20261226t063620z
+- Dropped the PR's new encounters-helm golden: the batch adds no screenshot to the compared set Undo: revert 95c761c's goldens part ([#339](https://github.com/mark-brannan/searoom/pull/339))
