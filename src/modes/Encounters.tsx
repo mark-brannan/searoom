@@ -19,7 +19,7 @@
 // everything is read off its sample at that time, there is no helm and the
 // controls are away until it is closed.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   BearingView,
@@ -280,15 +280,25 @@ export function Encounters() {
       ? { ...targetLook, heading: scene.targetHeading, speedMps: scene.targetSpeedMps }
       : null;
 
-  // the live run as a recording, made afresh when the start or an order changes
-  const recorded = useMemo(
+  // the live run as a recording, made afresh when the start or an order
+  // changes. That is some 30 ms of engine work, so it follows a dragged
+  // control instead of holding it up, and until it has caught up the phases
+  // are read off the instant
+  const live = useMemo(
     () =>
       recording || restricted
         ? null
-        : recordRun(jurisdiction, situation, run.orders, player.length),
-    [recording, restricted, jurisdiction, situation, run.orders, player.length],
+        : { start: situation, orders: run.orders, length: player.length },
+    [recording, restricted, situation, run.orders, player.length],
   );
-  const trace = recording?.trace ?? recorded;
+  const settled = useDeferredValue(live);
+  const caughtUp = settled === live;
+  const recorded = useMemo(
+    () =>
+      settled && recordRun(jurisdiction, settled.start, settled.orders, settled.length),
+    [jurisdiction, settled],
+  );
+  const trace = recording?.trace ?? (live && recorded);
   const history = useMemo(
     () => trace && phaseHistory(jurisdiction, trace),
     [jurisdiction, trace],
@@ -296,8 +306,8 @@ export function Encounters() {
   const encounter = useMemo(() => {
     const now = encounterIn(jurisdiction, played);
     // one instant cannot show a change of heading; the run can
-    return now && history ? { ...now, phases: phasesAt(history, run.t) } : now;
-  }, [jurisdiction, played, history, run.t]);
+    return now && history && caughtUp ? { ...now, phases: phasesAt(history, run.t) } : now;
+  }, [jurisdiction, played, history, caughtUp, run.t]);
   // the wind holds still through a run, so it is read once, from the start; a
   // recording states its own at each sample
   const windAt = recording ? played : situation;
@@ -361,7 +371,7 @@ export function Encounters() {
     <Recordings
       jurisdiction={jurisdiction}
       playing={recording}
-      run={recorded}
+      run={live && recorded}
       onReplay={(r) => {
         setStage(null);
         setOpened({ ...r, over: situation });

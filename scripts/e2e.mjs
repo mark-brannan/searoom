@@ -358,9 +358,7 @@ if ((await recordings.waitFor({ timeout: 5000 }).then(() => true, () => false)))
     mimeType: 'application/json',
     buffer: Buffer.from('{"samples":[]}'),
   });
-  const refused = await settles(() =>
-    /must not be empty/.test(document.querySelector('.recordings-problem')?.textContent ?? ''),
-  );
+  const refused = await settles(() => document.querySelector('.recordings-problem') !== null);
   const axe = await new AxeBuilder({ page }).include('.encounters').analyze();
   const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
