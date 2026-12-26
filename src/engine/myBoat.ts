@@ -146,6 +146,25 @@ export function boatKey(facts: FactRecord): string {
     .join(',');
 }
 
+/**
+ * The boat a `boatScenarios` name is keyed on, read back out of its
+ * `boatKey`; null for any other scenario name.
+ */
+export function boatFactsOf(name: string): FactRecord | null {
+  if (!boatSituationOf(name)) return null;
+  const key = name.slice(BOAT_PREFIX.length, name.lastIndexOf(' '));
+  const value = (field: string, v: string) => {
+    if (v === 'true' || v === 'false') return v === 'true';
+    return v !== '' && Number.isFinite(Number(v)) ? Number(v) : `${field}:${v}`;
+  };
+  return Object.fromEntries(
+    key.split(',').map((pair) => {
+      const [field, v = ''] = pair.split('=');
+      return [`fact:${field}`, value(field, v)];
+    }),
+  ) as FactRecord;
+}
+
 /** The paragraphs her situations' rules cite, in rule order, each once. */
 export function boatParagraphs(
   jurisdiction: string,

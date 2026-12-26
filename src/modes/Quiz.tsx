@@ -34,7 +34,8 @@ import { RuleParagraphs } from '../components/RuleParagraphs';
 import { QUIZ_MODES } from '../state/urlState';
 import { usePatch, useJurisdiction, useSituation, useSlice } from '../state/store';
 import { BoatFilter } from '../components/MyBoat';
-import { boatScenarios, boatSituationOf } from '../engine/myBoat';
+import { boatFactsOf, boatNameFor, boatScenarios, boatSituationOf } from '../engine/myBoat';
+import { useMyBoats, usePickedName } from '../state/myBoats';
 import { bearingLabel } from 'nav-wright';
 import type { QuizView } from '../state/urlState';
 import type { Display, FactRecord } from '../engine/types';
@@ -139,6 +140,8 @@ function ProgressPanel({
     .filter(([, t]) => t.wrong > 0)
     .sort((a, b) => b[1].wrong - a[1].wrong)
     .slice(0, 5);
+  const boats = useMyBoats();
+  const pickedName = usePickedName();
   const download = () => {
     const url = URL.createObjectURL(
       new Blob([exportProgress(progress)], { type: 'application/json' }),
@@ -170,14 +173,19 @@ function ProgressPanel({
       ) : (
         <ul>
           {rows.map(([name, t]) => {
-            // her scenarios are keyed by a storage name; show her situation instead
+            // her scenarios are keyed by a storage name; show her and her situation instead
             const mine = boatSituationOf(name);
-            const shown = mine
-              ? intl.formatMessage(
-                  { id: 'quiz.progress.myBoat' },
-                  { situation: intl.formatMessage({ id: `myBoat.situation.${mine}` }) },
-                )
-              : name;
+            const her = boatFactsOf(name);
+            const shown =
+              mine && her
+                ? intl.formatMessage(
+                    { id: 'quiz.progress.myBoat' },
+                    {
+                      vessel: boatNameFor(boats, her, pickedName) ?? describeFacts(intl, her),
+                      situation: intl.formatMessage({ id: `myBoat.situation.${mine}` }),
+                    },
+                  )
+                : name;
             return (
               <li key={name}>
                 <FormattedMessage

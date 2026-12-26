@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { selectHull } from 'nav-wright';
 import {
+  boatFactsOf,
   boatHull,
   boatNameFor,
   boatParagraphs,
@@ -48,6 +49,12 @@ describe('my boat', () => {
       expect(boatScenarios(facts).map((s) => boatSituationOf(s.name))).toEqual([...ids]);
     expect(boatSituationOf('sloop underway')).toBeNull();
     expect(boatSituationOf('my-boat propulsion=sail nonsense')).toBeNull();
+  });
+
+  it.each(KINDS)('reads the %s back from her scenario names, whole', (_, facts) => {
+    const { 'fact:position': _p, 'fact:making_way': _m, ...kind } = facts;
+    for (const s of boatScenarios(facts)) expect(boatFactsOf(s.name)).toEqual(kind);
+    expect(boatFactsOf('sloop underway')).toBeNull();
   });
 
   it('keeps her own hull whatever the record in view, aground included', () => {
