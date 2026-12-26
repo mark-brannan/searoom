@@ -50,7 +50,15 @@ import type { SandboxView, View } from '../state/urlState';
 
 export type SceneSettings = Pick<
   SandboxView,
-  'view' | 'theta' | 'tilt' | 'hullHint' | 'range' | 'sky' | 'mesh'
+  | 'view'
+  | 'theta'
+  | 'tilt'
+  | 'hullHint'
+  | 'range'
+  | 'sky'
+  | 'sea'
+  | 'mesh'
+  | 'lightsOnly'
 >;
 
 const ASPECTS: Aspect[] = [
@@ -63,6 +71,34 @@ const ASPECTS: Aspect[] = [
   'port-beam',
   'port-bow',
 ];
+
+// A checkbox among the scene controls; greyed when it does not apply.
+function SceneToggle({
+  id,
+  messageId,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  messageId: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className={`check-row${disabled ? ' disabled' : ''}`} htmlFor={id}>
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <FormattedMessage id={messageId} />
+    </label>
+  );
+}
 
 function SceneSlider({
   id,
@@ -312,9 +348,19 @@ export function Scene(props: SceneProps) {
   } = props;
   if (props.presentation === 'mini')
     return settings.view === 'model' ? (
-      <MiniBearing facts={facts} lights={lights} theta={settings.theta} hull={hull} />
+      <MiniBearing
+        facts={facts}
+        lights={lights}
+        theta={settings.theta}
+        hull={hull}
+      />
     ) : (
-      <MiniProfile facts={facts} lights={lights} theta={settings.theta} hull={hull} />
+      <MiniProfile
+        facts={facts}
+        lights={lights}
+        theta={settings.theta}
+        hull={hull}
+      />
     );
   return (
     <FullScene
@@ -502,7 +548,7 @@ function FullScene({
   const { hull, placed, day, placedShapes } = usePlaced(facts, lights, shapes);
   const view = views.includes(settings.view) ? settings.view : views[0];
   // by day the 3D tab draws her day profile: the night-sea controls (hull
-  // hint, range, sky) and the mesh do not apply to it
+  // hint, range, sky, sea) and the mesh do not apply to it
   const dayProfile = day && view === 'model';
   const side = profileSide(settings.theta);
   const onTheta = (t: number) => onChange({ theta: wrapDegrees(t) });
@@ -515,6 +561,10 @@ function FullScene({
   const meshUrl = meshVariant?.url ?? FALLBACK_MODEL_URL;
   const nightOff = view === 'plan' || dayProfile;
   const meshOff = nightOff;
+  // the strict exam view: her lights on black, the night sea's sliders kept
+  // for when the seascape comes back
+  const lightsOnly = view === 'model' && settings.lightsOnly;
+  const seaOff = nightOff || lightsOnly;
   // the scene's text equivalent: her display, then what θ shows of it, top
   // to bottom only: the 3D camera lays the lights out across in its own
   // perspective, which the flat bearing view's left and right would misstate
@@ -612,9 +662,10 @@ function FullScene({
             onTheta={onTheta}
             tilt={settings.tilt}
             onTilt={(t) => onChange({ tilt: t })}
-            hullHint={settings.hullHint / 100}
+            hullHint={lightsOnly ? 0 : settings.hullHint / 100}
             range={settings.range}
-            sky={settings.sky / 100}
+            sky={lightsOnly ? 0 : settings.sky / 100}
+            sea={lightsOnly ? 0 : settings.sea / 100}
             labels={sceneLabels}
           />
         )}
@@ -650,6 +701,13 @@ function FullScene({
             />
           </>
         )}
+        <SceneToggle
+          id="lights-only"
+          messageId="scene.lightsOnly"
+          checked={lightsOnly}
+          disabled={view !== 'model' || nightOff}
+          onChange={(on) => onChange({ lightsOnly: on })}
+        />
         <SceneSlider
           id="hull-hint"
           label={intl.formatMessage({ id: 'scene.hullHint' })}
@@ -659,7 +717,7 @@ function FullScene({
               ? intl.formatMessage({ id: 'scene.hullHint.off' })
               : percentText(settings.hullHint)
           }
-          disabled={nightOff}
+          disabled={seaOff}
           onChange={(v) => onChange({ hullHint: v })}
         />
         <SceneSlider
@@ -678,7 +736,7 @@ function FullScene({
               }),
             },
           )}
-          disabled={nightOff}
+          disabled={seaOff}
           onChange={(v) => onChange({ range: v })}
         />
         <SceneSlider
@@ -686,8 +744,16 @@ function FullScene({
           label={intl.formatMessage({ id: 'scene.sky' })}
           value={settings.sky}
           readout={percentText(settings.sky)}
-          disabled={nightOff}
+          disabled={seaOff}
           onChange={(v) => onChange({ sky: v })}
+        />
+        <SceneSlider
+          id="sea"
+          label={intl.formatMessage({ id: 'scene.sea' })}
+          value={settings.sea}
+          readout={percentText(settings.sea)}
+          disabled={seaOff}
+          onChange={(v) => onChange({ sea: v })}
         />
         <label className="check-row" htmlFor="mesh">
           <FormattedMessage id="scene.mesh" />
@@ -726,7 +792,9 @@ function FullScene({
             type="button"
             disabled={meshOff}
             aria-label={intl.formatMessage({ id: 'scene.mesh.next' })}
-            onClick={() => onChange({ mesh: stepMesh(facts, settings.mesh, 1) })}
+            onClick={() =>
+              onChange({ mesh: stepMesh(facts, settings.mesh, 1) })
+            }
           >
             {'›'}
           </button>
