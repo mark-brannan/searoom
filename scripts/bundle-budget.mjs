@@ -42,8 +42,9 @@ import { gzipSync } from 'node:zlib';
 // languages; measured 623569 B on Node 22.22, so about 625100 B in CI, about
 // 625330 B with the 3D controls). And my boat and her cheat sheet (#121: the
 // panel, the vessel filter, the card and their strings in both languages;
-// measured 628819 B on Node 22.22, so about 630340 B in CI).
-const CEILING = { main: 125757, total: 630700 };
+// measured 628819 B on Node 22.22, so about 630340 B in CI). And the empty
+// states and Mixed quiz (#298, about 300 B more).
+const CEILING = { main: 125757, total: 631000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
