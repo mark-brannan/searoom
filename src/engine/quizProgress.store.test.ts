@@ -50,6 +50,30 @@ describe('the local progress store, v2', () => {
     expect(loadProgress()).toEqual({ trawler: { right: 2, wrong: 0 } });
   });
 
+  it.each(['{"entries":', '{"version":2}', 'null'])(
+    'keeps a copy of an unreadable store (%s) through a save',
+    (raw) => {
+      localStorage.setItem('searoom.progress.v2', raw);
+      saveProgress({ trawler: { right: 1, wrong: 0 } });
+      const kept = [...Array(localStorage.length).keys()]
+        .map((i) => localStorage.key(i)!)
+        .filter((k) => k.startsWith('searoom.progress.v2.unreadable.'));
+      expect(kept.map((k) => localStorage.getItem(k))).toEqual([raw]);
+      expect(loadProgress()).toEqual({ trawler: { right: 1, wrong: 0 } });
+    },
+  );
+
+  it('leaves an unreadable store in place when the copy cannot be saved', () => {
+    localStorage.setItem('searoom.progress.v2', '{"entries":');
+    const set = localStorage.setItem;
+    localStorage.setItem = (k, v) => {
+      if (k.includes('.unreadable.')) throw new Error('quota');
+      set(k, v);
+    };
+    saveProgress({ trawler: { right: 1, wrong: 0 } });
+    expect(localStorage.getItem('searoom.progress.v2')).toBe('{"entries":');
+  });
+
   it('keeps only the newest runs', () => {
     for (let i = 1; i <= MAX_ASPECT_RUNS + 5; i++) recordAspectRun(run(i));
     const runs = loadAspectRuns();

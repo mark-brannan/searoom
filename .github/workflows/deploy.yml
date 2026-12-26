@@ -204,8 +204,11 @@ jobs:
         with:
           path: site
 
+  # A plain `if` also skips a job when any earlier job was skipped (build-preview
+  # is, with no hold/* branch), so deploy and verify-live test the one they need.
   deploy:
     needs: assemble
+    if: ${{ !cancelled() && needs.assemble.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -221,6 +224,7 @@ jobs:
 
   verify-live:
     needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

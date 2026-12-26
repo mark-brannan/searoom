@@ -65,8 +65,20 @@ function readStore(): Store {
   }
 }
 
+/** False for a saved store readStore takes as empty. */
+function isReadable(raw: string): boolean {
+  try {
+    return parseProgress(JSON.parse(raw)) !== null;
+  } catch {
+    return false;
+  }
+}
+
 function writeStore(s: Store): void {
   try {
+    // an unreadable store is copied aside first; if the copy fails, nothing is written over it
+    const old = localStorage.getItem(STORE_KEY);
+    if (old && !isReadable(old)) localStorage.setItem(`${STORE_KEY}.unreadable.${Date.now()}`, old);
     localStorage.setItem(
       STORE_KEY,
       JSON.stringify({ version: EXPORT_VERSION, entries: s.entries, aspect: s.aspect }),
