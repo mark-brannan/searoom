@@ -1,7 +1,8 @@
 // CI end-to-end, a gate: the default Sandbox draws a dim 3D vessel; at 360
 // and 1280 px every mode opens from the header nav and four interactions
 // (length slider across 50 m, a display chip, an identify light, a quiz
-// answer) each change the page. Chromium only, software WebGL so the 3D
+// answer) each change the page; under the long-text pseudo-locale no mode cuts
+// off text (clipping.mjs). Chromium only, software WebGL so the 3D
 // canvas draws headless; colorScheme is set to dark explicitly (the night
 // theme is the app's identity).
 // Usage: node scripts/e2e.mjs [baseUrl]   (serve the built dist first)
@@ -9,6 +10,7 @@
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { canvasLight, MIN_SEEN_FRACTION, MAX_BRIGHT_FRACTION } from './canvas-light.mjs';
+import { MEASURED, clipping } from './clipping.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173/searoom/';
 let failures = 0;
@@ -162,8 +164,49 @@ for (const width of [360, 1280]) {
   const beforeAnswer = await settled(() => text('#root'));
   if (hasOption) await option.click();
   check(`${width}px quiz answer changes the page`, hasOption && (await changes(() => text('#root'), beforeAnswer)));
+
+  // Identify's third step: where she bears turns each candidate into a verdict
+  await page.goto(`${base}#/identify`, { waitUntil: 'networkidle' });
+  await page.locator('.color-btn').nth(1).click();
+  await page.locator('[data-step="bearing"]').selectOption('starboard-bow');
+  check(
+    `${width}px identify names own ship's part on a steady bearing`,
+    await page.locator('[data-verdict="give-way"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false),
+  );
+
+  // each kind of encounter question takes an answer and cites its Rule (#130)
+  for (const kind of ['verdict', 'sighting', 'action']) {
+    await page.goto(`${base}#/quiz/1/1?dir=${kind}`, { waitUntil: 'networkidle' });
+    const options = page.locator('.quiz-option');
+    await options.first().waitFor({ timeout: 5000 }).catch(() => {});
+    await options.first().click();
+    const answered = await page.locator('.quiz-option.right').count() === 1;
+    const says = await page.locator('.quiz-feedback').first().innerText().catch(() => '');
+    check(`${width}px ${kind} question answers, citing its Rule`, answered && /\d+\(/.test(says));
+    if (width === 1280) {
+      const axe = await new AxeBuilder({ page }).analyze();
+      const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+      check(`${kind} question axe: zero serious or critical violations`, serious.length === 0);
+    }
+  }
 }
 await page.setViewportSize({ width: 1280, height: 720 });
+
+// an exam keeps every verdict back, then gives the score (#130)
+for (const kind of ['forward', 'verdict', 'sighting', 'action']) {
+  await page.goto(`${base}#/quiz/1/1?dir=${kind}&qm=exam`, { waitUntil: 'networkidle' });
+  const waits = (await page.locator('.quiz-option').count()) === 0;
+  await page.locator('.panel button.mode-tab').first().click(); // Start exam
+  let told = 0;
+  for (let i = 0; i < 10; i++) {
+    await page.locator('.quiz-option').first().click();
+    told += await page.locator('.quiz-option.right, .quiz-option.wrong, .quiz-feedback').count();
+    if (i < 9) await page.locator('.panel button.mode-tab').last().click(); // Next question
+  }
+  const done = await page.locator('.panel [role=status]').first().innerText().catch(() => '');
+  check(`${kind} exam: ten questions, no verdict until the score`, waits && told === 0 && /\d+ of 10/.test(done));
+}
 
 // every Sandbox view: axe, then the theta dial and the display chips by keyboard
 for (const view of ['model', 'plan']) {
@@ -208,6 +251,21 @@ const lastOn = await presetsEl.nth(nPresets - 1).getAttribute('aria-checked');
 await page.keyboard.press('Home');
 const presetHome = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
 check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPresets > 1 && presetEnd && lastOn === 'true' && presetHome && (await presetsEl.first().getAttribute('tabindex')) === '0');
+
+// two jurisdictions (#127): picking US Inland puts her beside herself, the
+// second jurisdiction in the URL, and the pair passes axe
+await page.goto(`${base}#/sandbox?p=power&a=pushing&pos=underway&mw=1&len=30&cu=0&th=180`, { waitUntil: 'networkidle' });
+const comparePick = page.locator('.compare-pick select');
+if ((await comparePick.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await comparePick.selectOption('us/inland');
+  const compared =
+    (await settles(() => location.hash.includes('cmp=us%2Finland'))) &&
+    (await page.locator('.compare-side svg').count()) === 2;
+  const axe = await new AxeBuilder({ page }).include('.compare-panel').analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  check('Sandbox compares two jurisdictions side by side, axe clean', compared && serious.length === 0);
+} else check('Sandbox comparison picker renders', false);
 
 // Encounters: the bearing view's dial turns the target, so she leaves the
 // preset and her heading travels in the URL
@@ -264,6 +322,110 @@ if ((await verdict.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
     /Rule 18/.test(before ?? '') && flipped && /Sailing vessel/.test(why18 ?? ''),
   );
 } else check('Encounters roles panel renders', false);
+
+// Encounters in a channel (searoom#132): the sailing vessel's 9(b) with the
+// channel drawn; take the channel away and plain Rule 18 is what is left
+await page.goto(`${base}#/encounters/channel-sail-ship`, { waitUntil: 'networkidle' });
+if ((await page.locator('.water-rules').waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const inChannel =
+    (await page.locator('.encounter-plan [data-env-backdrop]').count()) === 1 &&
+    (await page.locator('.encounter-plan [data-env="narrow-channel"]').count()) === 1 &&
+    (await page.locator('.water-rules [data-cite="9(b)"][data-live]').count()) === 1 &&
+    (await page.locator('.roles-panel [data-seat="self"] .shall-not-impede').count()) === 1;
+  await page.locator('#sit-pair-env-narrow_channel').selectOption('no');
+  check(
+    'Encounters channel: 9(b) with the channel drawn, plain Rule 18 without it',
+    inChannel &&
+      (await settles(
+        () =>
+          !document.querySelector('.encounter-plan [data-env-backdrop]') &&
+          !document.querySelector('.water-rules') &&
+          document.querySelector('.roles-panel [data-seat="self"] .stand-on') != null &&
+          document.querySelector('.roles-panel .deciding')?.dataset.entry === 'rule:18a_iv',
+      )),
+  );
+} else check('Encounters water rules render', false);
+
+// Encounters manoeuvre guidance (searoom#129): the vessel standing on steps
+// through Rule 17, and the plan's arrows and the panel's lines follow
+await page.goto(`${base}#/encounters/crossing-port`, { waitUntil: 'networkidle' });
+if ((await page.locator('.manoeuvre-key').waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const stage = async (cite) => {
+    await page.locator(`.manoeuvre-key [data-step="${cite}"]`).click();
+    return page.evaluate(() => {
+      const heading = (kind) =>
+        document.querySelector(`.manoeuvre-overlay [data-manoeuvre="${kind}"]`)?.dataset.heading;
+      const line = (kind) =>
+        document.querySelector(`.roles-panel .manoeuvre-line.${kind}`)?.dataset.cites;
+      return [heading('lawful'), line('lawful'), heading('prohibited'), line('prohibited')].join('|');
+    });
+  };
+  check(
+    'Encounters manoeuvre: Rule 17 steps through hold, may act, shall act',
+    (await stage('17(a)(i)')) === '0|17(a)(i) 15(a)|330|17(a)(i)' &&
+      (await stage('17(a)(ii)')) === '90|17(a)(ii)|330|17(c)' &&
+      (await stage('17(b)')) === '90|17(b)|0|17(b)',
+  );
+} else check('Encounters manoeuvre guidance renders', false);
+
+// Encounters in restricted visibility (searoom#131): the crossing goes from
+// Rule 15 to Rule 19, the radar picture takes the plan's place, the preset
+// stands, and it comes back in sight as it was
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const fogChip = page.locator('[data-visibility="restricted"]');
+if ((await fogChip.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  await fogChip.click();
+  const fogged = await settles(
+    () =>
+      /Rule 19/.test(document.querySelector('.roles-panel .verdict')?.textContent ?? '') &&
+      document.querySelector('.radar-plot [data-echo]') != null &&
+      document.querySelector('[data-unseen]') != null &&
+      document.querySelector('.encounter-bearing, .badge.role.give-way') == null &&
+      document.querySelector('.encounter-presets [aria-checked="true"]')?.dataset.preset ===
+        'crossing-starboard',
+  );
+  const axe = await new AxeBuilder({ page }).include('.encounters').analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  await page.locator('[data-visibility="in-sight"]').click();
+  check(
+    'Encounters in fog: Rule 15 gives way to Rule 19 on radar, and back, axe clean',
+    fogged &&
+      serious.length === 0 &&
+      (await settles(
+        () =>
+          /^#\/encounters\/crossing-starboard(\?|$)/.test(location.hash) &&
+          document.querySelector('.badge.role.give-way') != null,
+      )),
+  );
+} else check('Encounters visibility control renders', false);
+
+// No text cut off under the pseudo-locale, at phone and desktop width. A page
+// of its own, so what these visits store reaches no check above.
+const long = await (await browser.newContext({ colorScheme: 'dark' })).newPage();
+long.on('pageerror', (e) => errors.push(String(e)));
+await long.addInitScript(() => {
+  localStorage.setItem('searoom.introSeen', '1');
+  Math.random = () => 0;
+});
+for (const width of [360, 1280]) {
+  await long.setViewportSize({ width, height: 800 });
+  for (const { name, hash, select } of MEASURED) {
+    await long.goto(base + hash, { waitUntil: 'networkidle' });
+    await long.waitForFunction(
+      () =>
+        document.querySelector('.footer') &&
+        !document.querySelector('.mode-loading') &&
+        !document.querySelector('.scene-3d-loading'),
+    );
+    for (const [sel, value] of Object.entries(select ?? {}))
+      await long.selectOption(sel, value);
+    await long.evaluate(() => document.fonts.ready);
+    const found = await long.evaluate(clipping);
+    for (const line of found) console.log(`     ${line}`);
+    check(`${width}px ${name}: no text cut off in the long-text locale`, found.length === 0);
+  }
+}
 
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
