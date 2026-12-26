@@ -262,3 +262,16 @@ export function signalForAction(action: string): SoundSignal | undefined {
   const id = ACTION_SIGNALS[action];
   return id ? signalById(id) : undefined;
 }
+
+/** An entry's signal for the ear, by the entry's own id. */
+export function signalByEntry(entry: string): SoundSignal | undefined {
+  return signals.find((s) => s.entry === entry);
+}
+
+/** How many flashes of the manoeuvring light an entry prescribes, 34(b) and
+ * 34(d); undefined for one that is not the light's. */
+export function flashesOf(entry: string): number | undefined {
+  const sequence = entries.find((e) => e.id === entry)?.signal?.[0]?.sequence ?? [];
+  if (!sequence.some((x) => x.element.startsWith('flash:'))) return undefined;
+  return sequence.reduce((n, x) => n + (x.count ?? 1), 0);
+}

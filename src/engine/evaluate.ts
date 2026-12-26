@@ -13,8 +13,10 @@ import {
 } from 'colregs-engine';
 import type {
   CircumstancesEvaluation,
+  ComplianceEvaluation,
   CompliancePhaseChange,
   Situation,
+  Trace,
 } from 'colregs-engine';
 import { applicability, colregsVersion } from '../data/colregs';
 import { resolveEntries } from '../data/jurisdictions';
@@ -89,6 +91,13 @@ export function circumstancesAppliedIn(
   return engineEvaluateCircumstances(situation, options(jurisdiction, data)).applied;
 }
 
+/** What each vessel did over a recording: the engine's compliance verb, whose
+ * phases are computed and whose verdicts are still `pending`. Throws on a
+ * trace the engine refuses. */
+export function evaluateComplianceIn(jurisdiction: string, trace: Trace): ComplianceEvaluation {
+  return engineEvaluateCompliance(trace, options(jurisdiction, resolvedData(jurisdiction)));
+}
+
 /** The Rule 13(d)/17 phase each vessel is in at this instant: the engine's
  * compliance verb over a window of one sample, which names the paragraph a
  * role puts its holder under (16, 17(a)(i), 17(a)(ii) once a stand-on vessel
@@ -97,8 +106,5 @@ export function phasesIn(
   jurisdiction: string,
   situation: Situation,
 ): CompliancePhaseChange[] {
-  return engineEvaluateCompliance(
-    { samples: [{ t_s: 0, situation }] },
-    options(jurisdiction, resolvedData(jurisdiction)),
-  ).phases;
+  return evaluateComplianceIn(jurisdiction, { samples: [{ t_s: 0, situation }] }).phases;
 }

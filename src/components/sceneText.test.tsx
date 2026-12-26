@@ -180,6 +180,20 @@ describe('scene text equivalent: the views', () => {
     );
   });
 
+  it('keeps θ and the aspect out of a card that asks for them', () => {
+    const out = html(
+      <Scene
+        presentation="mini"
+        facts={facts}
+        lights={lights}
+        settings={{ view: 'model', theta: 135 }}
+        hideBearing
+      />,
+    );
+    const label = /aria-label="([^"]*)"/.exec(out)?.[1];
+    expect(label).toBe('Her lights: white');
+  });
+
   // top to bottom only: the 3D camera's perspective, not the flat view's,
   // decides what stands left and right there
   it('describes the full scene: her display, then what θ shows', () => {

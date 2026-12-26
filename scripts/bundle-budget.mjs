@@ -23,12 +23,38 @@ import { gzipSync } from 'node:zlib';
 // the elimination and the compliance verb it reads phases from, with their
 // strings in both languages; measured 593528 B). And the Rules reference's
 // day-shape figures (#85, +919 B over main's 595208 B in CI: the figure
-// index and its styles; measured 596127 B). Identify merged with all of the
-// above measures 596862 B; the total ceiling is that plus 5%. And channels and
-// traffic lanes (#132, +1197 B: three presets, the Rule 9 and 10 lines in both
-// languages), the en-XA pseudo-locale (#114, +669 B in CI) and the
-// two-jurisdiction comparison (#127) fit well inside that 5% headroom.
-const CEILING = { main: 125757, total: 626705 };
+// index and its styles; measured 596127 B). And channels and traffic lanes
+// (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
+// merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
+// which gzips the same files 1523 B larger). And the 3D view's Sea and
+// lights-only controls (#93), about 230 B more, which fit in the headroom
+// below (about 625630 B in CI with them). And the empty states and Mixed
+// quiz (#298, +305 B over that in a local build). And the en-XA pseudo-locale
+// (#114, +669 B in CI, so about 598224 B together). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; merged measure 597372 B on Node 22.22, so about 598895 B
+// in CI, before the empty states). And manoeuvre guidance (#129: the guidance
+// and its plan overlay, the signal player the mode now loads, and the lines
+// in both languages; merged measure 607378 B on Node 22.22, so about
+// 608900 B in CI, before the empty states' +300 B). And restricted
+// visibility (#131: the radar picture, Rule 19's lines and Rule 35's
+// signals in the mode, in both languages; measured 612227 B on Node 22.22,
+// so about 613750 B in CI, before the empty states' +300 B). And the
+// encounter quiz (#130: its questions, its screen, Identify's third step and
+// their strings in both languages; measured 623569 B on Node 22.22, so about
+// 625100 B in CI, before the empty states' +300 B). And the aspect trainer
+// (#120: its lazy chunk, the v2 progress store and its strings in both
+// languages; merged measure 629148 B on Node 22.22, so about 630500 B in CI).
+// And the encounter playback (#96, the kinematics, the player and its
+// strings, about 2800 B; 628094 B on CI's Node 22.24 before the 3D controls
+// and the empty states, so about 628630 B with them). And the recordings and
+// the phase history (#96 items 3-4: the trace reader and recorder, their two
+// panels and strings in both languages; measured 631046 B on Node 22.22, so
+// about 632570 B in CI). The aspect trainer, the playback and the recordings
+// together raise the ceiling by the sum of their three increments over 625800.
+// And Identify's side-by-side arrangement, question flow and look-alike notes
+// (#118): merged measure 638153 B on Node 22.22, so about 639700 B in CI.
+const CEILING = { main: 125757, total: 641000 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

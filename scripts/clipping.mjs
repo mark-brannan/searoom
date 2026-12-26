@@ -13,12 +13,17 @@ export const MEASURED = [
     'sound',
     'encounters',
     'vessels',
+    'aspect',
   ].map((mode) => ({ name: mode, hash: `#/${mode}?loc=en-XA` })),
   {
     name: 'identify, vertical arrangement',
     hash: '#/identify?loc=en-XA',
     select: { 'select >> nth=1': 'vertical' },
   },
+  ...['verdict', 'sighting', 'action'].map((kind) => ({
+    name: `quiz, ${kind} question`,
+    hash: `#/quiz/1/1?loc=en-XA&dir=${kind}`,
+  })),
 ];
 
 // Runs in the page. One line each: the page scrolling sideways; a select past

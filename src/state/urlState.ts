@@ -4,6 +4,7 @@
 
 import type { FactRecord, FactValue } from '../engine/types';
 import type { QuizDifficulty } from '../engine/quiz';
+import type { EncounterKind } from '../engine/encounterQuiz';
 import { BASE_JURISDICTION, isJurisdiction } from '../data/jurisdictions';
 import { PRESETS } from '../data/presets';
 import { DEFAULT_SITUATION, ENCOUNTER_PRESETS } from '../data/encounterPresets';
@@ -36,6 +37,7 @@ export type Mode =
   | 'identify'
   | 'quiz'
   | 'flashcards'
+  | 'aspect'
   | 'rules'
   | 'sound'
   | 'vessels'
@@ -58,6 +60,12 @@ export interface SandboxView {
   range: number;
   /** 3D view sky, percent: 0 is black, 100 is a lighter night blue. */
   sky: number;
+  /** 3D view sea, percent: 0 is black, 100 is deep navy. It opens near
+   *  black (nav-wright's own default); around 30 is a lit sea. */
+  sea: number;
+  /** 3D view without the seascape: her lights on black, no sea, sky or
+   *  hull hint (the strict exam view). Off by default. */
+  lightsOnly: boolean;
   /** 3D view mesh, by nav-wright file name; '' is the hull's default. */
   mesh: string;
   /** The lights-only view beside the 3D view. */
@@ -74,7 +82,7 @@ export interface QuizView {
   seed: number;
   /** Question number within the run, from 1. */
   n: number;
-  direction: 'forward' | 'reverse';
+  direction: QuizDirection;
   mode: QuizMode;
   /** Drill: only scenarios exercising this rule number; '' is all. */
   rule: string;
@@ -136,6 +144,17 @@ export type StatePatch = Partial<Omit<AppState, SliceKey>> & {
   [K in SliceKey]?: Partial<AppState[K]>;
 };
 
+/** What is asked: a vessel's lights, either way round, or an encounter. */
+export type QuizDirection = 'forward' | 'reverse' | 'mixed' | EncounterKind;
+export const QUIZ_DIRECTIONS: QuizDirection[] = [
+  'forward',
+  'reverse',
+  'mixed',
+  'verdict',
+  'sighting',
+  'action',
+];
+
 export type QuizMode = 'practice' | 'drill' | 'exam';
 export const QUIZ_MODES: QuizMode[] = ['practice', 'drill', 'exam'];
 
@@ -165,6 +184,8 @@ export const DEFAULT_SANDBOX: SandboxView = {
   hullHint: 30,
   range: 0.5,
   sky: 0,
+  sea: 10,
+  lightsOnly: false,
   mesh: '',
   bearingAside: true,
   drawer: false,
@@ -276,6 +297,8 @@ const FACT_PARAMS: [string, string, 'enum' | 'num' | 'bool', string[]?][] = [
   ['psub', 'fact:partly_submerged', 'bool'],
   // Rule 20(d)'s gate: absent is night, Rule 20(b)'s default
   ['t', 'fact:time', 'enum', ['day', 'night']],
+  // read by Rules 19(a) and 35, set in Encounters
+  ['vis', 'fact:visibility', 'enum', ['good', 'restricted']],
   // read by Part B's encounter entries (9(b), 10(j), 27(c)), set in Encounters
   ['cc', 'fact:confined_to_channel', 'bool'],
   ['ftl', 'fact:following_traffic_lane', 'bool'],
@@ -547,6 +570,8 @@ export function serialize(state: AppState): string {
     if (sb.hullHint !== d.hullHint) params.set('hh', String(Math.round(sb.hullHint)));
     if (sb.range !== d.range) params.set('rg', String(sb.range));
     if (sb.sky !== d.sky) params.set('bg', String(Math.round(sb.sky)));
+    if (sb.sea !== d.sea) params.set('wa', String(Math.round(sb.sea)));
+    if (sb.lightsOnly) params.set('lo', '1');
     if (sb.mesh) params.set('ms', sb.mesh);
     if (!sb.bearingAside) params.set('ba', '0');
     if (sb.drawer) params.set('dd', '1');
@@ -603,6 +628,7 @@ export function deserialize(hash: string): AppState {
     'identify',
     'quiz',
     'flashcards',
+    'aspect',
     'rules',
     'sound',
     'vessels',
@@ -621,7 +647,8 @@ export function deserialize(hash: string): AppState {
     if (Number.isInteger(n) && n >= 1) quiz.n = n;
   }
   const params = new URLSearchParams(query);
-  if (params.get('dir') === 'reverse') quiz.direction = 'reverse';
+  const dir = QUIZ_DIRECTIONS.find((d) => d === params.get('dir'));
+  if (dir) quiz.direction = dir;
   const preset =
     state.mode === 'sandbox' && segments[1]
       ? PRESETS.find((p) => p.id === segments[1])
@@ -680,6 +707,8 @@ export function deserialize(hash: string): AppState {
   sb.hullHint = percent(params.get('hh')) ?? sb.hullHint;
   sb.range = rangeNm(params.get('rg')) ?? sb.range;
   sb.sky = percent(params.get('bg')) ?? sb.sky;
+  sb.sea = percent(params.get('wa')) ?? sb.sea;
+  if (params.get('lo') === '1') sb.lightsOnly = true;
   sb.mesh = params.get('ms') ?? '';
   if (params.get('ba') === '0') sb.bearingAside = false;
   if (params.get('dd') === '1') sb.drawer = true;
