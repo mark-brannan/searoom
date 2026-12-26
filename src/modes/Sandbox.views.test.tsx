@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
 import { Sandbox } from './Sandbox';
+import { skyColor } from 'nav-wright';
 import { catalogs } from '../i18n';
 import { DEFAULT_STATE, stateWith } from '../state/urlState';
 import { useApp } from '../state/store';
@@ -48,7 +49,16 @@ describe('Sandbox views', () => {
 
   // one vessel, every tab draws the same controls, and one that does not
   // apply there stays in place, disabled
-  const CONTROLS = ['theta', 'tilt', 'hull-hint', 'range', 'sky', 'mesh'];
+  const CONTROLS = [
+    'theta',
+    'tilt',
+    'lights-only',
+    'hull-hint',
+    'range',
+    'sky',
+    'sea',
+    'mesh',
+  ];
 
   it('the 3D view and the arcs show the same control set', () => {
     withArcsHidden(() => {
@@ -62,13 +72,33 @@ describe('Sandbox views', () => {
 
   it('a control that does not apply to the view is disabled, not hidden', () => {
     const model = render('model');
-    for (const id of ['mesh', 'range', 'sky', 'hull-hint'])
+    for (const id of ['lights-only', 'mesh', 'range', 'sky', 'sea', 'hull-hint'])
       expect(disabled(model, id), id).toBe(false);
     withArcsHidden(() => {
       const plan = render('plan');
-      for (const id of ['tilt', 'mesh', 'range', 'sky', 'hull-hint'])
+      for (const id of [
+        'tilt',
+        'lights-only',
+        'mesh',
+        'range',
+        'sky',
+        'sea',
+        'hull-hint',
+      ])
         expect(disabled(plan, id), id).toBe(true);
     });
+  });
+
+  it('lights only is off at first, parks the sea controls and keeps the rest', () => {
+    const checked = (html: string) =>
+      /id="lights-only"[^>]*checked=""/.test(html);
+    expect(checked(render('model'))).toBe(false);
+    const exam = render('model', { lightsOnly: true });
+    expect(checked(exam)).toBe(true);
+    for (const id of ['hull-hint', 'range', 'sky', 'sea'])
+      expect(disabled(exam, id), id).toBe(true);
+    for (const id of ['tilt', 'mesh', 'lights-only'])
+      expect(disabled(exam, id), id).toBe(false);
   });
 
   it('shows the lights-only view beside the scene by default, and hides it on request', () => {
@@ -80,6 +110,29 @@ describe('Sandbox views', () => {
     const hidden = panel(render('model', { bearingAside: false }));
     expect(hidden).not.toContain('<svg');
     expect(hidden).toContain('aria-expanded="false"');
+  });
+
+  it('the side panel follows the exam view: lights only drops its sky', () => {
+    const panel = (html: string) =>
+      html.slice(html.indexOf('bearing-panel'), html.indexOf('arcs-panel'));
+    expect(panel(render('model', { sky: 40 }))).toContain(
+      `fill="${skyColor(0.4)}"`,
+    );
+    expect(panel(render('model', { sky: 40, lightsOnly: true }))).toContain(
+      'fill="#000"',
+    );
+  });
+
+  it('lights only is a 3D-view setting: in plan the box and the side panel both drop it', () => {
+    withArcsHidden(() => {
+      const plan = render('plan', { sky: 40, lightsOnly: true });
+      expect(/id="lights-only"[^>]*checked=""/.test(plan)).toBe(false);
+      const panel = plan.slice(
+        plan.indexOf('bearing-panel'),
+        plan.indexOf('arcs-panel'),
+      );
+      expect(panel).toContain(`fill="${skyColor(0.4)}"`);
+    });
   });
 
   it('a stale profile view still lands on the 3D view, never the side profile', () => {

@@ -43,6 +43,10 @@ export function placeLights(
   );
 }
 
+/** Whose Annex I the heights are: colregs ships the International one only,
+ * and every jurisdiction's lights are placed by it. */
+export const annexIJurisdiction = geometry.jurisdiction as string;
+
 type NavTowRecord = Parameters<typeof navTowGroupFromRecords>[0];
 type NavTowData = Parameters<typeof navTowGroupFromRecords>[2];
 

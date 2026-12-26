@@ -7,7 +7,7 @@ import { entryById } from './entryById';
 import { paragraphsForCite } from '../data/cites';
 import { corpusHandle, resolveParagraphs } from '../data/corpusText';
 import { lights as lightCatalog } from '../data/colregs';
-import { placeLights } from '../render/navWright';
+import { annexIJurisdiction, placeLights } from '../render/navWright';
 import { useCorpusId } from '../state/corpusContext';
 import type {
   DisplayEvaluation,
@@ -38,14 +38,33 @@ function annexIHeights(placed: readonly PlacedLight[]) {
 }
 
 /** Where Annex I put each of an entry's lights, and the paragraphs that put
- * it there (searoom#94): read with the entry's text, not instead of it. */
-function AnnexIBasis({ heights }: { heights: readonly PlacedLight[] }) {
+ * it there (searoom#94): read with the entry's text, not instead of it.
+ * The heading names whose Annex I it is, and under another jurisdiction a
+ * note says the heights are not that jurisdiction's own. */
+function AnnexIBasis({
+  heights,
+  jurisdiction,
+}: {
+  heights: readonly PlacedLight[];
+  jurisdiction: string;
+}) {
   const intl = useIntl();
+  const short = (id: string) =>
+    intl.formatMessage({ id: `jurisdiction.short.${id}`, defaultMessage: id });
+  const source = short(annexIJurisdiction);
   return (
     <div className="annex-basis">
       <h3>
-        <FormattedMessage id="sandbox.rules.annexI.title" />
+        <FormattedMessage id="sandbox.rules.annexI.title" values={{ source }} />
       </h3>
+      {jurisdiction !== annexIJurisdiction && (
+        <p className="elim">
+          <FormattedMessage
+            id="sandbox.rules.annexI.otherSource"
+            values={{ source, jurisdiction: short(jurisdiction) }}
+          />
+        </p>
+      )}
       <ul>
         {heights.map((l) => (
           <li key={l.key}>
@@ -133,7 +152,9 @@ function EntryRow({
             loading="lazy"
           />
         ))}
-        {heights && <AnnexIBasis heights={heights} />}
+        {heights && (
+          <AnnexIBasis heights={heights} jurisdiction={jurisdiction} />
+        )}
       </details>
     </div>
   );

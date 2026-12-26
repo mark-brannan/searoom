@@ -80,6 +80,35 @@ describe('mode components', () => {
     ).not.toContain('annex-basis');
   });
 
+  it('RulesPanel does not pass International heights off as Inland ones', () => {
+    const ship = PRESETS.find((p) => p.id === 'ship')!.facts;
+    const panel = (j: string) => {
+      const shipEval = evaluateSignalsIn(j, ship);
+      return html(
+        <RulesPanel
+          evaln={shipEval}
+          jurisdiction={j}
+          facts={ship}
+          lights={shipEval.displays[0]!.lights}
+        />,
+      );
+    };
+    const blocks = (out: string) =>
+      out.match(/<div class="annex-basis">.*?<\/div>/gs) ?? [];
+    const inland = blocks(panel('us/inland'));
+    expect(inland.length).toBeGreaterThan(0);
+    for (const block of inland) {
+      expect(block).toContain('International Annex I');
+      expect(block).toContain('US Inland has its own');
+    }
+    const intl = blocks(panel('intl'));
+    expect(intl.length).toBeGreaterThan(0);
+    for (const block of intl) {
+      expect(block).toContain('International Annex I');
+      expect(block).not.toContain('has its own');
+    }
+  });
+
   it('DataDrawer shows the fact record', () => {
     const out = html(
       <DataDrawer
