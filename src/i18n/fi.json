@@ -30,7 +30,7 @@
   "aspect.dial.label": "Sen kulkusuunta sinuun nähden",
   "aspect.dial.value": "{deg}°",
   "aspect.dial.you": "sinä",
-  "aspect.score": "Keskivirhe {mean}°; {within}/{scenes} alle {tolerance}°.",
+  "aspect.score": "Keskivirhe {mean}°; {within}/{scenes} enintään {tolerance}° päässä.",
   "aspect.review.row": "{name}: suunta {heading}°, vastasit {pick}°, virhe {error}°",
   "aspect.review.none": "{name}: suunta {heading}°, ei vastausta",
   "aspect.review.stern": "{name}: poispäin, sivuvaloja ei näy, joten {from}°–{to}° on oikein; vastasit {pick}°, virhe {error}°",
