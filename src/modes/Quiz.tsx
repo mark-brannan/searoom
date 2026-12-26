@@ -29,7 +29,7 @@ import {
   saveAspectRuns,
   saveProgress,
 } from '../engine/quizProgress';
-import type { Progress } from '../engine/quizProgress';
+import type { Progress, QuizWay } from '../engine/quizProgress';
 import { QuizDirections } from '../components/QuizDirections';
 import { QuizModes, useExam } from '../components/QuizExam';
 import { EncounterQuiz } from './EncounterQuiz';
@@ -221,7 +221,7 @@ function LightQuiz() {
   const patch = (p: Partial<QuizView>) => patchApp({ quiz: p });
   const intl = useIntl();
   const { mode, seed: quizSeed, n: quizN, rule: quizRule, difficulty: quizDifficulty } = quiz;
-  const reverse = quiz.direction === 'reverse';
+  const way: QuizWay = quiz.direction === 'mixed' ? 'mixed' : quiz.direction === 'reverse';
   const quizIndex = quizN - 1;
   const [picked, setPicked] = useState<number | null>(null);
   // a reverse question is judged first: lawful (true) or unlawful (false)
@@ -244,7 +244,7 @@ function LightQuiz() {
 
   // a new question by any route (back/forward, an edited link, the
   // jurisdiction switcher) starts unanswered
-  useEffect(clearAnswer, [seed, reverse, jurisdiction, quizDifficulty]);
+  useEffect(clearAnswer, [seed, way, jurisdiction, quizDifficulty]);
 
   const rules = useMemo(() => rulesInPool(jurisdiction), [jurisdiction]);
 
@@ -254,8 +254,8 @@ function LightQuiz() {
   const level = askAt(quizRule);
 
   const question: QuizQuestion = useMemo(
-    () => questionFor(seed, reverse, jurisdiction, level),
-    [seed, reverse, jurisdiction, level],
+    () => questionFor(seed, way, jurisdiction, level),
+    [seed, way, jurisdiction, level],
   );
 
   const unlawful = question.kind === 'reverse' ? question.unlawful : undefined;
@@ -295,7 +295,7 @@ function LightQuiz() {
     clearAnswer();
     if (mode === 'drill')
       patch({
-        seed: nextDrillSeed(seed, reverse, jurisdiction, progress, quizRule, level),
+        seed: nextDrillSeed(seed, way, jurisdiction, progress, quizRule, level),
         n: 1,
       });
     else patch({ n: quizN + 1 });
@@ -317,7 +317,7 @@ function LightQuiz() {
       mode === 'drill'
         ? drillSeedAt(
             seed,
-            reverse,
+            way,
             jurisdiction,
             progress,
             quizRule,
@@ -409,7 +409,7 @@ function LightQuiz() {
                   n: 1,
                   seed: nextDrillSeed(
                     seed,
-                    reverse,
+                    way,
                     jurisdiction,
                     progress,
                     e.target.value,
