@@ -42,8 +42,8 @@ import { gzipSync } from 'node:zlib';
 // languages; measured 623569 B on Node 22.22, so about 625100 B in CI, about
 // 625330 B with the 3D controls). And
 // the aspect trainer (#120: its lazy chunk, the v2 progress store and its
-// strings in both languages; measured 628456 B on Node 22.22, so about
-// 629990 B in CI).
+// strings in both languages; measured 628687 B on Node 22.22, so about
+// 630220 B in CI).
 const CEILING = { main: 125757, total: 630500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
