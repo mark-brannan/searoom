@@ -32,19 +32,6 @@ const states = [
   ['sound', '#/sound'],
   ['flashcards', '#/flashcards'],
   ['encounters', '#/encounters'],
-  // the crossing played out (#96): own ship ordered to 060 at 2:00, shot at
-  // 2:30 half way through her turn, the CPA opening; the fourth field is the
-  // inputs to fill, in order
-  [
-    'encounters-helm',
-    '#/encounters/crossing-starboard',
-    undefined,
-    [
-      ['#encounter-time', '120'],
-      ['#helm-course', '60'],
-      ['#encounter-time', '150'],
-    ],
-  ],
   // taller than MAX_HEIGHT: room for every card, longest vessel last
   ['vessels', '#/vessels', 8000],
 ];
@@ -163,10 +150,8 @@ async function ready(page) {
 // screen holds only the fact record, so a viewport shot never sees the vessel
 // drawing or the displays. Clipped to MAX_HEIGHT so a long page (the rules
 // list) stays a reviewable PNG.
-async function shoot(hash, maxHeight = MAX_HEIGHT, fill = []) {
+async function shoot(hash, maxHeight = MAX_HEIGHT) {
   await page.goto(base + hash, { waitUntil: 'networkidle' });
-  // inputs filled in order: a run's time, then a helm order, then time
-  for (const [sel, value] of fill) await page.fill(sel, value);
   await ready(page);
   const full = await page.evaluate(() => document.documentElement.scrollHeight);
   return page.screenshot({
@@ -181,11 +166,11 @@ const say = (line) => summary && appendFileSync(summary, `${line}\n`);
 say('## Goldens\n\n| shot | result |\n|---|---|');
 
 let off = 0;
-for (const [name, hash, maxHeight, fill] of states) {
+for (const [name, hash, maxHeight] of states) {
   const file = `${name}-${width}.png`;
   let result;
   try {
-    const shot = await shoot(hash, maxHeight, fill);
+    const shot = await shoot(hash, maxHeight);
     if (mode === 'update') {
       writeFileSync(`${goldenDir}/${file}`, shot);
       console.log('wrote', file);

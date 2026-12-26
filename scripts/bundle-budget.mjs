@@ -34,8 +34,9 @@ import { gzipSync } from 'node:zlib';
 // lines and Rule 35's signals in the mode, in both languages; +4800 B of
 // ceiling). And the encounter quiz (#130: its questions, its screen,
 // Identify's third step and their strings in both languages; +11500 B of
-// ceiling).
-const CEILING = { main: 125757, total: 627800 };
+// ceiling). With the playback on top of all of these: 626919 B on Node 22.22
+// and 628094 B on CI's Node 22.24, measured on the merged head.
+const CEILING = { main: 125757, total: 628600 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

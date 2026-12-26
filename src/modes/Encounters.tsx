@@ -253,16 +253,18 @@ export function Encounters() {
     () => encounterIn(jurisdiction, played),
     [jurisdiction, played],
   );
+  // the wind holds still through a run, so it is read from the start: the
+  // played record keeps the start's wind side while own ship turns
+  const wind = useMemo(() => windFrom(situation), [situation]);
   const guidance = useMemo(
-    () => encounter && guidanceFor(jurisdiction, situation, encounter),
-    [jurisdiction, situation, encounter],
+    () => encounter && guidanceFor(jurisdiction, played, encounter, wind),
+    [jurisdiction, played, encounter, wind],
   );
   const steps = guidance && 'steps' in guidance ? guidance : null;
   // the stage picked, or the one the engine finds her at
   const step =
     steps?.steps.find((x) => x.cite === stage) ??
     steps?.steps.find((x) => x.cite === currentStep(steps, encounter!));
-  const wind = useMemo(() => windFrom(situation), [situation]);
   // a record the engine refuses says so, never a silently missing panel
   const verdict = encounter ? (
     <>
