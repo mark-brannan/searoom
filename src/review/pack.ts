@@ -9,6 +9,14 @@ import fixturesJson from 'colregs/fixtures/applicability-fixtures.json';
 import { colregsVersion, engineVersion, navWrightVersion } from '../data/colregs';
 import { JURISDICTION_IDS, resolveEntries } from '../data/jurisdictions';
 import { evaluateSignalsIn } from '../engine/evaluate';
+import {
+  DEFAULT_SANDBOX,
+  DEFAULT_STATE,
+  defaultCorpusFor,
+  deserialize,
+  isDay,
+  serialize,
+} from '../state/urlState';
 import type { DisplayEvaluation, Entry, FactRecord } from '../engine/types';
 
 const fixtures = fixturesJson as unknown as {
@@ -40,20 +48,49 @@ export interface ReviewPage {
 const expects = (c: (typeof fixtures.cases)[number], id: string) =>
   c.expect.some((e) => (typeof e === 'string' ? e : e.entry) === id);
 
+/** What the page's views and chips open on. */
+export interface Opening {
+  displayIndex: number;
+  additionsOn: string[];
+}
+
+/** Where an answer draws an entry: the first display that holds it, or the
+ *  usual display with the entry's own optional addition switched on. */
+function drawnIn(evaln: DisplayEvaluation, entryId: string): Opening | undefined {
+  const displayIndex = evaln.displays.findIndex((d) => d.entries.includes(entryId));
+  if (displayIndex >= 0) return { displayIndex, additionsOn: [] };
+  if (evaln.optionalAdditions.some((a) => a.id === entryId))
+    return { displayIndex: 0, additionsOn: [entryId] };
+  return undefined;
+}
+
+/** True when the views can show the entry on this record: it is drawn, and
+ *  by the marks the hour calls for, shapes by day and lights by night. */
+function showsOn(entry: Entry, jurisdiction: string, facts: FactRecord): boolean {
+  const marks = isDay(facts) ? entry.shapes : entry.lights;
+  return !!marks?.length && !!drawnIn(evaluateSignalsIn(jurisdiction, facts), entry.id);
+}
+
 /**
  * The fact record a page shows: a fixture written for this jurisdiction
  * that expects the entry, else one written for any jurisdiction (an
- * inherited entry is exercised by the base's fixtures).
+ * inherited entry is exercised by the base's fixtures). Among those, the
+ * first whose views show an entry that draws something.
  */
-export function exampleFor(entryId: string, jurisdiction: string): Example | undefined {
+export function exampleFor(entry: Entry, jurisdiction: string): Example | undefined {
   const all = fixtures.cases
-    .filter((c) => expects(c, entryId))
+    .filter((c) => expects(c, entry.id))
     .map((c) => ({
       name: c.name,
       facts: c.facts,
       jurisdiction: c.jurisdiction ?? fixtures.jurisdiction,
     }));
-  return all.find((c) => c.jurisdiction === jurisdiction) ?? all[0];
+  const own = all.filter((c) => c.jurisdiction === jurisdiction);
+  const pool = own.length > 0 ? own : all;
+  const shown = isSignal(entry)
+    ? pool.find((c) => showsOn(entry, jurisdiction, c.facts))
+    : undefined;
+  return shown ?? pool[0];
 }
 
 /** Every page, jurisdiction by jurisdiction, entries in the data's order. */
@@ -61,7 +98,7 @@ export const PAGES: ReviewPage[] = JURISDICTION_IDS.flatMap((jurisdiction) =>
   resolveEntries(jurisdiction).map((entry) => ({
     jurisdiction,
     entry,
-    example: exampleFor(entry.id, jurisdiction),
+    example: exampleFor(entry, jurisdiction),
   })),
 );
 
@@ -93,6 +130,98 @@ export function evaluationOf(p: ReviewPage): DisplayEvaluation | undefined {
 /** True when the page's record fires its entry under the page's jurisdiction. */
 export function firesHere(p: ReviewPage): boolean {
   return evaluationOf(p)?.applied.includes(p.entry.id) ?? false;
+}
+
+/** What a page opens on: its own entry drawn, wherever the record draws it. */
+export function openingOf(p: ReviewPage): Opening {
+  const evaln = evaluationOf(p);
+  return (evaln && drawnIn(evaln, p.entry.id)) ?? { displayIndex: 0, additionsOn: [] };
+}
+
+/**
+ * The app's hash for the page's record, opened on the same display; undefined
+ * where the app would answer for a different record. The URL carries only some
+ * facts, and the app fills an absent one from its defaults: she makes way
+ * unless told otherwise, so a record silent on it says no.
+ */
+export function appHashOf(p: ReviewPage): string | undefined {
+  if (!p.example) return undefined;
+  const facts: FactRecord = { 'fact:making_way': false, ...p.example.facts };
+  const hash = serialize({
+    ...DEFAULT_STATE,
+    mode: 'sandbox',
+    jurisdiction: p.jurisdiction,
+    corpus: defaultCorpusFor(p.jurisdiction),
+    facts,
+    sandbox: { ...DEFAULT_SANDBOX, ...openingOf(p) },
+  });
+  const back = deserialize(hash).facts;
+  const carried = Object.entries(p.example.facts).every(
+    ([k, v]) => JSON.stringify((back as Record<string, unknown>)[k]) === JSON.stringify(v),
+  );
+  const same =
+    JSON.stringify(evaluateSignalsIn(p.jurisdiction, back)) === JSON.stringify(evaluationOf(p));
+  return carried && same ? hash : undefined;
+}
+
+interface SignalItem {
+  element: string;
+  count?: number;
+  at_least?: boolean;
+  gap_s?: number;
+  duration_s?: number;
+  placement?: string;
+}
+interface SignalData {
+  sequence: SignalItem[];
+  repeat?: { max_interval_s?: number; min_interval_s?: number };
+  rapid?: boolean;
+  modality?: string;
+}
+
+/** An element's name in Rule 32, 34 and 35's words: one, and several. */
+const ELEMENT_WORDS: Record<string, [string, string]> = {
+  'sound:short_blast': ['short blast', 'short blasts'],
+  'sound:prolonged_blast': ['prolonged blast', 'prolonged blasts'],
+  'sound:bell_stroke': ['stroke on the bell', 'strokes on the bell'],
+  'sound:bell_rapid': ['rapid ringing of the bell', 'rapid ringings of the bell'],
+  'sound:gong_rapid': ['rapid sounding of the gong', 'rapid soundings of the gong'],
+  'flash:manoeuvring': ['flash of the manoeuvring light', 'flashes of the manoeuvring light'],
+};
+
+function itemWords(x: SignalItem): string {
+  const n = x.count ?? 1;
+  const names = ELEMENT_WORDS[x.element];
+  const details = [
+    x.duration_s !== undefined && `about ${x.duration_s} s`,
+    x.gap_s !== undefined && `${x.gap_s} s between them`,
+    x.placement,
+  ].filter(Boolean);
+  return [
+    x.at_least ? 'at least ' : '',
+    `${n} ${names ? names[n === 1 ? 0 : 1] : x.element}`,
+    details.length > 0 ? ` (${details.join(', ')})` : '',
+  ].join('');
+}
+
+/**
+ * The entry's sound or flash signals as the data holds them, one line each:
+ * every count, gap, duration and interval, so a wrong one is there to be
+ * seen. Undefined for an entry with no signal; empty for one whose data sets
+ * no pattern (35(i), 35(j)).
+ */
+export function signalLines(e: Entry): string[] | undefined {
+  const signals = (e as { signal?: SignalData[] }).signal;
+  return signals?.map((s) => {
+    const parts = [s.sequence.map(itemWords).join(', then ')];
+    if (s.rapid) parts.push('in rapid succession');
+    if (s.modality) parts.push(s.modality.replace(/^modality:/, ''));
+    if (s.repeat?.max_interval_s !== undefined)
+      parts.push(`repeated at intervals of not more than ${s.repeat.max_interval_s} s`);
+    if (s.repeat?.min_interval_s !== undefined)
+      parts.push(`repeated at intervals of not less than ${s.repeat.min_interval_s} s`);
+    return `${parts.join('; ')}.`;
+  });
 }
 
 /** True when the entry draws something: lights or day shapes. */

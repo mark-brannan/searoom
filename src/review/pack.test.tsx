@@ -11,16 +11,20 @@ import {
   LINK_CAP,
   PACK_URL,
   PAGES,
+  appHashOf,
   evaluationOf,
   exampleFor,
   findingLinks,
   firesHere,
   isSignal,
   notReadyReason,
+  openingOf,
   pageAt,
   pageHash,
+  signalLines,
 } from './pack';
-import { isDay } from '../state/urlState';
+import { evaluateSignalsIn } from '../engine/evaluate';
+import { deserialize, isDay } from '../state/urlState';
 import { EntryPage, Index } from './ReviewPack';
 
 const html = (n: ReactNode) =>
@@ -58,7 +62,7 @@ describe('expert review pack', () => {
       (p) => p.jurisdiction !== 'intl' && p.example?.jurisdiction === p.jurisdiction,
     );
     expect(own.length).toBeGreaterThan(0);
-    expect(exampleFor('rule:25a', 'intl')?.jurisdiction).toBe('intl');
+    expect(exampleFor(page('intl', 'rule:25a').entry, 'intl')?.jurisdiction).toBe('intl');
   });
 
   it('shows a record that fires the entry wherever a fixture is written for it', () => {
@@ -175,6 +179,60 @@ describe('expert review pack', () => {
       expect(out).not.toContain('lawful display</h2>');
       expect(out).not.toContain('lawful displays</h2>');
     }
+  });
+
+  it('opens every drawable page on its own entry, by the marks its hour shows', () => {
+    const drawable = PAGES.filter((p) => p.example && firesHere(p) && isSignal(p.entry) && !notReadyReason(p));
+    const missed = drawable.filter((p) => {
+      const { displayIndex, additionsOn } = openingOf(p);
+      const e = evaluationOf(p)!;
+      const shown =
+        e.displays[displayIndex].entries.includes(p.entry.id) || additionsOn.includes(p.entry.id);
+      const marks = isDay(p.example!.facts) ? p.entry.shapes : p.entry.lights;
+      return !shown || !marks?.length;
+    });
+    expect(missed.map(pageHash)).toEqual([]);
+    // the page itself, not only the helper: a later display, and an addition
+    const later = drawable.find((p) => openingOf(p).displayIndex > 0)!;
+    const checked = html(<EntryPage page={later} />).match(/aria-checked="(true|false)"/g)!;
+    expect(checked.indexOf('aria-checked="true"')).toBe(openingOf(later).displayIndex);
+    const added = drawable.find((p) => openingOf(p).additionsOn.length > 0)!;
+    expect(html(<EntryPage page={added} />)).toContain('aria-pressed="true"');
+  });
+
+  it('links to the app only where the app answers for the same record, on the same display', () => {
+    const offered = PAGES.filter((p) => appHashOf(p) !== undefined);
+    expect(offered.length).toBeGreaterThan(0);
+    for (const p of offered) {
+      const back = deserialize(appHashOf(p)!);
+      expect(evaluateSignalsIn(back.jurisdiction, back.facts)).toEqual(evaluationOf(p));
+      const { displayIndex, additionsOn } = back.sandbox;
+      expect({ displayIndex, additionsOn }).toEqual(openingOf(p));
+    }
+    // a record silent on making way is still offered, and opens stopped
+    const silent = offered.find((p) => !('fact:making_way' in p.example!.facts))!;
+    expect(deserialize(appHashOf(silent)!).facts['fact:making_way']).toBe(false);
+  });
+
+  it('shows every signal the data holds, its counts and intervals', () => {
+    const signalled = PAGES.filter((p) => 'signal' in p.entry);
+    expect(signalled.length).toBeGreaterThan(0);
+    for (const p of signalled) {
+      const lines = signalLines(p.entry)!;
+      // an element this module has no words for would show its raw id
+      expect(lines.join(' ')).not.toMatch(/sound:|flash:/);
+      const out = html(<EntryPage page={p} />);
+      if (lines.length === 0) expect(out).toContain('The data sets no pattern');
+      for (const line of lines) expect(out).toContain(line);
+    }
+    const words = (id: string) => signalLines(page('intl', id).entry);
+    expect(words('rule:35c')).toEqual([
+      '1 prolonged blast, then 2 short blasts; repeated at intervals of not more than 120 s.',
+    ]);
+    expect(words('rule:35b')![0]).toContain('2 prolonged blasts (2 s between them)');
+    expect(words('rule:34d')![0]).toContain('at least 5 short blasts; in rapid succession');
+    expect(words('rule:34b:port')![0]).toContain('not less than 10 s');
+    expect(html(<EntryPage page={page('intl', 'rule:25a')} />)).not.toContain('review-signal');
   });
 
   it('indexes every page', () => {

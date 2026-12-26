@@ -13,28 +13,24 @@ import { DisplayChips } from '../components/DisplayChips';
 import { RuleParagraphs } from '../components/RuleParagraphs';
 import { describeFacts } from '../components/factLabel';
 import { CorpusContext } from '../state/corpusContext';
-import {
-  defaultCorpusFor,
-  DEFAULT_SANDBOX,
-  DEFAULT_STATE,
-  deserialize,
-  isDay,
-  serialize,
-} from '../state/urlState';
+import { defaultCorpusFor, DEFAULT_SANDBOX, isDay } from '../state/urlState';
 import { JURISDICTION_IDS, jurisdictionMeta } from '../data/jurisdictions';
 import type { SceneSettings } from '../components/Scene';
 import {
   PACK_URL,
   PAGES,
   VERSIONS,
+  appHashOf,
   evaluationOf,
   findingLinks,
   firesHere,
   isSignal,
   notReadyReason,
+  openingOf,
   pageAt,
   pageHash,
   recordJson,
+  signalLines,
 } from './pack';
 import type { ReviewPage } from './pack';
 
@@ -64,7 +60,7 @@ export function Index() {
       <p>
         One page per applicability entry per jurisdiction: the fact record
         that fires it, the three views the app draws, every lawful display,
-        and the paragraphs it cites, quoted verbatim. Each page should take
+        any sound or flash signal, and the paragraphs it cites, quoted verbatim. Each page should take
         under a minute. Where the app contradicts the rule, file a finding
         from the foot of the page: the rule data goes to colregs, the
         drawing or wording to searoom.
@@ -115,8 +111,8 @@ export function EntryPage({ page }: { page: ReviewPage }) {
   const intl = useIntl();
   const { entry, jurisdiction, example } = page;
   const evaln = useMemo(() => evaluationOf(page), [page]);
-  const [displayIndex, setDisplayIndex] = useState(0);
-  const [additionsOn, setAdditionsOn] = useState<string[]>([]);
+  const [displayIndex, setDisplayIndex] = useState(() => openingOf(page).displayIndex);
+  const [additionsOn, setAdditionsOn] = useState(() => openingOf(page).additionsOn);
   const [settings, setSettings] = useState<SceneSettings>({ ...DEFAULT_SANDBOX });
   const patch = (s: Partial<SceneSettings>) => setSettings((o) => ({ ...o, ...s }));
   const { prev, next, n } = neighbours(page);
@@ -141,25 +137,9 @@ export function EntryPage({ page }: { page: ReviewPage }) {
       .flatMap((a) => a.shapes);
     return [...display.shapes, ...extra];
   }, [evaln, display, day, additionsOn]);
-  // the link carries only the facts the URL can spell; offer it only when the
-  // app would read this very record back
-  const appHash =
-    example &&
-    serialize({
-      ...DEFAULT_STATE,
-      mode: 'sandbox',
-      jurisdiction,
-      corpus: defaultCorpusFor(jurisdiction),
-      facts: example.facts,
-    });
-  const survives =
-    !!example &&
-    !!appHash &&
-    Object.entries(example.facts).every(([k, v]) => {
-      const back = (deserialize(appHash).facts as Record<string, unknown>)[k];
-      return JSON.stringify(back) === JSON.stringify(v);
-    });
-  const appLink = appHash && survives ? `../${appHash}` : undefined;
+  const appHash = useMemo(() => appHashOf(page), [page]);
+  const appLink = appHash && `../${appHash}`;
+  const signal = signalLines(entry);
   // the modality the app's rules panel shows: Rule 20(c) can shift it for
   // the page's record
   const modality = evaln?.modalities[entry.id] ?? entry.modality;
@@ -295,6 +275,22 @@ export function EntryPage({ page }: { page: ReviewPage }) {
               onAdditionsOn={setAdditionsOn}
               day={day}
             />
+          </section>
+        )}
+
+        {signal && (
+          <section>
+            <h2>The signal, as the data has it</h2>
+            {signal.map((line) => (
+              <p className="review-prose review-signal" key={line}>
+                {line}
+              </p>
+            ))}
+            {signal.length === 0 && (
+              <p className="review-prose review-signal">
+                The data sets no pattern for this entry.
+              </p>
+            )}
           </section>
         )}
 
