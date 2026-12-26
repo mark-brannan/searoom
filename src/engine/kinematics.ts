@@ -58,7 +58,8 @@ export function canPlay(s: Situation): boolean {
  * The record `tS` seconds into a run from `start`, own ship obeying `orders`.
  * Each step moves both vessels along their headings; own ship turns toward
  * an ordered course at `TURN_RATE_DEG_MIN` and takes an ordered speed at
- * once. Until a course order she turns at the rate the start states. While she turns, the record says so (`kin:rot_deg_min`,
+ * once. Until a course order she turns at the rate the start states. While
+ * she turns, the record says so (`kin:rot_deg_min`,
  * `act:alter_course`). The range and bearing follow the motion (the
  * positions, where both are stated), and the CPA, TCPA and bearing rate are
  * derived afresh, whatever the start set directly. `start` itself when the
