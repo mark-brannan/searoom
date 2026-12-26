@@ -144,10 +144,11 @@ export type StatePatch = Partial<Omit<AppState, SliceKey>> & {
 };
 
 /** What is asked: a vessel's lights, either way round, or an encounter. */
-export type QuizDirection = 'forward' | 'reverse' | EncounterKind;
+export type QuizDirection = 'forward' | 'reverse' | 'mixed' | EncounterKind;
 export const QUIZ_DIRECTIONS: QuizDirection[] = [
   'forward',
   'reverse',
+  'mixed',
   'verdict',
   'sighting',
   'action',

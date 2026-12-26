@@ -26,22 +26,23 @@ import { gzipSync } from 'node:zlib';
 // (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
 // which gzips the same files 1523 B larger). And the 3D view's Sea and
-// lights-only controls (#93), about 230 B over that: measured 597476 B in CI.
-// And the en-XA pseudo-locale (#114, +669 B in CI, so about 598145 B together).
-// And the two-jurisdiction comparison (#127, the panel and its catalog
-// strings in both languages; merged measure 597372 B on Node 22.22, so about
-// 598895 B in CI before the 3D controls, about 599125 B with them). And
-// manoeuvre guidance (#129: the guidance and its plan overlay, the signal
-// player the mode now loads, and the lines in both languages; merged measure
-// 607378 B on Node 22.22, so about 608900 B in CI, about 609130 B with the
-// 3D controls). And restricted visibility (#131: the radar picture, Rule
-// 19's lines and Rule 35's signals in the mode, in both languages; measured
-// 612227 B on Node 22.22, so about 613750 B in CI, about 613980 B with the
-// 3D controls). And the encounter quiz (#130: its
-// questions, its screen, Identify's third step and their strings in both
-// languages; measured 623569 B on Node 22.22, so about 625100 B in CI, about
-// 625330 B with the 3D controls).
-const CEILING = { main: 125757, total: 625500 };
+// lights-only controls (#93), about 230 B more, which fit in the headroom
+// below (about 625630 B in CI with them). And the empty states and Mixed
+// quiz (#298, +305 B over that in a local build). And the en-XA pseudo-locale
+// (#114, +669 B in CI, so about 598224 B together). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; merged measure 597372 B on Node 22.22, so about 598895 B
+// in CI, before the empty states). And manoeuvre guidance (#129: the guidance
+// and its plan overlay, the signal player the mode now loads, and the lines
+// in both languages; merged measure 607378 B on Node 22.22, so about
+// 608900 B in CI, before the empty states' +300 B). And restricted
+// visibility (#131: the radar picture, Rule 19's lines and Rule 35's
+// signals in the mode, in both languages; measured 612227 B on Node 22.22,
+// so about 613750 B in CI, before the empty states' +300 B). And the
+// encounter quiz (#130: its questions, its screen, Identify's third step and
+// their strings in both languages; measured 623569 B on Node 22.22, so about
+// 625100 B in CI, before the empty states' +300 B).
+const CEILING = { main: 125757, total: 625800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
