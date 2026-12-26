@@ -1794,6 +1794,74 @@ nav details > summary {
   display: block;
 }
 
+/* the run (searoom#96): transport on one line, the CPA under it, then the
+   helm; each wraps on a phone */
+.encounter-player {
+  margin: 0;
+}
+
+.player-transport,
+.player-helm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.player-transport button,
+.player-helm button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 12px;
+  min-height: 36px;
+}
+
+.player-play {
+  min-width: 5.5em;
+}
+
+.player-play[data-playing='true'] {
+  border-color: var(--green);
+  background: rgba(70, 217, 110, 0.12);
+}
+
+.player-scrub {
+  flex: 1 1 160px;
+  display: flex;
+}
+
+.player-scrub input {
+  width: 100%;
+}
+
+.player-clock,
+.player-heading {
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+.player-cpa {
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-helm {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0;
+  padding: 6px 10px 8px;
+}
+
+.player-helm > legend {
+  font-size: 12px;
+  color: var(--dim);
+  padding: 0 4px;
+}
+
+.player-helm input[type='number'] {
+  width: 4.5em;
+}
+
 /* the roles panel (searoom#128): the verdict, each vessel's role, the
    deciding paragraph, the conduct strip with the phase marked, and the
    elimination Rule by Rule. The mode's grid spaces its panels. */

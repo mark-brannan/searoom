@@ -225,6 +225,23 @@ describe('Encounters URL state', () => {
   });
 });
 
+describe('Encounters playback (searoom#96)', () => {
+  it('opens at the start of the run, paused, with the CPA and the helm', () => {
+    const html = render(preset('crossing-starboard'));
+    expect(html).toContain('id="encounter-time"');
+    expect(html).toContain('data-playing="false"');
+    expect(html).toContain('data-helm="starboard"');
+    expect(html).toMatch(/id="helm-course"[^>]*value="0"|value="0"[^>]*id="helm-course"/);
+    expect(html).toContain('0:00');
+  });
+
+  it('offers no run when the record lacks what a run needs', () => {
+    const s = preset('head-on');
+    const html = render({ ...s, pair: {} });
+    expect(html).not.toContain('id="encounter-time"');
+  });
+});
+
 // searoom#132's done-when: the channel preset shows the sailing vessel's 9(b)
 // obligation with the channel drawn, and the same pair outside the channel
 // shows plain Rule 18.

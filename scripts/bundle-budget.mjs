@@ -42,7 +42,10 @@ import { gzipSync } from 'node:zlib';
 // about 626080 B with the comparison's +976 B). And the 3D view's Sea and
 // lights-only controls (#93, about 230 B in CI, so about 626310 B together).
 // And the empty states and Mixed quiz (#298, about +305 B, so about 626615 B).
-const CEILING = { main: 125757, total: 626800 };
+// And the encounter playback (#96, the kinematics, the player and its
+// strings, about 2800 B; 628094 B on CI's Node 22.24 before the 3D controls
+// and the empty states, so about 628630 B with them).
+const CEILING = { main: 125757, total: 629300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
