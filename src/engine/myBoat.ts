@@ -137,7 +137,7 @@ export function boatSituationOf(name: string): BoatSituation['id'] | null {
  */
 export function boatKey(facts: FactRecord): string {
   return Object.entries(facts)
-    .filter(([k]) => k !== 'fact:position' && k !== 'fact:making_way')
+    .filter(([k]) => !['fact:position', 'fact:making_way', 'fact:time'].includes(k))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(
       ([k, v]) =>

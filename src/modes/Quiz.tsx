@@ -453,6 +453,8 @@ function LightQuiz() {
               mine={quiz.mine}
               onMine={(m) => {
                 clearAnswer();
+                exam.clear();
+                setScore({ right: 0, total: 0 });
                 patch({ mine: m, n: 1 });
               }}
             />
