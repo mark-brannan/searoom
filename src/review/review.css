@@ -113,6 +113,10 @@
 }
 
 @media print {
+  .review {
+    --text: #000;
+    --dim: #333;
+  }
   body {
     background: #fff;
     color: #000;

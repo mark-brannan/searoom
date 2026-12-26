@@ -26,6 +26,7 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({
   colorScheme: 'dark',
+  reducedMotion: 'reduce',
   viewport: { width: 1200, height: 900 },
 });
 const page = await context.newPage();
@@ -48,10 +49,15 @@ for (const [i, hash] of hashes.entries()) {
     await page.waitForSelector(`[data-review-ready="${hash}"]`);
     // the 3D view loads its mesh after first paint
     await page
-      .waitForFunction(() => !document.querySelector('.scene-3d-loading'), null, {
-        timeout: 10000,
-      })
-      .catch(() => console.warn(`${hash}: the 3D view was still loading`));
+      .waitForFunction(
+        () =>
+          [...document.querySelectorAll('.scene-3d-stack')].every(
+            (s) => s.querySelector('canvas') && !s.querySelector('.scene-3d-loading'),
+          ),
+        null,
+        { timeout: 10000 },
+      )
+      .catch(() => errors.push(`${hash}: the 3D view was still loading`));
     await page.waitForTimeout(300);
     const file = `${String(i + 1).padStart(3, '0')}-${hash.slice(2).replace(/[^\w.-]+/g, '_')}.png`;
     await page.screenshot({ path: `${outDir}/${file}`, fullPage: true });
