@@ -118,7 +118,10 @@ describe('per-paragraph fallback (REQ-LANG-7)', () => {
       });
 
       it('marks a rule as mixed only when some but not all paragraphs fell back', () => {
-        const rule25 = skeletonPaths.filter((p) => baseParagraphs[p].rule === '25');
+        const rule25 = skeletonPaths.filter((p) => {
+          const paragraph = baseParagraphs[p];
+          return 'rule' in paragraph && paragraph.rule === '25';
+        });
         const { items, mixed, fallbackCount } = resolveParagraphs(
           BASE_JURISDICTION,
           rule25,

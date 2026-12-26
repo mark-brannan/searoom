@@ -34,7 +34,7 @@ const jurisdictionOf = (c: FixtureCase) =>
 
 describe('colregs applicability fixtures (verbatim replay)', () => {
   it('has the full fixture set', () => {
-    expect(fixtures.cases.length).toBe(154);
+    expect(fixtures.cases.length).toBe(160);
   });
 
   it('covers more than one jurisdiction', () => {
