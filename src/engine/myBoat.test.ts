@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { selectHull } from 'nav-wright';
 import {
   boatHull,
+  boatNameFor,
   boatParagraphs,
   boatScenarios,
   boatSituationOf,
@@ -120,6 +121,17 @@ describe('my boat', () => {
       expect(c.kind).toBe('scenario');
       expect(names.has(c.id.slice(0, c.id.lastIndexOf('|')))).toBe(true);
     }
+  });
+
+  it('tells two boats saved with the same facts apart by the one picked', () => {
+    const boats = [
+      { name: 'Aurora', facts: SLOOP },
+      { name: 'Dory', facts: SLOOP },
+    ];
+    expect(boatNameFor(boats, SLOOP, 'Dory')).toBe('Dory');
+    expect(boatNameFor(boats, SLOOP, null)).toBe('Aurora');
+    const other: FactRecord = { ...SLOOP, 'fact:length_m': 9 };
+    expect(boatNameFor(boats, other, 'Dory')).toBeUndefined();
   });
 
   it('names her scenarios the same way on every visit, wherever she lies', () => {

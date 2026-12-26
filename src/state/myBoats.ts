@@ -58,6 +58,13 @@ function load(): SavedBoat[] {
 
 const listeners = new Set<() => void>();
 let snapshot: SavedBoat[] | null = null;
+/** The boat last saved or picked: tells apart two saved with the same facts. */
+let picked: string | null = null;
+
+export function pickBoat(name: string): void {
+  picked = name;
+  listeners.forEach((l) => l());
+}
 
 function write(next: SavedBoat[]): void {
   try {
@@ -76,6 +83,7 @@ export function saveBoat(name: string, facts: FactRecord): void {
   const boats = getSnapshot();
   const boat = { name: n, facts: cleanFacts(facts) };
   const i = boats.findIndex((b) => b.name === n);
+  picked = n;
   write(
     i === -1 ? [...boats, boat] : boats.map((b, j) => (j === i ? boat : b)),
   );
@@ -106,12 +114,18 @@ export function watchOtherTabs(target: Pick<Window, 'addEventListener'>): void {
 }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function')
   watchOtherTabs(window);
+const getPicked = (): string | null => picked;
 const EMPTY: SavedBoat[] = [];
 const getServerSnapshot = (): SavedBoat[] => EMPTY;
 
 /** The saved boats, re-rendering on every save or delete. */
 export function useMyBoats(): SavedBoat[] {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+/** The name last saved or picked this visit, if any. */
+export function usePickedName(): string | null {
+  return useSyncExternalStore(subscribe, getPicked, getPicked);
 }
 
 /** Test seam: forget the in-memory copy so the next read is from storage. */

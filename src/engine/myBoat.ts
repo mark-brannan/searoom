@@ -170,6 +170,19 @@ function comparePaths(a: string, b: string): number {
   return ra !== rb ? ra - rb : a.localeCompare(b);
 }
 
+/**
+ * The name `facts` goes by among the saved boats: `picked` where it is one of
+ * those that match, else the first that does.
+ */
+export function boatNameFor(
+  boats: { name: string; facts: FactRecord }[],
+  facts: FactRecord,
+  picked: string | null,
+): string | undefined {
+  const same = boats.filter((b) => sameFacts(b.facts, facts));
+  return (same.find((b) => b.name === picked) ?? same[0])?.name;
+}
+
 /** Two fact records are one boat when all but where she lies agree. */
 export function sameFacts(a: FactRecord, b: FactRecord): boolean {
   return boatKey(a) === boatKey(b);

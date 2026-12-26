@@ -209,6 +209,7 @@
   "quiz.progress.empty": "Ei vielä kirjattuja virheitä. Edistyminen pysyy tässä selaimessa.",
   "quiz.progress.row": "{name}: {right} oikein, {wrong} väärin",
   "quiz.progress.myBoat": "Oma vene, {situation}",
+  "quiz.myBoat.none": "Tämän aluksen tilanteista ei saada kysymystä, joten tämä kysymys koskee mitä tahansa alusta.",
   "quiz.progress.export": "Vie edistyminen",
   "quiz.progress.import": "Tuo edistyminen",
   "quiz.progress.imported": "Tuotiin {count} tilannetta.",

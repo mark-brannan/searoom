@@ -6,14 +6,21 @@
 import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { describeFacts } from './factLabel';
-import { sameFacts } from '../engine/myBoat';
+import { boatNameFor } from '../engine/myBoat';
 import type { FactRecord } from '../engine/types';
-import { deleteBoat, NAME_MAX, saveBoat, useMyBoats } from '../state/myBoats';
+import {
+  deleteBoat,
+  NAME_MAX,
+  pickBoat,
+  saveBoat,
+  useMyBoats,
+  usePickedName,
+} from '../state/myBoats';
 import { useApp, usePatch, useSituation } from '../state/store';
 
 /** The saved boat whose record this is, if any. */
 export function useBoatName(facts: FactRecord): string | undefined {
-  return useMyBoats().find((b) => sameFacts(b.facts, facts))?.name;
+  return boatNameFor(useMyBoats(), facts, usePickedName());
 }
 
 /** The Sandbox's panel: name and save her, load or delete a saved boat. */
@@ -71,7 +78,10 @@ export function MyBoatPanel() {
                 className={`chip${b.name === current ? ' active' : ''}`}
                 aria-pressed={b.name === current}
                 title={describeFacts(intl, b.facts)}
-                onClick={() => patch({ facts: b.facts })}
+                onClick={() => {
+                  pickBoat(b.name);
+                  patch({ facts: b.facts });
+                }}
               >
                 {b.name}
               </button>
@@ -121,7 +131,10 @@ export function BoatFilter({
         onChange={(e) => {
           const v = e.target.value;
           const boat = boats.find((b) => b.name === v);
-          if (boat) patch({ facts: boat.facts });
+          if (boat) {
+            pickBoat(boat.name);
+            patch({ facts: boat.facts });
+          }
           onMine(v !== '');
         }}
       >

@@ -262,13 +262,13 @@ function LightQuiz() {
   const pool = useMemo(() => (mine ? boatScenarios(facts) : undefined), [mine, facts]);
 
   // a boat whose situations make no question at all asks about every vessel
-  // rather than leaving the quiz blank
-  const question: QuizQuestion = useMemo(() => {
+  // rather than leaving the quiz blank, and the filter says so
+  const { question, notHers } = useMemo((): { question: QuizQuestion; notHers: boolean } => {
     try {
-      return questionFor(seed, reverse, jurisdiction, level, pool);
+      return { question: questionFor(seed, reverse, jurisdiction, level, pool), notHers: false };
     } catch (e) {
       if (!pool) throw e;
-      return questionFor(seed, reverse, jurisdiction, level);
+      return { question: questionFor(seed, reverse, jurisdiction, level), notHers: true };
     }
   }, [seed, reverse, jurisdiction, level, pool]);
 
@@ -450,6 +450,11 @@ function LightQuiz() {
             />
           )}
         </QuizModes>
+        {notHers && (
+          <p role="status" className="elim" data-testid="quiz-not-hers">
+            <FormattedMessage id="quiz.myBoat.none" />
+          </p>
+        )}
         <div className="theta-control">
           <label htmlFor="quiz-difficulty">
             <FormattedMessage id="quiz.difficulty.label" />
