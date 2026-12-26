@@ -183,6 +183,18 @@ describe('situationAt: the helm', () => {
   });
 });
 
+describe('situationAt: under sail', () => {
+  it('a turn through the wind puts her on the other tack, and says who is to windward', () => {
+    const s = preset('sail-opposite-tacks');
+    expect(s.self.kin!['kin:wind_side']).toBe('wind_side:port');
+    const at = situationAt(s, [{ atS: 0, headingDeg: 315 }], 120);
+    expect(at.self.kin!['kin:wind_side']).toBe('wind_side:starboard');
+    expect(at.other!.kin!['kin:wind_side']).toBe('wind_side:starboard');
+    // Rule 12(a)(ii) now applies, so both statements are there and disagree
+    expect(at.self.geo!['geo:windward']).toBe(!at.other!.geo!['geo:windward']);
+  });
+});
+
 describe('runLength', () => {
   it('runs past the CPA, within ten minutes and an hour', () => {
     const s = preset('crossing-starboard');

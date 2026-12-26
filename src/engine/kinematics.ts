@@ -4,6 +4,7 @@
 // record plus the helm orders given so far, so any moment of it is replayed
 // from the start: scrubbing back and forth lands on the same record.
 
+import { windFrom } from './manoeuvre';
 import { pairScene, withDerived } from './situation';
 import type { Situation } from './situation';
 
@@ -163,7 +164,35 @@ export function situationAt(
   };
   if (Object.keys(out.self.act ?? {}).length === 0) delete out.self.act;
   // nothing derivable is held as the start set it: the motion moves all of it
-  return withDerived(out);
+  return withDerived(underWind(out, start));
+}
+
+/** Each sailing vessel's wind side, and which is to windward, after the pair
+ * has moved: the wind holds where the start's statements put it. As stated
+ * where they put it nowhere. */
+function underWind(s: Situation, start: Situation): Situation {
+  const from = windFrom(start)?.fromDeg;
+  const scene = pairScene(s);
+  if (from === undefined || !scene || !s.other) return s;
+  const side = (heading: number) =>
+    wrap(from - heading) < 180 ? 'wind_side:starboard' : 'wind_side:port';
+  // windFrom answers only when every vessel that states a side is under sail
+  const vessel = (v: Situation['self'], heading: number): Situation['self'] => ({
+    ...v,
+    kin: { ...v.kin, 'kin:wind_side': side(heading) },
+  });
+  const self = vessel(s.self, scene.ownHeading);
+  const other = vessel(s.other, scene.targetHeading);
+  // Rule 12(a)(ii) asks who is to windward only of two on the same tack
+  const stated = s.self.geo?.['geo:windward'] !== undefined;
+  if (!stated && self.kin!['kin:wind_side'] !== other.kin!['kin:wind_side'])
+    return { ...s, self, other };
+  const otherUpwind = Math.cos((from - scene.ownHeading - scene.relativeBearing) * RAD) > 0;
+  return {
+    ...s,
+    self: { ...self, geo: { ...self.geo, 'geo:windward': !otherUpwind } },
+    other: { ...other, geo: { ...other.geo, 'geo:windward': otherUpwind } },
+  };
 }
 
 /** The longest a course order takes to carry out: the half circle, s. */

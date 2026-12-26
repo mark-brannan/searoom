@@ -253,8 +253,7 @@ export function Encounters() {
     () => encounterIn(jurisdiction, played),
     [jurisdiction, played],
   );
-  // the wind holds still through a run, so it is read from the start: the
-  // played record keeps the start's wind side while own ship turns
+  // the wind holds still through a run, so it is read once, from the start
   const wind = useMemo(() => windFrom(situation), [situation]);
   const guidance = useMemo(
     () => encounter && guidanceFor(jurisdiction, played, encounter, wind),
