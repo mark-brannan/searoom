@@ -381,11 +381,13 @@ function restrictedGuidance(
   };
 }
 
-/** The guidance for one encounter, or why there is none. */
+/** The guidance for one encounter, or why there is none. `trueWind` is given
+ * where the record's own wind side is older than its headings. */
 export function guidanceFor(
   jurisdiction: string,
   situation: Situation,
   encounter: Encounter,
+  trueWind = windFrom(situation),
 ): Guidance | NoGuidance {
   if (jurisdiction !== BASE_JURISDICTION && jurisdiction !== INLAND)
     return { none: 'jurisdiction' };
@@ -469,7 +471,7 @@ export function guidanceFor(
 
   const by = citeOf(held.by);
   const sail = s.self.fact['fact:propulsion'] === 'propulsion:sail';
-  const wind = sail ? windFrom(s)?.fromDeg : undefined;
+  const wind = sail ? trueWind?.fromDeg : undefined;
   // two power-driven vessels meeting head-on turn to starboard, whatever
   // else one of them owes the other
   const sides: readonly (1 | -1)[] = headOn ? [1] : [1, -1];

@@ -160,6 +160,24 @@ describe('URL state round-trip', () => {
     expect(deserialize('#/sandbox?view=bogus').sandbox.view).toBe(DEFAULT_STATE.sandbox.view);
   });
 
+  it('opens on a near-black sea and round-trips a lit one as wa', () => {
+    expect(DEFAULT_STATE.sandbox.sea).toBe(10);
+    expect(serialize(DEFAULT_STATE)).not.toContain('wa=');
+    const state = stateWith({ sandbox: { sea: 30 } });
+    expect(serialize(state)).toContain('wa=30');
+    expect(deserialize(serialize(state))).toEqual(state);
+  });
+
+  it('opens with lights only off and round-trips it as lo=1', () => {
+    expect(DEFAULT_STATE.sandbox.lightsOnly).toBe(false);
+    expect(serialize(DEFAULT_STATE)).not.toContain('lo=');
+    const state = stateWith({ sandbox: { lightsOnly: true } });
+    expect(serialize(state)).toContain('lo=1');
+    expect(deserialize(serialize(state))).toEqual(state);
+    expect(deserialize('#/sandbox?lo=0').sandbox.lightsOnly).toBe(false);
+    expect(deserialize('#/sandbox?lo=yes').sandbox.lightsOnly).toBe(false);
+  });
+
   it('round-trips Benchy as a mesh', () => {
     const state = stateWith({ sandbox: { mesh: '3dbenchy-lowpoly.glb' } });
     expect(deserialize(serialize(state))).toEqual(state);
@@ -222,6 +240,12 @@ describe('readable routes (#107)', () => {
     expect([s.mode, s.quiz.seed, s.quiz.n, s.quiz.direction]).toEqual(['quiz', 7, 3, 'reverse']);
     expect(serialize(s)).toMatch(/^#\/quiz\/7\/3\?.*dir=reverse/);
     expect(deserialize(serialize(s))).toEqual(s);
+  });
+  it('a mixed run round-trips; an unknown direction reads as forward', () => {
+    const s = deserialize('#/quiz/7/3?dir=mixed');
+    expect(s.quiz.direction).toBe('mixed');
+    expect(deserialize(serialize(s))).toEqual(s);
+    expect(deserialize('#/quiz/7/3?dir=sideways').quiz.direction).toBe('forward');
   });
   it.each(QUIZ_DIRECTIONS)('a link opens the quiz %s', (direction) => {
     const s = stateWith({ mode: 'quiz', quiz: { seed: 7, n: 3, direction } });
