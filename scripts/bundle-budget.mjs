@@ -41,7 +41,8 @@ import { gzipSync } from 'node:zlib';
 // languages; measured 623569 B on Node 22.22, so about 625100 B in CI, and
 // about 626080 B with the comparison's +976 B). And the 3D view's Sea and
 // lights-only controls (#93, about 230 B in CI, so about 626310 B together).
-const CEILING = { main: 125757, total: 626500 };
+// And the empty states and Mixed quiz (#298, about +305 B, so about 626615 B).
+const CEILING = { main: 125757, total: 626800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
