@@ -39,7 +39,8 @@ import { gzipSync } from 'node:zlib';
 // about 614730 B with the comparison's +976 B). And the encounter quiz (#130:
 // its questions, its screen, Identify's third step and their strings in both
 // languages; measured 623569 B on Node 22.22, so about 625100 B in CI, and
-// about 626080 B with the comparison's +976 B).
+// about 626080 B with the comparison's +976 B). And the 3D view's Sea and
+// lights-only controls (#93, about 230 B in CI, so about 626310 B together).
 const CEILING = { main: 125757, total: 626500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
