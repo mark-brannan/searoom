@@ -49,9 +49,9 @@ import { gzipSync } from 'node:zlib';
 // 628094 B on CI's Node 22.24 before the 3D controls and the empty states,
 // so about 628630 B with them). And the recordings and the phase history
 // (#96 items 3-4: the trace reader and recorder, their two panels and
-// strings in both languages; about 4000 B, so about 634600 B in CI with my
-// boat and the playback).
-const CEILING = { main: 125757, total: 638700 };
+// strings in both languages; about 4000 B). All of the above merged, my boat
+// included: 635924 B on Node 22.22, 637168 B in CI.
+const CEILING = { main: 125757, total: 637600 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
