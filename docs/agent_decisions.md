@@ -246,3 +246,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t063620z
 - Dropped the PR's new encounters-helm golden: the batch adds no screenshot to the compared set Undo: revert 95c761c's goldens part ([#339](https://github.com/mark-brannan/searoom/pull/339))
+
+### 20261226t063802z
+- During a run the wind stays where the start puts it, and each sailing vessel's tack and windward statement are derived from it, so the roles panel follows the helm as issue 96 asks Undo: revert 0013456 ([#339](https://github.com/mark-brannan/searoom/pull/339))
