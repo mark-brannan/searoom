@@ -128,7 +128,15 @@ export function Recordings({
               }}
             />
           </span>
-          <button type="button" className="chip" data-close-trace onClick={onClose}>
+          <button
+            type="button"
+            className="chip"
+            data-close-trace
+            onClick={() => {
+              setProblem(null);
+              onClose();
+            }}
+          >
             <FormattedMessage id="encounters.recordings.close" />
           </button>
         </p>
