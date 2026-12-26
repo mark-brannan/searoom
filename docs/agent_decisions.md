@@ -240,3 +240,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261225t065110z
 - Encounter questions and Identify's verdicts are asked under the International Rules only Encounter questions have practice and exam; no drill, saved misses or difficulty levels Left out of the encounter quiz: near-reciprocal courses, bearings within 3 degrees of 13(b)'s line, constrained-by-draught vessels and not-to-impede duties Bundle ceiling raised to 625500 B for the encounter quiz Undo: revert the PR ([#354](https://github.com/mark-brannan/searoom/pull/354))
+
+### 20261226t062903z
+- aspect trainer opens from the Quiz picker, not a ninth tab: nine 44 px tabs do not fit 360 px Undo: add 'aspect' back to MODES in Header.tsx with a mode.aspect label ([#290](https://github.com/mark-brannan/searoom/pull/290))
