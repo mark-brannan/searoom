@@ -27,6 +27,8 @@ import { gzipSync } from 'node:zlib';
 // merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
 // which gzips the same files 1523 B larger). And the 3D view's Sea and
 // lights-only controls (#93), about 230 B over that: measured 597476 B in CI.
+// And the empty states and Mixed quiz (#298, +305 B in a local build, about
+// +300 B in CI).
 // And the en-XA pseudo-locale (#114, +669 B in CI, so about 598145 B together).
 // And the two-jurisdiction comparison (#127, the panel and its catalog
 // strings in both languages; merged measure 597372 B on Node 22.22, so about
@@ -43,8 +45,8 @@ import { gzipSync } from 'node:zlib';
 // 625330 B with the 3D controls). And
 // the aspect trainer (#120: its lazy chunk, the v2 progress store and its
 // strings in both languages; measured 628687 B on Node 22.22, so about
-// 630220 B in CI).
-const CEILING = { main: 125757, total: 630500 };
+// 630220 B in CI), plus the empty states' +300 B.
+const CEILING = { main: 125757, total: 630800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
