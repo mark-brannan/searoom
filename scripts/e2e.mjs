@@ -330,6 +330,50 @@ if ((await encTime.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
   );
 } else check('Encounters playback renders', false);
 
+// Encounters recordings (searoom#96): a run saved as a trace file is opened
+// again and replays with the phases it was recorded with; a file that is no
+// trace says so
+await page.goto(`${base}#/encounters/crossing-starboard`, { waitUntil: 'networkidle' });
+const recordings = page.locator('.recordings summary');
+if ((await recordings.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+  const phases = () => page.locator('.phase-vessel li').evaluateAll((li) => li.map((x) => x.dataset.phase).join(' '));
+  await recordings.click();
+  await page.locator('[data-script="stand-on-acts"]').click();
+  await page.locator('#encounter-time').fill('300');
+  const scripted = await phases();
+  await page.locator('[data-close-trace]').click();
+  await page.locator('#encounter-time').fill('300');
+  const live = await phases();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('[data-save-trace]').click(),
+  ]);
+  await page.locator('#trace-file').setInputFiles(await download.path());
+  const opened = await settles(() => document.querySelector('.recordings-now') !== null);
+  const steered = await page.locator('.player-helm').count();
+  await page.locator('#encounter-time').fill('300');
+  const again = await phases();
+  await page.locator('#trace-file').setInputFiles({
+    name: 'not-a-trace.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"samples":[]}'),
+  });
+  const refused = await settles(() => document.querySelector('.recordings-problem') !== null);
+  const axe = await new AxeBuilder({ page }).include('.encounters').analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  check(
+    `Encounters recordings: scripted phases (${scripted}), a saved run replays with its own (${live} -> ${again}), a bad file refused, axe clean`,
+    scripted === '17(a)(i) 17(a)(ii) 17(a)(i) 16' &&
+      live === '16 17(a)(i)' &&
+      opened &&
+      steered === 0 &&
+      again === live &&
+      refused &&
+      serious.length === 0,
+  );
+} else check('Encounters recordings render', false);
+
 // Encounters roles panel (searoom#128): power meets sail is Rule 18's; put
 // the sloop under power and the verdict is crossing, Rule 15, with Rule 18's
 // miss named in the elimination
