@@ -57,20 +57,15 @@ describe('my boat', () => {
     expect(boatHull(SLOOP)).toBe(selectHull(SLOOP));
   });
 
-  it.each(KINDS)('meets the %s in her own situations', (_, facts, ids) => {
-    expect(boatSituations(facts).map((s) => s.id)).toEqual(ids);
+  it.each(KINDS)('meets the %s in her own situations, at her own length', (_, facts, ids) => {
+    const met = boatSituations(facts);
+    expect(met.map((s) => s.id)).toEqual(ids);
+    for (const s of met) expect(s.facts['fact:length_m']).toBe(facts['fact:length_m']);
   });
 
-  it('meets a sloop sailing, motoring, at anchor and aground, at her own length', () => {
-    const s = boatSituations(SLOOP);
-    expect(s.map((x) => x.id)).toEqual([
-      'sailing',
-      'motoring',
-      'anchored',
-      'aground',
-    ]);
-    for (const x of s) expect(x.facts['fact:length_m']).toBe(12);
-    expect(s[1].facts['fact:propulsion']).toBe('propulsion:power');
+  it('makes a sloop under engine a power-driven vessel', () => {
+    const motoring = boatSituations(SLOOP).find((s) => s.id === 'motoring');
+    expect(motoring?.facts['fact:propulsion']).toBe('propulsion:power');
   });
 
   it('gives every situation of a 12 m sloop at least one lawful display, each cited', () => {
