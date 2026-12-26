@@ -520,7 +520,7 @@
   "sheet.edit": "Change her facts",
   "sheet.option": "Option {n} of {total}:",
   "sheet.noLights": "No lights required in this situation.",
-  "sheet.foot": "Night lights from the colregs data, each with the paragraphs that require it. Day shapes join this card when the app shows them.",
+  "sheet.foot": "Night lights from the colregs data, each with the paragraphs that require it. Day shapes are not on this card.",
   "rules.myBoat.count": "{count, plural, one {# paragraph} other {# paragraphs}} her rules cite",
   "mode.encounters": "En\u00adcoun\u00adters",
   "encounters.presets.label": "Encounters",

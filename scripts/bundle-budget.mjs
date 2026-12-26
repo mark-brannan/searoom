@@ -17,8 +17,7 @@ import { gzipSync } from 'node:zlib';
 // 574521 B). And the situation controls (#95, +5358 B: the panel, the
 // derived geometry and its catalog strings in both languages; measured
 // 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
-// placement and its Annex I sizing, measured 586275 B). And my boat and her
-// cheat sheet (#121, +5240 B over main at a729e57). And the roles panel
+// placement and its Annex I sizing, measured 586275 B). And the roles panel
 // (#128, +7253 B over main's 586275 B: the verdict, the conduct strip,
 // the elimination and the compliance verb it reads phases from, with their
 // strings in both languages; measured 593528 B). And the Rules reference's
@@ -38,9 +37,10 @@ import { gzipSync } from 'node:zlib';
 // 22.22, so about 613750 B in CI). And the encounter quiz (#130: its
 // questions, its screen, Identify's third step and their strings in both
 // languages; measured 623569 B on Node 22.22, so about 625100 B in CI). And
-// this branch's my boat and her cheat sheet (#121, +5240 B, summed with the
-// raises above; not re-measured).
-const CEILING = { main: 125757, total: 630740 };
+// my boat and her cheat sheet (#121: the panel, the vessel filter, the card
+// and their strings in both languages; measured 628331 B on Node 22.22, so
+// about 629860 B in CI).
+const CEILING = { main: 125757, total: 630300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

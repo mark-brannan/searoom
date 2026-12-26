@@ -547,7 +547,7 @@
   "sheet.edit": "Muuta veneen tietoja",
   "sheet.option": "Vaihtoehto {n}/{total}:",
   "sheet.noLights": "Tässä tilanteessa ei vaadita valoja.",
-  "sheet.foot": "Yövalot colregs-aineistosta, kukin sen vaativine kohtineen. Päivämerkit lisätään, kun sovellus näyttää ne.",
+  "sheet.foot": "Yövalot colregs-aineistosta, kukin sen vaativine kohtineen. Päivämerkit eivät ole tällä lapulla.",
   "rules.myBoat.count": "{count, plural, one {# kohta} other {# kohtaa}}, joihin sen säännöt viittaavat",
   "mode.encounters": "Koh\u00adtaa\u00admi\u00adset",
   "encounters.presets.label": "Kohtaamiset",

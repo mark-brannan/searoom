@@ -1,9 +1,9 @@
 // The cheat sheet (searoom#121): one page for the companionway — her lawful
-// displays in each situation she will meet, in three views — the lights
-// alone from ahead, abeam and astern, her profile, and the arcs overhead —
-// each with the paragraphs that require it. The page is the fact record in
-// view, so its link is the sheet; the print stylesheet fits it to one page,
-// and the browser's print dialog saves it as a PDF.
+// displays in each situation she will meet, the lights alone from ahead,
+// abeam and astern and the arcs overhead, each with the paragraphs that
+// require it. The page is the fact record in view, so its link is the sheet;
+// the print stylesheet fits it to one page, and the browser's print dialog
+// saves it as a PDF.
 
 import { useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -21,6 +21,9 @@ const ASPECTS = [
   [270, 'port-beam'],
 ] as const;
 
+/** As many displays as one A4 page holds one to a row; more print two to a row. */
+const ONE_COLUMN_MAX = 8;
+
 export function Sheet() {
   const intl = useIntl();
   const { jurisdiction, facts } = useSituation();
@@ -30,6 +33,8 @@ export function Sheet() {
     () => boatSheet(jurisdiction, facts),
     [jurisdiction, facts],
   );
+  const dense =
+    rows.reduce((n, r) => n + r.displays.length, 0) > ONE_COLUMN_MAX;
   // every situation is drawn on her own hull, not the one its record selects
   // (aground would draw a ship, under engine a motor boat)
   const hull = useMemo(() => boatHull(facts), [facts]);
@@ -51,7 +56,7 @@ export function Sheet() {
   };
 
   return (
-    <main className="panel cheat-sheet">
+    <main className={`panel cheat-sheet${dense ? ' dense' : ''}`}>
       <div className="sheet-head">
         <h2>
           {name ? (
@@ -132,18 +137,6 @@ export function Sheet() {
                       </figcaption>
                     </figure>
                   ))}
-                  <figure>
-                    <Scene
-                      presentation="mini"
-                      facts={situation.facts}
-                      lights={display.lights}
-                      settings={{ view: 'profile', theta: 90 }}
-                      hull={hull}
-                    />
-                    <figcaption>
-                      <FormattedMessage id="view.profile" />
-                    </figcaption>
-                  </figure>
                   <figure>
                     <Arcs
                       facts={situation.facts}

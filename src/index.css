@@ -2552,7 +2552,7 @@ nav details > summary {
 }
 .sheet-views {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
 .sheet-views figure {
@@ -2618,8 +2618,16 @@ nav details > summary {
   .sheet-display {
     break-inside: avoid;
   }
+  .cheat-sheet.dense .sheet-situation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 5mm;
+  }
+  .cheat-sheet.dense h3 {
+    grid-column: 1 / -1;
+  }
   .sheet-views {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 3pt;
   }
   .sheet-views .scene-svg,
