@@ -44,7 +44,11 @@ import { gzipSync } from 'node:zlib';
 // 625100 B in CI, before the empty states' +300 B). And the aspect trainer
 // (#120: its lazy chunk, the v2 progress store and its strings in both
 // languages; merged measure 629148 B on Node 22.22, so about 630500 B in CI).
-const CEILING = { main: 125757, total: 631000 };
+// And the encounter playback (#96, the kinematics, the player and its
+// strings, about 2800 B; 628094 B on CI's Node 22.24 before the 3D controls
+// and the empty states, so about 628630 B with them). Both together raise the
+// ceiling by the sum of their two increments over 625800.
+const CEILING = { main: 125757, total: 634500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
