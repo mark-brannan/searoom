@@ -1,6 +1,7 @@
-// Encounters playback (searoom#96 items 1-2): play, pause, scrub and speed
-// for the run, and own ship's helm. The run itself is the mode's state; this
-// draws its controls and says what the helm and the CPA come to.
+// Encounters playback (searoom#96): play, pause, scrub and speed for the run,
+// and own ship's helm, which a replayed recording has none of. The run itself
+// is the mode's state; this draws its controls and says what the helm and the
+// CPA come to.
 
 import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -54,6 +55,15 @@ function HelmNumber({
   );
 }
 
+/** Own ship's heading now, the course last ordered and her speed. */
+interface Helm {
+  heading: number;
+  ordered: number;
+  sog: number;
+  turning?: 'starboard' | 'port';
+  onHelm: (order: { headingDeg?: number; sogKn?: number }) => void;
+}
+
 export function EncounterPlayer({
   t,
   length,
@@ -63,11 +73,7 @@ export function EncounterPlayer({
   onSeek,
   onRestart,
   onRate,
-  heading,
-  ordered,
-  sog,
-  turning,
-  onHelm,
+  helm,
   cpaM,
   tcpaS,
   bearingRate,
@@ -81,12 +87,8 @@ export function EncounterPlayer({
   /** back to the start, the helm orders dropped */
   onRestart: () => void;
   onRate: (rate: number) => void;
-  /** own ship's heading now, the course last ordered and her speed */
-  heading: number;
-  ordered: number;
-  sog: number;
-  turning?: 'starboard' | 'port';
-  onHelm: (order: { headingDeg?: number; sogKn?: number }) => void;
+  /** absent when the run is a recording: it is replayed, not steered */
+  helm?: Helm;
   cpaM?: number;
   tcpaS?: number;
   bearingRate?: number;
@@ -123,8 +125,9 @@ export function EncounterPlayer({
             id="encounter-time"
             min={0}
             max={length}
-            step={1}
-            value={Math.round(t)}
+            // a recording's samples fall where they fall, its last included
+            step={helm ? 1 : 'any'}
+            value={helm ? Math.round(t) : t}
             onChange={(e) => onSeek(Number(e.target.value))}
             aria-valuetext={intl.formatMessage(
               { id: 'encounters.play.clock' },
@@ -167,52 +170,58 @@ export function EncounterPlayer({
           />
         </p>
       )}
-      <fieldset className="player-helm">
-        <legend>
-          <FormattedMessage id="encounters.helm.title" />
-        </legend>
-        <button
-          type="button"
-          data-helm="port"
-          onClick={() => onHelm({ headingDeg: wrap(ordered - COURSE_STEP) })}
-        >
-          <FormattedMessage id="encounters.helm.port" values={{ step: COURSE_STEP }} />
-        </button>
-        <label>
-          <FormattedMessage id="encounters.helm.course" />{' '}
-          <HelmNumber
-            id="helm-course"
-            max={359}
-            value={Math.round(ordered) % 360}
-            onOrder={(v) => onHelm({ headingDeg: wrap(v) })}
-          />
-        </label>
-        <button
-          type="button"
-          data-helm="starboard"
-          onClick={() => onHelm({ headingDeg: wrap(ordered + COURSE_STEP) })}
-        >
-          <FormattedMessage id="encounters.helm.starboard" values={{ step: COURSE_STEP }} />
-        </button>
-        <label>
-          <FormattedMessage id="encounters.helm.speed" />{' '}
-          <HelmNumber
-            id="helm-speed"
-            max={40}
-            value={sog}
-            onOrder={(v) => {
-              const s = Math.min(40, Math.max(0, v));
-              if (s !== sog) onHelm({ sogKn: s });
-            }}
-          />
-        </label>
-        <span className="player-heading">
-          <FormattedMessage
-            id="encounters.helm.heading"
-            values={{ heading: Math.round(heading) % 360, side: turning ?? 'steady' }}
-          />
-        </span>
-      </fieldset>
+      {helm && <HelmControls {...helm} />}
     </section>
+  );
+}
+
+function HelmControls({ heading, ordered, sog, turning, onHelm }: Helm) {
+  return (
+    <fieldset className="player-helm">
+      <legend>
+        <FormattedMessage id="encounters.helm.title" />
+      </legend>
+      <button
+        type="button"
+        data-helm="port"
+        onClick={() => onHelm({ headingDeg: wrap(ordered - COURSE_STEP) })}
+      >
+        <FormattedMessage id="encounters.helm.port" values={{ step: COURSE_STEP }} />
+      </button>
+      <label>
+        <FormattedMessage id="encounters.helm.course" />{' '}
+        <HelmNumber
+          id="helm-course"
+          max={359}
+          value={Math.round(ordered) % 360}
+          onOrder={(v) => onHelm({ headingDeg: wrap(v) })}
+        />
+      </label>
+      <button
+        type="button"
+        data-helm="starboard"
+        onClick={() => onHelm({ headingDeg: wrap(ordered + COURSE_STEP) })}
+      >
+        <FormattedMessage id="encounters.helm.starboard" values={{ step: COURSE_STEP }} />
+      </button>
+      <label>
+        <FormattedMessage id="encounters.helm.speed" />{' '}
+        <HelmNumber
+          id="helm-speed"
+          max={40}
+          value={sog}
+          onOrder={(v) => {
+            const s = Math.min(40, Math.max(0, v));
+            if (s !== sog) onHelm({ sogKn: s });
+          }}
+        />
+      </label>
+      <span className="player-heading">
+        <FormattedMessage
+          id="encounters.helm.heading"
+          values={{ heading: Math.round(heading) % 360, side: turning ?? 'steady' }}
+        />
+      </span>
+    </fieldset>
   );
 }

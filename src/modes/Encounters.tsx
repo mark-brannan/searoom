@@ -15,9 +15,11 @@
 // evaluation in the drawer.
 // Above the pair, the run (searoom#96): the scene, the bearing view and the
 // readouts show the record at the run's time, own ship under the learner's
-// helm; the controls below set its start.
+// helm; the controls below set its start. Or the run is a recording: then
+// everything is read off its sample at that time, there is no helm and the
+// controls are away until it is closed.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   BearingView,
@@ -29,6 +31,8 @@ import type { SceneVessel } from 'nav-wright';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import { canPlay, runLength, situationAt, withOrder } from '../engine/kinematics';
 import type { HelmOrder } from '../engine/kinematics';
+import { phaseHistory, phasesAt, recordRun, sampleAt, traceLength } from '../engine/trace';
+import type { Trace } from '../engine/trace';
 import type { FactRecord } from '../engine/types';
 import {
   pairScene,
@@ -44,6 +48,9 @@ import { useSceneLabels } from '../components/Scene';
 import { VECTOR_MINUTES, sceneVessel } from '../components/sceneVessel';
 import { SituationControls } from '../components/SituationControls';
 import { EncounterPlayer } from '../components/EncounterPlayer';
+import { PhaseHistory } from '../components/PhaseHistory';
+import { Recordings } from '../components/Recordings';
+import type { Recording } from '../components/Recordings';
 import { RolesPanel } from '../components/RolesPanel';
 import { ManoeuvreOverlay } from '../components/ManoeuvreOverlay';
 import { ManoeuvreKey, ManoeuvreLines } from '../components/ManoeuvreGuidance';
@@ -83,15 +90,20 @@ const freshRun = (from: Situation): Run => ({ from, t: 0, orders: [], playing: f
 const OPENING_RATE = 30;
 
 /**
- * The run of the encounter whose start is `start`, played in real time at
- * `rate` while it plays. A new start begins a new run.
+ * The run of the encounter whose start is `start`, or the replay of
+ * `recording`, played in real time at `rate` while it plays. A new start or
+ * recording begins a new run.
  */
-function useRun(start: Situation) {
+function useRun(situation: Situation, recording: Trace | null) {
+  const start = recording ? recording.samples[0]!.situation : situation;
   const [state, setState] = useState(() => freshRun(start));
   const [rate, setRate] = useState(OPENING_RATE);
   const run = state.from === start ? state : freshRun(start);
   if (run !== state) setState(run);
-  const length = useMemo(() => runLength(start, run.orders), [start, run.orders]);
+  const length = useMemo(
+    () => (recording ? traceLength(recording) : runLength(start, run.orders)),
+    [recording, start, run.orders],
+  );
   useEffect(() => {
     if (!run.playing) return;
     let last = performance.now();
@@ -109,8 +121,13 @@ function useRun(start: Situation) {
     return () => cancelAnimationFrame(frame);
   }, [run.playing, rate, length]);
   const played = useMemo(
-    () => (canPlay(start) ? situationAt(start, run.orders, run.t) : start),
-    [start, run.orders, run.t],
+    () =>
+      recording
+        ? sampleAt(recording, run.t)
+        : canPlay(start)
+          ? situationAt(start, run.orders, run.t)
+          : start,
+    [recording, start, run.orders, run.t],
   );
   return {
     run,
@@ -143,14 +160,18 @@ function EncounterPresets({
   situation,
   onPick,
 }: {
-  situation: Situation;
+  /** null while a recording is replayed: no preset is on */
+  situation: Situation | null;
   onPick: (s: Situation) => void;
 }) {
   const intl = useIntl();
   // a preset in fog is still the preset
   const inSight =
-    sightingOf(situation) === 'restricted' ? withRestricted(situation, false) : situation;
-  const current = ENCOUNTER_PRESETS.find((p) => sameSituation(inSight, p.situation))?.id;
+    situation && sightingOf(situation) === 'restricted'
+      ? withRestricted(situation, false)
+      : situation;
+  const current =
+    inSight && ENCOUNTER_PRESETS.find((p) => sameSituation(inSight, p.situation))?.id;
   // one radio group, as the Sandbox's gallery is: arrows, Home and End move
   return (
     <div
@@ -186,8 +207,15 @@ export function Encounters() {
   const intl = useIntl();
   const jurisdiction = useJurisdiction();
   const { situation, direct } = useSlice('encounters');
+  // a recording replays over the situation it was opened on, so a new one,
+  // from the presets or the URL, closes it
+  const [opened, setOpened] = useState<(Recording & { over: Situation }) | null>(null);
+  const recording = opened?.over === situation ? opened : null;
+  const player = useRun(situation, recording?.trace ?? null);
+  const { played, run } = player;
+  // whether the situation set up is in fog, and whether the one shown is
   const sighting = sightingOf(situation);
-  const restricted = sighting === 'restricted';
+  const restricted = sightingOf(played) === 'restricted';
   const patchApp = usePatch();
   // every change brings the derived keys along, so the record agrees with itself
   const setSituation = useCallback(
@@ -213,11 +241,15 @@ export function Encounters() {
   const pickPreset = useCallback(
     (s: Situation) => {
       setStage(null);
+      setOpened(null);
       patchApp({
-        encounters: { situation: restricted ? withRestricted(s, true) : s, direct: [] },
+        encounters: {
+          situation: sighting === 'restricted' ? withRestricted(s, true) : s,
+          direct: [],
+        },
       });
     },
-    [patchApp, restricted],
+    [patchApp, sighting],
   );
   const labels = useSceneLabels();
   const sceneLabels = useMemo(
@@ -227,15 +259,14 @@ export function Encounters() {
     }),
     [labels, intl],
   );
-  const player = useRun(situation);
-  const { played } = player;
   const scene = useMemo(() => pairScene(played), [played]);
   // a run moves the vessels, never what they are, so their lights hold
+  const ownFacts = played.self.fact;
   const ownLook = useMemo(
-    () => vesselLook(jurisdiction, situation.self.fact),
-    [jurisdiction, situation.self.fact],
+    () => vesselLook(jurisdiction, ownFacts),
+    [jurisdiction, ownFacts],
   );
-  const targetFacts = situation.other?.fact;
+  const targetFacts = played.other?.fact;
   const targetLook = useMemo(
     () => (targetFacts ? vesselLook(jurisdiction, targetFacts) : null),
     [jurisdiction, targetFacts],
@@ -249,12 +280,38 @@ export function Encounters() {
       ? { ...targetLook, heading: scene.targetHeading, speedMps: scene.targetSpeedMps }
       : null;
 
-  const encounter = useMemo(
-    () => encounterIn(jurisdiction, played),
-    [jurisdiction, played],
+  // the live run as a recording, made afresh when the start or an order
+  // changes. That is some 30 ms of engine work, so it follows a dragged
+  // control instead of holding it up, and until it has caught up the phases
+  // are read off the instant
+  const live = useMemo(
+    () =>
+      recording || restricted
+        ? null
+        : { start: situation, orders: run.orders, length: player.length },
+    [recording, restricted, situation, run.orders, player.length],
   );
-  // the wind holds still through a run, so it is read once, from the start
-  const wind = useMemo(() => windFrom(situation), [situation]);
+  const settled = useDeferredValue(live);
+  const caughtUp = settled === live;
+  const recorded = useMemo(
+    () =>
+      settled && recordRun(jurisdiction, settled.start, settled.orders, settled.length),
+    [jurisdiction, settled],
+  );
+  const trace = recording?.trace ?? (live && recorded);
+  const history = useMemo(
+    () => trace && phaseHistory(jurisdiction, trace),
+    [jurisdiction, trace],
+  );
+  const encounter = useMemo(() => {
+    const now = encounterIn(jurisdiction, played);
+    // one instant cannot show a change of heading; the run can
+    return now && history && caughtUp ? { ...now, phases: phasesAt(history, run.t) } : now;
+  }, [jurisdiction, played, history, caughtUp, run.t]);
+  // the wind holds still through a run, so it is read once, from the start; a
+  // recording states its own at each sample
+  const windAt = recording ? played : situation;
+  const wind = useMemo(() => windFrom(windAt), [windAt]);
   const guidance = useMemo(
     () => encounter && guidanceFor(jurisdiction, played, encounter, wind),
     [jurisdiction, played, encounter, wind],
@@ -272,7 +329,7 @@ export function Encounters() {
           guidance={guidance!}
           step={step}
           jurisdiction={jurisdiction}
-          lengthM={Number(situation[steps?.seat ?? 'self']?.fact['fact:length_m'] ?? 50)}
+          lengthM={Number(played[steps?.seat ?? 'self']?.fact['fact:length_m'] ?? 50)}
         />
       </RolesPanel>
       <WaterRules
@@ -307,22 +364,75 @@ export function Encounters() {
     />
   );
 
-  const presets = <EncounterPresets situation={situation} onPick={pickPreset} />;
-  const visibility = (
+  const presets = (
+    <EncounterPresets situation={recording ? null : situation} onPick={pickPreset} />
+  );
+  const recordings = (
+    <Recordings
+      jurisdiction={jurisdiction}
+      playing={recording}
+      run={live && recorded}
+      onReplay={(r) => {
+        setStage(null);
+        setOpened({ ...r, over: situation });
+      }}
+      onClose={() => {
+        setStage(null);
+        setOpened(null);
+      }}
+    />
+  );
+  const phases = history && (
+    <PhaseHistory history={history} t={run.t} length={player.length} />
+  );
+  const visibility = !recording && (
     <VisibilityControl
       sighting={sighting}
-      assumed={restricted && !statesRestricted(situation)}
+      assumed={sighting === 'restricted' && !statesRestricted(situation)}
       onRestricted={(on) => {
         setStage(null);
         setSituation(withRestricted(situation, on));
       }}
     />
   );
-  const controls = (
+  const controls = !recording && (
     <SituationControls
       situation={situation}
       direct={direct}
       onChange={change}
+    />
+  );
+  const altering = played.self.act?.['act:alter_course'];
+  const steered = !recording && !restricted && scene && canPlay(situation);
+  const playback = (recording || steered) && (
+    <EncounterPlayer
+      t={run.t}
+      length={player.length}
+      playing={run.playing}
+      rate={player.rate}
+      onPlaying={player.setPlaying}
+      onSeek={player.seek}
+      onRestart={player.restart}
+      onRate={player.setRate}
+      helm={
+        steered
+          ? {
+              heading: scene.ownHeading,
+              ordered: orderedCourse(scene.ownHeading, run.orders, run.t),
+              sog: played.self.kin?.['kin:sog_kn'] ?? 0,
+              turning:
+                altering === 'alter_course:starboard'
+                  ? 'starboard'
+                  : altering === 'alter_course:port'
+                    ? 'port'
+                    : undefined,
+              onHelm: player.helm,
+            }
+          : undefined
+      }
+      cpaM={played.pair?.geo?.['geo:cpa_m']}
+      tcpaS={played.pair?.geo?.['geo:tcpa_s']}
+      bearingRate={played.pair?.geo?.['geo:bearing_change_deg_min']}
     />
   );
   if (!scene || !own || !target)
@@ -333,6 +443,9 @@ export function Encounters() {
         <p className="panel" role="status">
           <FormattedMessage id="encounters.incomplete" />
         </p>
+        {playback}
+        {recordings}
+        {phases}
         {encounter && verdict}
         {controls}
         {drawer}
@@ -355,12 +468,10 @@ export function Encounters() {
   // θ shown is the played scene's, not the start's: the dial holds still
   // until "Start again" takes the run back to its start with no orders
   const onTheta = (t: number) => {
-    if (player.run.t > 0 || player.run.orders.length > 0) return;
+    if (recording || run.t > 0 || run.orders.length > 0) return;
     const heading = targetHeadingFor(situation, t);
     if (heading !== undefined) setSituation(withTargetHeading(situation, heading));
   };
-  const { run } = player;
-  const altering = played.self.act?.['act:alter_course'];
 
   // without sight of her there is no plan of her and nothing in the bearing
   // view: radar gives a bearing and a range, and plotting them her course
@@ -370,12 +481,15 @@ export function Encounters() {
       <div className="encounters">
         {presets}
         {visibility}
+        {playback}
+        {recordings}
         <div className="encounters-grid">
           <RadarPlot scene={scene} step={step}>
             {key}
           </RadarPlot>
           <UnseenView jurisdiction={jurisdiction} facts={scene.targetFacts} />
         </div>
+        {phases}
         {verdict}
         {controls}
         {drawer}
@@ -387,7 +501,7 @@ export function Encounters() {
       {presets}
       {visibility}
       {/* quiet while a run plays: a seek, a pause or an order reads once */}
-      <p className="encounter-readout" aria-live={player.run.playing ? 'off' : 'polite'}>
+      <p className="encounter-readout" aria-live={run.playing ? 'off' : 'polite'}>
         <FormattedMessage
           id="encounters.readout"
           values={{
@@ -398,32 +512,8 @@ export function Encounters() {
           }}
         />
       </p>
-      {canPlay(situation) && (
-        <EncounterPlayer
-          t={run.t}
-          length={player.length}
-          playing={run.playing}
-          rate={player.rate}
-          onPlaying={player.setPlaying}
-          onSeek={player.seek}
-          onRestart={player.restart}
-          onRate={player.setRate}
-          heading={scene.ownHeading}
-          ordered={orderedCourse(scene.ownHeading, run.orders, run.t)}
-          sog={played.self.kin?.['kin:sog_kn'] ?? 0}
-          turning={
-            altering === 'alter_course:starboard'
-              ? 'starboard'
-              : altering === 'alter_course:port'
-                ? 'port'
-                : undefined
-          }
-          onHelm={player.helm}
-          cpaM={scene.cpa?.cpaM}
-          tcpaS={scene.cpa?.tcpaS}
-          bearingRate={played.pair?.geo?.['geo:bearing_change_deg_min']}
-        />
-      )}
+      {playback}
+      {recordings}
       <div className="encounters-grid">
         <section className="panel encounter-plan">
           <h2>
@@ -481,6 +571,7 @@ export function Encounters() {
           />
         </section>
       </div>
+      {phases}
       {verdict}
       {controls}
       {drawer}
