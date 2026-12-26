@@ -32,7 +32,10 @@ import { EncounterQuiz } from './EncounterQuiz';
 import { isEncounterKind } from '../engine/encounterQuiz';
 import { RuleParagraphs } from '../components/RuleParagraphs';
 import { QUIZ_MODES } from '../state/urlState';
-import { usePatch, useJurisdiction, useSlice } from '../state/store';
+import { usePatch, useJurisdiction, useSituation, useSlice } from '../state/store';
+import { BoatFilter } from '../components/MyBoat';
+import { boatFactsOf, boatNameFor, boatScenarios, boatSituationOf } from '../engine/myBoat';
+import { useMyBoats, usePickedName } from '../state/myBoats';
 import { bearingLabel } from 'nav-wright';
 import type { QuizView } from '../state/urlState';
 import type { Display, FactRecord } from '../engine/types';
@@ -137,6 +140,8 @@ function ProgressPanel({
     .filter(([, t]) => t.wrong > 0)
     .sort((a, b) => b[1].wrong - a[1].wrong)
     .slice(0, 5);
+  const boats = useMyBoats();
+  const pickedName = usePickedName();
   const download = () => {
     const url = URL.createObjectURL(
       new Blob([exportProgress(progress)], { type: 'application/json' }),
@@ -167,14 +172,29 @@ function ProgressPanel({
         </p>
       ) : (
         <ul>
-          {rows.map(([name, t]) => (
-            <li key={name}>
-              <FormattedMessage
-                id="quiz.progress.row"
-                values={{ name, right: t.right, wrong: t.wrong }}
-              />
-            </li>
-          ))}
+          {rows.map(([name, t]) => {
+            // her scenarios are keyed by a storage name; show her and her situation instead
+            const mine = boatSituationOf(name);
+            const her = boatFactsOf(name);
+            const shown =
+              mine && her
+                ? intl.formatMessage(
+                    { id: 'quiz.progress.myBoat' },
+                    {
+                      vessel: boatNameFor(boats, her, pickedName) ?? describeFacts(intl, her),
+                      situation: intl.formatMessage({ id: `myBoat.situation.${mine}` }),
+                    },
+                  )
+                : name;
+            return (
+              <li key={name}>
+                <FormattedMessage
+                  id="quiz.progress.row"
+                  values={{ name: shown, right: t.right, wrong: t.wrong }}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       <div className="chips">
@@ -235,7 +255,7 @@ function LightQuiz() {
 
   // a new question by any route (back/forward, an edited link, the
   // jurisdiction switcher) starts unanswered
-  useEffect(clearAnswer, [seed, way, jurisdiction, quizDifficulty]);
+  useEffect(clearAnswer, [seed, way, jurisdiction, quizDifficulty, quiz.mine]);
 
   const rules = useMemo(() => rulesInPool(jurisdiction), [jurisdiction]);
 
@@ -244,10 +264,21 @@ function LightQuiz() {
     mode === 'drill' ? drillDifficulty(jurisdiction, rule, quizDifficulty) : quizDifficulty;
   const level = askAt(quizRule);
 
-  const question: QuizQuestion = useMemo(
-    () => questionFor(seed, way, jurisdiction, level),
-    [seed, way, jurisdiction, level],
-  );
+  // my boat: her own situations, not the fixtures; a drill keeps to its rule
+  const { facts } = useSituation();
+  const mine = quiz.mine && mode !== 'drill';
+  const pool = useMemo(() => (mine ? boatScenarios(facts) : undefined), [mine, facts]);
+
+  // a boat whose situations make no question at all asks about every vessel
+  // rather than leaving the quiz blank, and the filter says so
+  const { question, notHers } = useMemo((): { question: QuizQuestion; notHers: boolean } => {
+    try {
+      return { question: questionFor(seed, way, jurisdiction, level, pool), notHers: false };
+    } catch (e) {
+      if (!pool) throw e;
+      return { question: questionFor(seed, way, jurisdiction, level), notHers: true };
+    }
+  }, [seed, way, jurisdiction, level, pool]);
 
   const unlawful = question.kind === 'reverse' ? question.unlawful : undefined;
   const judgedRight = judgement !== null && judgement === !unlawful;
@@ -417,7 +448,23 @@ function LightQuiz() {
               ))}
             </select>
           )}
+          {mode !== 'drill' && (
+            <BoatFilter
+              mine={quiz.mine}
+              onMine={(m) => {
+                clearAnswer();
+                exam.clear();
+                setScore({ right: 0, total: 0 });
+                patch({ mine: m, n: 1 });
+              }}
+            />
+          )}
         </QuizModes>
+        {notHers && (
+          <p role="status" className="elim" data-testid="quiz-not-hers">
+            <FormattedMessage id="quiz.myBoat.none" />
+          </p>
+        )}
         <div className="theta-control">
           <label htmlFor="quiz-difficulty">
             <FormattedMessage id="quiz.difficulty.label" />

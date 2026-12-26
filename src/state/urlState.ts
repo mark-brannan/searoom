@@ -40,6 +40,7 @@ export type Mode =
   | 'rules'
   | 'sound'
   | 'vessels'
+  | 'sheet'
   | 'encounters';
 // 'profile' is unwired from the Sandbox (refs #218); the type keeps its code compiling.
 export type View = 'profile' | 'model' | 'plan';
@@ -87,6 +88,8 @@ export interface QuizView {
   rule: string;
   /** Difficulty; a new run starts on easy. */
   difficulty: QuizDifficulty;
+  /** Ask only about the vessel in the fact record, in her own situations (my boat). */
+  mine: boolean;
 }
 
 /** The Encounters mode's state: the two-vessel situation record in view. */
@@ -198,6 +201,7 @@ export const DEFAULT_QUIZ: QuizView = {
   mode: 'practice',
   rule: '',
   difficulty: 'easy',
+  mine: false,
 };
 
 export const DEFAULT_RULES: RulesView = { path: null };
@@ -599,6 +603,7 @@ export function serialize(state: AppState): string {
     if (q.mode !== 'practice') params.set('qm', q.mode);
     if (q.rule) params.set('qr', q.rule);
     if (q.difficulty !== 'easy') params.set('qd', q.difficulty);
+    if (q.mine) params.set('qb', '1');
     if (q.seed !== 1 || q.n !== 1) path = `/quiz/${q.seed}/${q.n}`;
   }
   const q = params.toString();
@@ -630,6 +635,7 @@ export function deserialize(hash: string): AppState {
     'rules',
     'sound',
     'vessels',
+    'sheet',
     'encounters',
   ];
   if (segments[0] && (modes as string[]).includes(segments[0])) {
@@ -720,5 +726,6 @@ export function deserialize(hash: string): AppState {
   if (qr && /^\d{1,2}$/.test(qr)) quiz.rule = qr;
   const qd = params.get('qd');
   if (qd === 'medium' || qd === 'hard' || qd === 'extreme') quiz.difficulty = qd;
+  if (params.get('qb') === '1') quiz.mine = true;
   return state;
 }

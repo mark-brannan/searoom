@@ -342,6 +342,8 @@ if ((await recordings.waitFor({ timeout: 5000 }).then(() => true, () => false)))
   await page.locator('#encounter-time').fill('300');
   const scripted = await phases();
   await page.locator('[data-close-trace]').click();
+  // the live run is recorded on a deferred render: its phases and Save arrive together
+  await page.locator('[data-save-trace]').waitFor();
   await page.locator('#encounter-time').fill('300');
   const live = await phases();
   const [download] = await Promise.all([
