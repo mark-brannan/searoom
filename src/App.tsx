@@ -55,6 +55,10 @@ const Sheet = lazy(() =>
   import('./modes/Sheet').then((m) => ({ default: m.Sheet })),
 );
 
+const Aspect = lazy(() =>
+  import('./modes/Aspect').then((m) => ({ default: m.Aspect })),
+);
+
 const Vessels = lazy(() =>
   import('./modes/Vessels').then((m) => ({ default: m.Vessels })),
 );
@@ -94,6 +98,8 @@ export function App() {
         return <Rules />;
       case 'sound':
         return <Sound />;
+      case 'aspect':
+        return <Aspect />;
       case 'vessels':
         return <Vessels />;
       case 'sheet':

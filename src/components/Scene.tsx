@@ -225,6 +225,7 @@ function MiniBearing({
   theta,
   sky,
   drag,
+  hideBearing,
   hull = selectHull(facts),
 }: {
   facts: FactRecord;
@@ -232,6 +233,7 @@ function MiniBearing({
   theta: number;
   sky?: number;
   drag?: HTMLAttributes<SVGSVGElement>;
+  hideBearing?: boolean;
   hull?: Hull;
 }) {
   const text = useSceneText();
@@ -241,7 +243,9 @@ function MiniBearing({
       viewBox="0 0 440 240"
       className={`scene-svg scene-svg-black${drag ? ' grab' : ''}`}
       role="img"
-      aria-label={text.seen(placed, theta)}
+      aria-label={
+        hideBearing ? text.lightsAlone(placed, theta) : text.seen(placed, theta)
+      }
       {...drag}
     >
       <rect
@@ -326,6 +330,9 @@ export type SceneProps =
       /** 'mini' only: draw on this hull rather than the one `facts` selects,
        * so a quiz's options share the asked vessel's silhouette */
       hull?: Hull;
+      /** 'mini' with view 'model' only: leave θ and the aspect out of the
+       * card's text equivalent, where they are the answer */
+      hideBearing?: boolean;
     }
   | {
       /** lights as a learner saw them, before any vessel explains them */
@@ -345,6 +352,7 @@ export function Scene(props: SceneProps) {
     onChange,
     views = ALL_VIEWS,
     hull,
+    hideBearing,
   } = props;
   if (props.presentation === 'mini')
     return settings.view === 'model' ? (
@@ -353,6 +361,7 @@ export function Scene(props: SceneProps) {
         lights={lights}
         theta={settings.theta}
         hull={hull}
+        hideBearing={hideBearing}
       />
     ) : (
       <MiniProfile

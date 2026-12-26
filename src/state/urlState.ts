@@ -37,6 +37,7 @@ export type Mode =
   | 'identify'
   | 'quiz'
   | 'flashcards'
+  | 'aspect'
   | 'rules'
   | 'sound'
   | 'vessels'
@@ -632,6 +633,7 @@ export function deserialize(hash: string): AppState {
     'identify',
     'quiz',
     'flashcards',
+    'aspect',
     'rules',
     'sound',
     'vessels',
