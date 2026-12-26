@@ -9,6 +9,7 @@
     "dev": "vite",
     "prebuild": "node scripts/copy-rule-images.mjs",
     "build": "tsc -b && vite build",
+    "postbuild": "vite build --config vite.review.config.ts || { [ -n \"$PACK_OPTIONAL\" ] && echo '::warning::the expert review pack did not build'; }",
     "predev": "node scripts/copy-rule-images.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",
@@ -18,6 +19,7 @@
     "goldens": "node scripts/goldens.mjs check",
     "goldens:update": "node scripts/goldens.mjs update",
     "review-pack": "node scripts/fi-review-pack.mjs",
+    "expert-pack": "node scripts/expert-review-pack.mjs",
     "try-it": "node scripts/try-it.mjs"
   },
   "dependencies": {
