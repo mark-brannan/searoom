@@ -5,6 +5,7 @@ import {
   DEFAULT_FACTS,
   DEFAULT_STATE,
   MAX_TILT,
+  QUIZ_DIRECTIONS,
   defaultCorpusFor,
   deserialize,
   serialize,
@@ -38,12 +39,25 @@ describe('URL state round-trip', () => {
         sky: 40,
         bearingAside: false,
         drawer: true,
+        compare: 'us/inland',
       },
       signpost: 'eu-cevni',
       locale: 'fi',
       corpus: 'intl@2016.es.boe',
     });
     expect(deserialize(serialize(state))).toEqual(state);
+  });
+
+  it('names a second jurisdiction to compare in one key, off when empty or unknown', () => {
+    expect(serialize(DEFAULT_STATE)).not.toContain('cmp=');
+    expect(deserialize('#/sandbox?cmp=us%2Finland').sandbox.compare).toBe('us/inland');
+    expect(deserialize('#/sandbox?cmp=narnia').sandbox.compare).toBe('');
+    expect(
+      deserialize('#/sandbox?j=us%2Finland&cmp=us%2Finland').sandbox.compare,
+    ).toBe('');
+    expect(serialize(stateWith({ sandbox: { compare: 'us/inland' } }))).toContain(
+      'cmp=us%2Finland',
+    );
   });
 
   it('opens on the 3D view, black sky, hull plain to see, unless the URL says otherwise', () => {
@@ -146,20 +160,9 @@ describe('URL state round-trip', () => {
     expect(deserialize('#/sandbox?view=bogus').sandbox.view).toBe(DEFAULT_STATE.sandbox.view);
   });
 
-  it('round-trips Benchy in place of her own model, and leaves it off by default', () => {
-    const state = stateWith({ sandbox: { benchy: true } });
+  it('round-trips Benchy as a mesh', () => {
+    const state = stateWith({ sandbox: { mesh: '3dbenchy-lowpoly.glb' } });
     expect(deserialize(serialize(state))).toEqual(state);
-    expect(deserialize('#/sandbox?benchy=1').sandbox.benchy).toBe(true);
-    expect(deserialize(serialize(DEFAULT_STATE)).sandbox.benchy).toBe(false);
-    expect(deserialize('#/sandbox?benchy=0').sandbox.benchy).toBe(false);
-    expect(deserialize('#/sandbox?bn=1').sandbox.benchy).toBe(false);
-  });
-
-  it('reads a view=benchy link as the 3D view with Benchy on', () => {
-    const state = deserialize('#/sandbox?view=benchy&tl=30');
-    expect(state.sandbox.view).toBe('model');
-    expect(state.sandbox.benchy).toBe(true);
-    expect(state.sandbox.tilt).toBe(30);
   });
 
   it('round-trips the 3D view with its camera and night settings', () => {
@@ -219,6 +222,13 @@ describe('readable routes (#107)', () => {
     expect([s.mode, s.quiz.seed, s.quiz.n, s.quiz.direction]).toEqual(['quiz', 7, 3, 'reverse']);
     expect(serialize(s)).toMatch(/^#\/quiz\/7\/3\?.*dir=reverse/);
     expect(deserialize(serialize(s))).toEqual(s);
+  });
+  it.each(QUIZ_DIRECTIONS)('a link opens the quiz %s', (direction) => {
+    const s = stateWith({ mode: 'quiz', quiz: { seed: 7, n: 3, direction } });
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+  it('an unknown quiz direction opens the first', () => {
+    expect(deserialize('#/quiz?dir=sideways').quiz.direction).toBe('forward');
   });
   it('bare #/quiz keeps working', () => {
     const s = deserialize('#/quiz');
@@ -346,6 +356,72 @@ describe('a seaplane in the URL (#90)', () => {
     const hash = serialize(state);
     expect(hash).toMatch(/[?&]sea=1/);
     expect(deserialize(hash)).toEqual(state);
+  });
+});
+
+describe('a seaplane under sail or oars in the URL', () => {
+  it('drops sea=1 when propulsion is not power', () => {
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=oars&sea=1').facts['fact:seaplane']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=sail&sea=1').facts['fact:propulsion']).toBe('propulsion:sail');
+  });
+  it('keeps sea=1 under power', () => {
+    expect(deserialize('#/sandbox?p=power&sea=1').facts['fact:seaplane']).toBe(true);
+  });
+});
+
+describe('the time of day in the URL (#85)', () => {
+  const trawler = {
+    'fact:propulsion': 'propulsion:power',
+    'fact:activity': 'activity:trawling',
+    'fact:position': 'position:underway',
+    'fact:making_way': true,
+    'fact:length_m': 30,
+  } as const;
+
+  it('round-trips fact:time as t=day, and night is the record without it', () => {
+    const day = stateWith({ facts: { ...DEFAULT_FACTS, 'fact:time': 'time:day' } });
+    const hash = serialize(day);
+    expect(hash).toMatch(/[?&]t=day/);
+    expect(deserialize(hash)).toEqual(day);
+    expect(serialize(DEFAULT_STATE)).not.toMatch(/[?&]t=/);
+    expect(deserialize('#/sandbox?t=dusk').facts['fact:time']).toBeUndefined();
+  });
+
+  it('keeps a preset alias by day, with t beside it', () => {
+    const state = stateWith({ facts: { ...trawler, 'fact:time': 'time:day' } });
+    const hash = serialize(state);
+    expect(hash).toBe('#/sandbox/trawler?t=day');
+    expect(deserialize(hash)).toEqual(state);
+  });
+
+  it('round-trips the facts that gate a day shape (25(e), 24(g), 27(e))', () => {
+    for (const [param, fact, facts] of [
+      ['msl', 'fact:motorsailing', { ...trawler, 'fact:activity': 'activity:none' }],
+      ['psub', 'fact:partly_submerged', { ...trawler, 'fact:activity': 'activity:being_towed' }],
+      ['fdi', 'fact:full_display_impracticable', { ...trawler, 'fact:activity': 'activity:diving' }],
+    ] as const) {
+      const state = stateWith({ facts: { ...facts, [fact]: true } });
+      const hash = serialize(state);
+      expect(hash, param).toMatch(new RegExp(`[?&]${param}=1`));
+      expect(deserialize(hash), param).toEqual(state);
+    }
+  });
+
+  it('drops msl=1 when propulsion is not power, as sea=1 is', () => {
+    expect(deserialize('#/sandbox?p=sail&msl=1').facts['fact:motorsailing']).toBeUndefined();
+    expect(deserialize('#/sandbox?p=power&msl=1').facts['fact:motorsailing']).toBe(true);
+  });
+
+  it('drops a gated fact where no control shows it', () => {
+    const f = (q: string) => deserialize(`#/sandbox?${q}`).facts;
+    expect(f('p=power&pos=anchored&msl=1')['fact:motorsailing']).toBeUndefined();
+    expect(f('a=towing&psub=1')['fact:partly_submerged']).toBeUndefined();
+    expect(f('a=none&fdi=1')['fact:full_display_impracticable']).toBeUndefined();
+    expect(f('a=being_towed&psub=1')['fact:partly_submerged']).toBe(true);
+    expect(f('a=diving&fdi=1')['fact:full_display_impracticable']).toBe(true);
+    // a preset's record is the gate a refining param is checked against
+    expect(deserialize('#/sandbox/anchor?msl=1').facts['fact:motorsailing']).toBeUndefined();
   });
 });
 

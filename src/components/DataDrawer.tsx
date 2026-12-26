@@ -9,26 +9,37 @@ import { corpusHandle } from '../data/corpusText';
 import { useCorpus } from '../state/corpusContext';
 import type { DisplayEvaluation, FactRecord } from '../engine/types';
 
+/** One raw record the drawer prints: its heading's message id and the value. */
+export interface DrawerRecord {
+  titleId: string;
+  value: unknown;
+}
+
+/** The Sandbox's records: the fact record and the entries that applied. */
+export function displayRecords(evaln: DisplayEvaluation, facts: FactRecord): DrawerRecord[] {
+  return [
+    { titleId: 'drawer.factRecord', value: facts },
+    { titleId: 'drawer.applied', value: evaln.applied.map((id) => entryById.get(id)) },
+  ];
+}
+
 export function DataDrawer({
-  evaln,
-  facts,
+  records,
   jurisdiction,
   open,
   onOpen,
 }: {
-  evaln: DisplayEvaluation;
-  facts: FactRecord;
+  records: DrawerRecord[];
   jurisdiction: string;
-  open: boolean;
-  onOpen: (open: boolean) => void;
+  open?: boolean;
+  onOpen?: (open: boolean) => void;
 }) {
-  const applied = evaln.applied.map((id) => entryById.get(id));
   const corpus = useCorpus();
   return (
     <div className="panel drawer">
       <details
         open={open}
-        onToggle={(e) => onOpen((e.target as HTMLDetailsElement).open)}
+        onToggle={(e) => onOpen?.((e.target as HTMLDetailsElement).open)}
       >
         <summary>
           <FormattedMessage id="drawer.title" />
@@ -50,14 +61,14 @@ export function DataDrawer({
             }}
           />
         </p>
-        <h3>
-          <FormattedMessage id="drawer.factRecord" />
-        </h3>
-        <pre>{JSON.stringify(facts, null, 1)}</pre>
-        <h3>
-          <FormattedMessage id="drawer.applied" />
-        </h3>
-        <pre>{JSON.stringify(applied, null, 1)}</pre>
+        {records.map((r) => (
+          <section key={r.titleId}>
+            <h3>
+              <FormattedMessage id={r.titleId} />
+            </h3>
+            <pre>{JSON.stringify(r.value, null, 1)}</pre>
+          </section>
+        ))}
       </details>
     </div>
   );

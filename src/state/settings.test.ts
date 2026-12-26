@@ -34,6 +34,12 @@ describe('settings persistence', () => {
     expect(loadSettings()).toEqual({ locale: 'fi', jurisdiction: other });
   });
 
+  it('keeps the stored locale when a pseudo link sets en-XA', () => {
+    saveSettings({ locale: 'fi', jurisdiction: other });
+    saveSettings({ locale: 'en-XA', jurisdiction: other });
+    expect(loadSettings().locale).toBe('fi');
+  });
+
   it('fills what the URL leaves out', () => {
     saveSettings({ locale: 'fi', jurisdiction: other });
     const s = stateFromHash('');
@@ -60,6 +66,14 @@ describe('settings persistence', () => {
     const s = stateFromHash('#/sandbox?loc=en&j=intl');
     expect(s.locale).toBe('en');
     expect(s.jurisdiction).toBe('intl');
+  });
+
+  it('opens a bare visit by day when day is the stored default; a link names its own time', () => {
+    saveSettings({ dayNight: 'day' });
+    expect(stateFromHash('').facts['fact:time']).toBe('time:day');
+    expect(stateFromHash('#/sandbox/trawler').facts['fact:time']).toBeUndefined();
+    saveSettings({ dayNight: 'night' });
+    expect(stateFromHash('').facts['fact:time']).toBeUndefined();
   });
 
   it('round-trips all six and merges partial saves', () => {

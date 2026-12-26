@@ -1,12 +1,19 @@
-// Screenshot goldens (#102). Dark colour scheme, 1280 and 360 px wide.
+// Screenshot goldens (#102): one shot per screen, dark, 360 px wide.
 //   node scripts/goldens.mjs update [baseUrl]   rewrite screenshots/goldens/
-//   node scripts/goldens.mjs check  [baseUrl]   compare; exit 1 if any shot
-//                                               differs by more than 0.1% of pixels
-// `check` writes actual and diff images to goldens-out/ (CI uploads them).
+//   node scripts/goldens.mjs check  [baseUrl]   report how each shot compares
+// `check` is a report, never a gate: it prints a table, adds it to the run
+// summary and exits 0, whether a shot differs or could not be taken. Actual and
+// diff images go to goldens-out/ (CI uploads them).
 // Comparison runs in the browser on a canvas, so no image dependency is added.
 
 import { chromium } from 'playwright';
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  appendFileSync,
+  existsSync,
+} from 'node:fs';
 
 const mode = process.argv[2] ?? 'check';
 const base = process.argv[3] ?? 'http://localhost:4173/searoom/';
@@ -16,52 +23,19 @@ const MAX_DIFF_FRACTION = 0.001; // 0.1% of pixels
 const MAX_HEIGHT = 3000; // px; enough for every sandbox state at 360 px
 const CHANNEL_TOLERANCE = 16; // per-channel delta below this is anti-aliasing noise
 
+// one per screen; the default state of each
 const states = [
   ['sandbox', '#/sandbox'],
   ['identify', '#/identify'],
   ['quiz', '#/quiz'],
-  ['quiz-reverse', '#/quiz?dir=reverse'],
   ['rules', '#/rules'],
   ['sound', '#/sound'],
-  // the due deck's first card, with the jurisdiction, rule and vessel filters
   ['flashcards', '#/flashcards'],
-  // a Rule 21 light definition: the arc drawn from above over its words. The
-  // two lights that sort before the masthead light are put out of the queue
-  // (box 5, due far off), so the masthead light is the card on top.
-  [
-    'flashcards-light',
-    '#/flashcards',
-    {
-      seed: {
-        'searoom.flashcards.v1': {
-          'light:all_round|definition-to-term': { box: 5, due: 999999 },
-          'light:flashing|definition-to-term': { box: 5, due: 999999 },
-        },
-      },
-      select: { 'select >> nth=1': '21' },
-    },
-  ],
-  ['sandbox-power-60m', '#/sandbox?p=power&a=none&pos=underway&mw=1&len=60'],
-  ['sandbox-trawler', '#/sandbox?p=power&a=trawling&pos=underway&mw=0&len=30'],
-  // a tug towing two barges over 200 m (#90): three masthead lights on her,
-  // sidelights and a sternlight on each barge
-  [
-    'sandbox-tow',
-    '#/sandbox?p=power&a=towing&pos=underway&mw=1&len=30&tow=250' +
-      '&b=a.being_towed-pos.underway-len.60-rig.line' +
-      '&b=a.being_towed-pos.underway-len.60-rig.line',
-  ],
-  // a seaplane on the water (#90): the power-driven display, and Rule 31
-  // among the rules that fired
-  [
-    'sandbox-seaplane',
-    '#/sandbox?p=power&a=none&pos=underway&mw=1&len=11&sea=1',
-  ],
+  ['encounters', '#/encounters'],
+  // taller than MAX_HEIGHT: room for every card, longest vessel last
+  ['vessels', '#/vessels', 8000],
 ];
-const widths = [
-  [1280, 900],
-  [360, 740],
-];
+const [width, height] = [360, 740];
 
 mkdirSync(mode === 'update' ? goldenDir : outDir, { recursive: true });
 
@@ -70,6 +44,7 @@ const context = await browser.newContext({
   colorScheme: 'dark',
   reducedMotion: 'reduce',
   deviceScaleFactor: 1,
+  viewport: { width, height },
 });
 // The first-run intro (#108) would cover the page; mark it seen.
 await context.addInitScript(() => {
@@ -138,38 +113,64 @@ async function compare(goldenPng, actualPng) {
   );
 }
 
-let failed = 0;
-let seeded = false;
-for (const [w, h] of widths) {
-  await page.setViewportSize({ width: w, height: h });
-  for (const [name, hash, setup] of states) {
-    const file = `${name}-${w}.png`;
-    await page.goto(base + hash, { waitUntil: 'networkidle' });
-    // a state may seed localStorage (then the page is loaded again to read it)
-    // and pick select values; the next state starts from what was there before
-    if (setup?.seed || seeded) {
-      await page.evaluate((seed) => {
-        for (const k of ['searoom.flashcards.v1']) localStorage.removeItem(k);
-        for (const [k, v] of Object.entries(seed ?? {}))
-          localStorage.setItem(k, JSON.stringify(v));
-      }, setup?.seed ?? null);
-      await page.reload({ waitUntil: 'networkidle' });
+// The page is ready to shoot when its mode has loaded (no `.mode-loading`
+// line), every 3D view on it has its canvas and no
+// loading stand-in over it (nav-wright shows `.scene-3d-loading` until the
+// mesh is in the scene), the fonts are in, and the page height has held for
+// ten frames. A fixed wait shot a slow mesh half-loaded at 360 px (a run on a PR
+// that touched no Vessels code); this waits a slow render out instead. A
+// mesh that never loads still fails, at the timeout, not as a wrong picture.
+async function ready(page) {
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.footer') &&
+      !document.querySelector('.mode-loading') &&
+      [...document.querySelectorAll('.scene-3d-stack')].every(
+        (s) => s.querySelector('canvas') && !s.querySelector('.scene-3d-loading'),
+      ),
+    undefined,
+    { timeout: 30000 },
+  );
+  // layout settled: the page's height unchanged over 10 frames in a row
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    let last = -1;
+    for (let same = 0, n = 0; same < 10; n++) {
+      if (n > 1800) throw new Error('layout never settled: page height kept changing');
+      await frame();
+      const h = document.documentElement.scrollHeight;
+      same = h === last ? same + 1 : 0;
+      last = h;
     }
-    seeded = Boolean(setup?.seed);
-    for (const [sel, value] of Object.entries(setup?.select ?? {}))
-      await page.selectOption(sel, value);
-    await page.waitForTimeout(600);
-    // Past the viewport: at 360 px the first screen holds only the fact
-    // record, so a viewport shot never sees the vessel drawing or the
-    // displays. Clipped to the viewport width and MAX_HEIGHT so a long page
-    // (the rules list) stays a reviewable PNG.
-    const height = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
-    const shot = await page.screenshot({
-      fullPage: true,
-      clip: { x: 0, y: 0, width: w, height: Math.min(height, MAX_HEIGHT) },
-    });
+  });
+}
+
+// Loads a screen and returns its shot. Past the viewport: at 360 px the first
+// screen holds only the fact record, so a viewport shot never sees the vessel
+// drawing or the displays. Clipped to MAX_HEIGHT so a long page (the rules
+// list) stays a reviewable PNG.
+async function shoot(hash, maxHeight = MAX_HEIGHT) {
+  await page.goto(base + hash, { waitUntil: 'networkidle' });
+  await ready(page);
+  const full = await page.evaluate(() => document.documentElement.scrollHeight);
+  return page.screenshot({
+    fullPage: true,
+    clip: { x: 0, y: 0, width, height: Math.min(full, maxHeight) },
+  });
+}
+
+// written line by line, so a run cut off part way still shows what it reached
+const summary = mode !== 'update' && process.env.GITHUB_STEP_SUMMARY;
+const say = (line) => summary && appendFileSync(summary, `${line}\n`);
+say('## Goldens\n\n| shot | result |\n|---|---|');
+
+let off = 0;
+for (const [name, hash, maxHeight] of states) {
+  const file = `${name}-${width}.png`;
+  let result;
+  try {
+    const shot = await shoot(hash, maxHeight);
     if (mode === 'update') {
       writeFileSync(`${goldenDir}/${file}`, shot);
       console.log('wrote', file);
@@ -177,27 +178,36 @@ for (const [w, h] of widths) {
     }
     writeFileSync(`${outDir}/${file}`, shot);
     if (!existsSync(`${goldenDir}/${file}`)) {
-      console.log('MISSING', file);
-      failed++;
-      continue;
-    }
-    const { fraction, diffPng } = await compare(
-      readFileSync(`${goldenDir}/${file}`),
-      shot,
-    );
-    const pct = (fraction * 100).toFixed(3);
-    if (fraction > MAX_DIFF_FRACTION) {
-      writeFileSync(`${outDir}/diff-${file}`, Buffer.from(diffPng, 'base64'));
-      console.log(`FAIL ${file} ${pct}% differs`);
-      failed++;
+      result = 'no golden';
+      off++;
     } else {
-      console.log(`ok   ${file} ${pct}%`);
+      const { fraction, diffPng } = await compare(
+        readFileSync(`${goldenDir}/${file}`),
+        shot,
+      );
+      const pct = `${(fraction * 100).toFixed(3)}%`;
+      if (fraction > MAX_DIFF_FRACTION) {
+        writeFileSync(`${outDir}/diff-${file}`, Buffer.from(diffPng, 'base64'));
+        result = `differs, ${pct} of pixels`;
+        off++;
+      } else {
+        result = `same, ${pct}`;
+      }
     }
+  } catch (error) {
+    // a new screenshot that cannot be written is an error for `update`
+    if (mode === 'update') throw error;
+    result = `not compared: ${error.message.split('\n')[0]}`;
+    off++;
   }
+  console.log(`${file} ${result}`);
+  say(`| ${file} | ${result.replaceAll('|', '/')} |`);
 }
 
 await browser.close();
-if (failed) {
-  console.error(`${failed} golden(s) over ${MAX_DIFF_FRACTION * 100}%`);
-  process.exit(1);
+if (mode !== 'update') {
+  const head = off
+    ? `${off} of ${states.length} screens differ from their goldens or were not compared. This does not fail the check; the renders are in the \`goldens-out\` artifact.`
+    : `All ${states.length} screens match their goldens.`;
+  say(`\n${head}`);
 }

@@ -70,8 +70,11 @@ let snapshot: Settings | null = null;
  */
 export function saveSettings(s: Settings): void {
   const next: Settings = { ...(snapshot ?? loadSettings()) };
-  for (const [k, v] of Object.entries(s))
-    if (v !== undefined) (next as Record<string, unknown>)[k] = v;
+  for (const [k, v] of Object.entries(s)) {
+    // a URL-only locale (en-XA, an unknown code) is not a preference to keep
+    if (v === undefined || (k === 'locale' && !(v in catalogs))) continue;
+    (next as Record<string, unknown>)[k] = v;
+  }
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
   } catch {
@@ -121,6 +124,9 @@ export function stateFromHash(
     state.sandbox.mesh = pickInitialMesh(state.facts, rand);
   if (hash.replace(/^#/, '') !== '') return state;
   if (stored.locale) state.locale = stored.locale;
+  // the stored default time starts the visit; a link always names its own
+  if (stored.dayNight === 'day')
+    state.facts = { ...state.facts, 'fact:time': 'time:day' };
   if (stored.jurisdiction || stored.corpus) {
     // a stored jurisdiction brings its reference corpus unless a stored corpus
     // of that jurisdiction is named; one of another jurisdiction is dropped

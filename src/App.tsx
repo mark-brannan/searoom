@@ -8,9 +8,15 @@ import {
 } from 'react';
 import { FormattedMessage, IntlProvider } from 'react-intl';
 import fi from './i18n/fi.json';
-import { catalogs } from './i18n';
+import { PSEUDO_LOCALE, catalogs, pseudoCatalog } from './i18n';
 import { DEFAULT_STATE } from './state/urlState';
-import { startSync, useMode, usePrefs, useJurisdiction } from './state/store';
+import {
+  startSync,
+  useMode,
+  usePrefs,
+  useJurisdiction,
+  useSandboxDay,
+} from './state/store';
 import { Header } from './components/Header';
 import { SettingsSheet } from './components/SettingsSheet';
 import { reducesMotion, useSettings } from './state/settings';
@@ -52,19 +58,27 @@ const Aspect = lazy(() =>
 const Vessels = lazy(() =>
   import('./modes/Vessels').then((m) => ({ default: m.Vessels })),
 );
+const Encounters = lazy(() =>
+  import('./modes/Encounters').then((m) => ({ default: m.Encounters })),
+);
 
 export function App() {
   const mode = useMode();
   const { locale: uiLocale, corpus, signpost } = usePrefs();
   const jurisdiction = useJurisdiction();
+  const day = useSandboxDay();
   const layout = useVariant('layout');
   useEffect(() => startSync(), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   useMotionPreference(useSettings().motion);
 
+  const pseudo = uiLocale === PSEUDO_LOCALE;
   const locale = uiLocale === 'fi' ? 'fi' : 'en';
-  const messages = catalogs[locale];
+  const messages = useMemo(
+    () => (pseudo ? pseudoCatalog() : catalogs[locale]),
+    [pseudo, locale],
+  );
 
   const body = useMemo(() => {
     switch (mode) {
@@ -84,14 +98,14 @@ export function App() {
         return <Aspect />;
       case 'vessels':
         return <Vessels />;
+      case 'encounters':
+        return <Encounters />;
     }
   }, [mode]);
 
   return (
     <IntlProvider locale={locale} messages={messages} defaultLocale="en">
-      <CorpusContext.Provider
-        value={corpusIn(jurisdiction, corpus).id}
-      >
+      <CorpusContext.Provider value={corpusIn(jurisdiction, corpus).id}>
         <div className="app">
           <Header onSettings={() => setSettingsOpen(true)} />
           {locale === 'fi' && (
@@ -120,6 +134,7 @@ export function App() {
                   engine: engineVersion,
                   navWright: navWrightVersion,
                   jurisdiction: jurisdiction,
+                  time: day ? 'day' : 'night',
                 }}
               />
             </span>
@@ -147,7 +162,9 @@ export function App() {
               </span>
             )}
           </footer>
-          {mode === 'sandbox' && !signpost && !settingsOpen && <FirstRunIntro />}
+          {mode === 'sandbox' && !signpost && !settingsOpen && (
+            <FirstRunIntro />
+          )}
           {settingsOpen && (
             <SettingsSheet onClose={closeSettings} covered={!!signpost} />
           )}

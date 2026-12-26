@@ -7,17 +7,20 @@ const MODES: Mode[] = [
   'identify',
   'quiz',
   'flashcards',
-  'aspect',
   'rules',
   'sound',
   'vessels',
+  'encounters',
 ];
 
 /** One row: the mark, the mode tabs, the settings button (#105). On a phone
  * the tabs are a bar along the bottom and the row keeps the mark and the
  * settings button (#104); the stylesheet moves them. */
 export function Header({ onSettings }: { onSettings: () => void }) {
-  const mode = useMode();
+  const current = useMode();
+  // the aspect trainer opens from the Quiz's picker: a ninth tab would not fit
+  // a 360 px bar at 44 px each
+  const mode = current === 'aspect' ? 'quiz' : current;
   const setMode = useApp((s) => s.setMode);
   const intl = useIntl();
   return (

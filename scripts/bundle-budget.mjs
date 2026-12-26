@@ -11,10 +11,36 @@ import { gzipSync } from 'node:zlib';
 // Re-measured 536055 B at those pins. It also carries the tow and
 // pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
 // it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
-// the arc drawing (#117, +1734 B, measured 569252 B). The aspect trainer
-// (#120) adds its lazy chunk and the v2 progress store (+3756 B, measured
-// 573008 B).
-const CEILING = { main: 125757, total: 575000 };
+// the arc drawing (#117, +1734 B, measured 569252 B). And the Encounters mode
+// (#91, +5402 B over main's 569119 B: nav-wright's pair scene, the mode's
+// chunk, and the situation codec and presets the URL state reads; measured
+// 574521 B). And the situation controls (#95, +5358 B: the panel, the
+// derived geometry and its catalog strings in both languages; measured
+// 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
+// placement and its Annex I sizing, measured 586275 B). And the roles panel
+// (#128, +7253 B over main's 586275 B: the verdict, the conduct strip,
+// the elimination and the compliance verb it reads phases from, with their
+// strings in both languages; measured 593528 B). And the Rules reference's
+// day-shape figures (#85, +919 B over main's 595208 B in CI: the figure
+// index and its styles; measured 596127 B). And channels and traffic lanes
+// (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
+// merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
+// which gzips the same files 1523 B larger). And the en-XA pseudo-locale
+// (#114, +669 B in CI, so about 597919 B together). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; merged measure 597372 B on Node 22.22, so about 598895 B
+// in CI). And manoeuvre guidance (#129: the guidance and its plan overlay,
+// the signal player the mode now loads, and the lines in both languages;
+// merged measure 607378 B on Node 22.22, so about 608900 B in CI). And
+// restricted visibility (#131: the radar picture, Rule 19's lines and Rule
+// 35's signals in the mode, in both languages; measured 612227 B on Node
+// 22.22, so about 613750 B in CI). And the encounter quiz (#130: its
+// questions, its screen, Identify's third step and their strings in both
+// languages; measured 623569 B on Node 22.22, so about 625100 B in CI). And
+// the aspect trainer (#120: its lazy chunk, the v2 progress store and its
+// strings in both languages; measured 628456 B on Node 22.22, so about
+// 629990 B in CI).
+const CEILING = { main: 125757, total: 630500 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

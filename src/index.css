@@ -485,9 +485,21 @@ button {
 .check-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 13.5px;
   margin: 4px 0;
+}
+
+/* a row beside other controls may shrink, so its select stays in the panel */
+.seen-controls .check-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.check-row select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .check-row input {
@@ -619,30 +631,48 @@ select {
   color: var(--dim);
 }
 
-/* Benchy is a novelty beside the real controls: small and quiet. */
-.benchy-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 2px 0 0;
-  font-size: 11.5px;
-  color: var(--dim);
-  opacity: 0.8;
+.bearing-panel .scene-svg {
+  margin-top: 8px;
 }
 
-.benchy-toggle input {
-  accent-color: var(--green-dim);
-  width: 12px;
-  height: 12px;
+/* the same vessel under two jurisdictions: two bearing views side by side,
+   stacked where there is no room for both */
+.compare-panel .arcs-head {
+  flex-wrap: wrap;
+}
+
+.compare-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.compare-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.compare-side {
   margin: 0;
 }
 
-.benchy-toggle.disabled {
-  opacity: 0.4;
+.compare-side figcaption {
+  font-size: 12.5px;
+  margin-bottom: 4px;
 }
 
-.bearing-panel .scene-svg {
-  margin-top: 8px;
+.compare-verdict {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.compare-verdict:empty {
+  margin: 0;
 }
 
 .profile-side {
@@ -769,6 +799,17 @@ select {
   flex-wrap: wrap;
   gap: 8px;
   margin: 6px 0 10px;
+}
+
+/* a filter's select may not push the page sideways when its option text grows */
+.chips label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chips select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chip {
@@ -929,6 +970,23 @@ select {
   border-radius: 6px;
   background: #fff;
   margin-top: 8px;
+}
+
+/* a paragraph with its day-shape figures beside it, under it when narrow */
+.rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 12px;
+}
+
+.rule-row > .rule-text {
+  flex: 1 1 320px;
+}
+
+.rule-figure {
+  flex: 0 1 220px;
+  margin: 0 0 8px;
 }
 
 details summary {
@@ -1450,11 +1508,6 @@ blockquote.signal-text p {
     flex: none;
   }
 
-  /* small to look at, still a full-size target */
-  .benchy-toggle {
-    min-height: 44px;
-  }
-
   .check-row button {
     min-width: 44px;
     min-height: 44px;
@@ -1469,10 +1522,10 @@ blockquote.signal-text p {
     font-size: 11px;
   }
 
+  /* stays a list item: a flex summary loses its disclosure triangle */
   summary {
     min-height: 44px;
-    display: flex;
-    align-items: center;
+    align-content: center;
   }
 
   .chip.play {
@@ -1722,12 +1775,533 @@ nav details > summary {
 /* Vessels mode: one card per traced vessel. */
 .vessels {
   display: grid;
+  /* minmax(0, 1fr), not the implicit auto track: a 3D canvas keeps the pixel
+     width it had until its observer fires, and an auto track holds the page
+     that wide when the window narrows (searoom#287). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   max-width: 60rem;
 }
 
 .vessel-card h2 {
   margin: 0 0 0.25rem;
+}
+
+/* Encounters mode (searoom#91): the pair in plan beside what own ship sees.
+   Side by side on a wide screen, stacked on a narrow one. */
+.encounters {
+  display: grid;
+  gap: 12px;
+}
+
+.encounters .presets {
+  margin: 0;
+}
+
+.encounter-presets .preset-name {
+  min-height: 0;
+}
+
+.encounter-readout {
+  margin: 0;
+  color: var(--dim);
+}
+
+.encounters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.encounters-grid > .panel {
+  min-width: 0;
+  margin: 0;
+}
+
+/* own ship is the one outlined, so the plan says which is which */
+.encounter-plan [data-vessel='own'] {
+  --hull-stroke: var(--accent-soft);
+}
+
+/* the scene marks the closest point in its own accent, unset in this app */
+.encounter-plan {
+  --accent: var(--accent-soft);
+}
+
+.encounter-legend {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+/* the Sandbox hides its bearing panel on a phone; here it is the point */
+.encounters-grid > .encounter-bearing {
+  display: block;
+}
+
+/* the roles panel (searoom#128): the verdict, each vessel's role, the
+   deciding paragraph, the conduct strip with the phase marked, and the
+   elimination Rule by Rule. The mode's grid spaces its panels. */
+.encounters > .panel {
+  margin: 0;
+}
+
+.roles-panel h3 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+
+.roles-panel .verdict {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 4px;
+}
+
+.roles > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.roles dd {
+  margin: 0;
+}
+
+.roles dt {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.badge.role {
+  font-size: 13px;
+  padding: 2px 9px;
+}
+
+.badge.role.give-way {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.badge.role.stand-on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.badge.role.shall-not-impede,
+.badge.role.keep-clear {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.conduct-strip {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.conduct-item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--panel-2);
+  min-width: 0;
+}
+
+.conduct-item.now {
+  border-color: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent-soft);
+}
+
+.conduct-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.conduct-title,
+.conduct-note {
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.badge.now {
+  border-color: var(--accent-soft);
+  color: var(--accent-soft);
+}
+
+.conduct-item details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--dim);
+  margin-top: 4px;
+}
+
+.why-rules {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.why-rule {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.why-rule .tick {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.why-rule .x {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.why-miss {
+  margin: 4px 0 0 18px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.why-miss ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+
+/* manoeuvre guidance (searoom#129): the plan's arrows laid over the scene,
+   their key under it, and each paragraph's line in the roles panel */
+.encounter-plan-stack {
+  position: relative;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.manoeuvre-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+}
+
+.manoeuvre-arrow {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.manoeuvre-arrow.lawful {
+  stroke: var(--text);
+}
+
+.manoeuvre-arrow.prohibited {
+  stroke: var(--dim);
+  stroke-width: 2.5;
+}
+
+.manoeuvre-arrow.prohibited > line {
+  stroke-dasharray: 2 6;
+}
+
+.manoeuvre-closest {
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+
+.manoeuvre-closest text,
+.manoeuvre-wind text {
+  fill: var(--text);
+  stroke: none;
+  font-size: 12px;
+}
+
+.manoeuvre-wind {
+  stroke: var(--yellow);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.manoeuvre-key {
+  margin-top: 8px;
+}
+
+.manoeuvre-key ul,
+.manoeuvre-lines {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+
+.manoeuvre-key li {
+  padding-left: 34px;
+  position: relative;
+  font-size: 14px;
+}
+
+.manoeuvre-key li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 24px;
+  border-top: 3px solid var(--text);
+}
+
+.manoeuvre-key li.prohibited {
+  color: var(--dim);
+}
+
+.manoeuvre-key li.prohibited::before {
+  border-top: 3px dotted var(--dim);
+}
+
+.manoeuvre-line {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.manoeuvre-line .tick {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.manoeuvre-line .x {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.manoeuvre-line details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+.manoeuvre-signal {
+  margin: 4px 0;
+}
+
+.manoeuvre-flash {
+  color: var(--dim);
+  margin-left: 6px;
+}
+
+/* restricted visibility (searoom#131): the control, the radar picture in the
+   plan's place and the empty view beside it */
+.encounter-visibility .elim {
+  margin: 6px 0 0;
+}
+
+.radar-plot {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 8px auto 0;
+  fill: none;
+}
+
+.radar-face {
+  fill: var(--sea-below);
+}
+
+.radar-ring {
+  stroke: var(--grid-line);
+}
+
+.radar-bearing {
+  stroke: var(--grid-line);
+}
+
+.radar-plot text {
+  fill: var(--dim);
+  stroke: none;
+  font-size: 11px;
+}
+
+.radar-heading {
+  stroke: var(--accent-soft);
+  stroke-width: 1.2;
+}
+
+.radar-beam {
+  stroke: var(--accent-soft);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+
+.radar-own {
+  fill: var(--accent-soft);
+}
+
+.radar-echo {
+  stroke: var(--yellow);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.radar-trail {
+  fill: var(--yellow);
+  fill-opacity: 0.6;
+}
+
+.radar-track {
+  stroke: var(--yellow);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.radar-cpa {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+
+.radar-cpa text {
+  fill: var(--text);
+  font-size: 12px;
+}
+
+/* fog: no lamp shows through it */
+.unseen-view {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 60%, #35445a, var(--panel-2) 75%);
+}
+
+.encounter-unseen h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+.fog-signal p {
+  margin: 4px 0;
+}
+
+.conduct-item .fog-signal {
+  font-size: 13px;
+}
+
+/* the Rules of the water (searoom#132). A flex summary loses its disclosure
+   marker, so the flex row sits inside it */
+.water-rules summary {
+  cursor: pointer;
+}
+
+.water-rules summary > .entry-head {
+  display: inline-flex;
+  max-width: calc(100% - 1.5em);
+  vertical-align: top;
+}
+
+.water-rules .entry:not([data-live]) summary {
+  color: var(--dim);
+}
+
+.badge.in-force {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+/* the situation controls (searoom#95): the two vessels side by side, then
+   the pair; every key a label over its control */
+.situation-controls {
+  margin: 0;
+}
+
+.situation-vessels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.situation-controls h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.situation-controls .vessel-presets {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  margin-bottom: 8px;
+}
+
+.vessel-presets .preset-name {
+  min-height: 0;
+}
+
+.situation-facts {
+  margin-bottom: 8px;
+}
+
+.situation-facts > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+
+.situation-class {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 8px;
+  padding: 6px 10px 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0 12px;
+}
+
+.situation-class > legend {
+  font-size: 12px;
+  color: var(--dim);
+  padding: 0 4px;
+}
+
+.situation-key {
+  margin-bottom: 8px;
+}
+
+.situation-key input[type='number'] {
+  width: 7em;
+}
+
+.situation-key input[readonly] {
+  color: var(--dim);
+  border-style: dashed;
+}
+
+.situation-position {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.situation-direct,
+.situation-derived {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.situation-derived {
+  display: block;
+}
+
+.situation-pair {
+  margin-top: 8px;
 }
 .flashcard { display: grid; gap: 0.75rem; justify-items: start; }
 .flashcard .scene-svg { max-width: 440px; width: 100%; }
@@ -1781,13 +2355,10 @@ nav details > summary {
   border-radius: 5px;
 }
 
+/* a name is never clamped: a longer translation makes the card taller */
 .preset-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
   min-height: 2.5em;
+  overflow-wrap: anywhere;
 }
 
 .more-activities {
@@ -1928,8 +2499,7 @@ nav details > summary {
     box-sizing: border-box;
     height: var(--mode-bar-h);
     gap: 0;
-    /* a fallback: at 10 px every mode fits 360 px in English and Finnish,
-       the long labels breaking at the soft hyphen their catalogs carry */
+    /* a fallback: at 10 px every mode fits 360 px in English and Finnish */
     overflow-x: auto;
     scrollbar-width: none;
     padding: 0 2px env(safe-area-inset-bottom, 0px);
@@ -2006,4 +2576,18 @@ nav details > summary {
   :root[data-motion='full'] .light-flash {
     animation: light-flash 0.5s steps(1) infinite;
   }
+}
+
+/* the encounter quiz's plan or lights, and Identify's verdict on a candidate */
+.quiz-plan {
+  max-width: 440px;
+}
+
+.quiz-plan figure {
+  margin: 0;
+}
+
+.candidate-verdicts {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
 }
