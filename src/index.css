@@ -1919,6 +1919,88 @@ nav details > summary {
   width: 4.5em;
 }
 
+/* recordings and the phases of a run (searoom#96) */
+.recordings .chips {
+  margin: 10px 0;
+}
+
+.recordings-file {
+  position: relative;
+  cursor: pointer;
+}
+
+.recordings-file:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.recordings-problem {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.recordings-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.phase-vessel h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+
+.phase-bar {
+  position: relative;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.phase-bar span {
+  position: absolute;
+  inset-block: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  padding-left: 4px;
+  font-size: 12px;
+  line-height: 22px;
+  background: var(--panel-2);
+  border-left: 2px solid var(--accent-soft);
+}
+
+.phase-bar span[data-phase='17(a)(ii)'],
+.phase-bar span[data-phase='13(d)'] {
+  background: var(--line);
+  border-left-color: var(--text);
+}
+
+.phase-vessel ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.phase-vessel li {
+  padding: 2px 0;
+  color: var(--dim);
+}
+
+.phase-vessel li.now {
+  color: var(--text);
+}
+
+.phase-time {
+  display: inline-block;
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* the roles panel (searoom#128): the verdict, each vessel's role, the
    deciding paragraph, the conduct strip with the phase marked, and the
    elimination Rule by Rule. The mode's grid spaces its panels. */
