@@ -182,6 +182,13 @@ export function useSceneText() {
   // wrap again after rounding: 359.6 is spoken as 0, as the readout shows it
   const theta = (t: number) => Math.round(((t % 360) + 360) % 360) % 360;
   return {
+    /** "Her lights: white over green": no bearing or aspect, for a drill
+     * that asks for them */
+    lightsAlone: (placed: PlacedLight[], t: number) =>
+      intl.formatMessage(
+        { id: 'scene.text.lightsAlone' },
+        { lights: columnsText(intl, seenColumns(placed, t)) },
+      ),
     /** "From 45 degrees, on her starboard bow: white over green" */
     seen: (placed: PlacedLight[], t: number, opts?: { across?: boolean }) =>
       intl.formatMessage(

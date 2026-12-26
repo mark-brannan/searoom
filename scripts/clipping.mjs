@@ -13,6 +13,7 @@ export const MEASURED = [
     'sound',
     'encounters',
     'vessels',
+    'aspect',
   ].map((mode) => ({ name: mode, hash: `#/${mode}?loc=en-XA` })),
   {
     name: 'identify, vertical arrangement',

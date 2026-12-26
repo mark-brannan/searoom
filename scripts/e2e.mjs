@@ -253,6 +253,13 @@ await page.keyboard.press('Home');
 const presetHome = await settles(() => document.activeElement?.getAttribute('aria-checked') === 'true');
 check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPresets > 1 && presetEnd && lastOn === 'true' && presetHome && (await presetsEl.first().getAttribute('tabindex')) === '0');
 
+// the aspect trainer (#120) opens from the Quiz's picker, and leads back
+await page.goto(`${base}#/quiz`, { waitUntil: 'networkidle' });
+await page.locator('[data-direction="aspect"]').click();
+const trainer = await settles(() => location.hash.startsWith('#/aspect') && !!document.querySelector('.aspect'));
+await page.locator('[data-direction="reverse"]').click();
+check('aspect trainer opens from the Quiz and leads back', trainer && (await settles(() => location.hash.startsWith('#/quiz'))));
+
 // two jurisdictions (#127): picking US Inland puts her beside herself, the
 // second jurisdiction in the URL, and the pair passes axe
 await page.goto(`${base}#/sandbox?p=power&a=pushing&pos=underway&mw=1&len=30&cu=0&th=180`, { waitUntil: 'networkidle' });
