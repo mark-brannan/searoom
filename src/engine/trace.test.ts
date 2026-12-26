@@ -166,6 +166,12 @@ describe('a file that cannot replay says why', () => {
     expect(problem(text)?.kind).toBe(kind);
   });
   it("a refusal carries the engine's own words", () => {
-    expect(problem('{"samples":[]}')?.detail).toMatch(/must not be empty/);
+    let engines: string | undefined;
+    try {
+      evaluateCompliance({ samples: [] });
+    } catch (e) {
+      engines = (e as Error).message;
+    }
+    expect(problem('{"samples":[]}')?.detail).toBe(engines);
   });
 });
