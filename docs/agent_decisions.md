@@ -258,3 +258,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t181451z
 - An unreadable progress store is copied to a second browser-storage key before a save, with no screen to restore it Undo: drop isReadable and its use in writeStore ([#290](https://github.com/mark-brannan/searoom/pull/290))
+
+### 20261226t184424z
+- searoom#293: bundle total ceiling set to 637,600 B, about 430 B over the CI measure of 637,168 B Undo: change total in scripts/bundle-budget.mjs ([#293](https://github.com/mark-brannan/searoom/pull/293))
