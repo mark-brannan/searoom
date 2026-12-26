@@ -249,3 +249,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t063802z
 - During a run the wind stays where the start puts it, and each sailing vessel's tack and windward statement are derived from it, so the roles panel follows the helm as issue 96 asks Undo: revert 0013456 ([#339](https://github.com/mark-brannan/searoom/pull/339))
+
+### 20261226t071230z
+- a live run can be saved as a trace file, beyond the issue's words a replayed recording is not in the URL 17(b) is never marked, since the engine does not judge it ([#355](https://github.com/mark-brannan/searoom/pull/355))
