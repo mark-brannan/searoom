@@ -16,27 +16,34 @@ import { gzipSync } from 'node:zlib';
 // chunk, and the situation codec and presets the URL state reads; measured
 // 574521 B). And the situation controls (#95, +5358 B: the panel, the
 // derived geometry and its catalog strings in both languages; measured
-// 579879 B). And the encounter playback (#96, +2796 B: the kinematics, the
-// player and its strings; measured 583178 B). And the Sandbox by day (#85,
-// +6396 B: nav-wright's day-shape placement and its Annex I sizing; measured
-// 589167 B, the two together). And the roles panel (#128, +7253 B: the
-// verdict, the conduct strip, the elimination and the compliance verb it
-// reads phases from, with their strings in both languages). And the Rules
-// reference's day-shape figures (#85, +919 B: the figure index and its
-// styles). And channels and traffic lanes (#132, +1197 B: three presets, the
-// Rule 9 and 10 lines in both languages; about 597250 B on CI's Node 22.24
-// for that change alone). And the en-XA pseudo-locale (#114, +669 B in CI).
+// 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
+// placement and its Annex I sizing, measured 586275 B). And the roles panel
+// (#128, +7253 B over main's 586275 B: the verdict, the conduct strip,
+// the elimination and the compliance verb it reads phases from, with their
+// strings in both languages; measured 593528 B). And the Rules reference's
+// day-shape figures (#85, +919 B over main's 595208 B in CI: the figure
+// index and its styles; measured 596127 B). And channels and traffic lanes
+// (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
+// merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
+// which gzips the same files 1523 B larger). And the 3D view's Sea and
+// lights-only controls (#93), about 230 B over that: measured 597476 B in CI.
+// And the en-XA pseudo-locale (#114, +669 B in CI, so about 598145 B together).
 // And the two-jurisdiction comparison (#127, the panel and its catalog
-// strings in both languages; +1000 B of ceiling over the shared base). And
+// strings in both languages; merged measure 597372 B on Node 22.22, so about
+// 598895 B in CI before the 3D controls, about 599125 B with them). And
 // manoeuvre guidance (#129: the guidance and its plan overlay, the signal
-// player the mode now loads, and the lines in both languages; +10000 B of
-// ceiling). And restricted visibility (#131: the radar picture, Rule 19's
-// lines and Rule 35's signals in the mode, in both languages; +4800 B of
-// ceiling). And the encounter quiz (#130: its questions, its screen,
-// Identify's third step and their strings in both languages; +11500 B of
-// ceiling). With the playback on top of all of these: 626919 B on Node 22.22
-// and 628094 B on CI's Node 22.24, measured on the merged head.
-const CEILING = { main: 125757, total: 628600 };
+// player the mode now loads, and the lines in both languages; merged measure
+// 607378 B on Node 22.22, so about 608900 B in CI, about 609130 B with the
+// 3D controls). And restricted visibility (#131: the radar picture, Rule
+// 19's lines and Rule 35's signals in the mode, in both languages; measured
+// 612227 B on Node 22.22, so about 613750 B in CI, about 613980 B with the
+// 3D controls). And the encounter quiz (#130: its
+// questions, its screen, Identify's third step and their strings in both
+// languages; measured 623569 B on Node 22.22, so about 625100 B in CI, about
+// 625330 B with the 3D controls). And the encounter playback (#96, the
+// kinematics, the player and its strings, about 2800 B): 628094 B on CI's
+// Node 22.24 before the 3D controls, so about 628330 B with them.
+const CEILING = { main: 125757, total: 628800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
