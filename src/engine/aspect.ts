@@ -1,10 +1,13 @@
 // The aspect trainer's drill (#120): a glimpse of her lights alone from θ,
-// then "which way is she heading, relative to you?", scored by angular error.
+// then "which way is she heading, relative to you?", scored by angular error,
+// or by the distance to the arc her lights allow where no sidelight shows.
 // θ is the observer's bearing from her bow, clockwise (lights.json's
 // bearing convention); the answer is read on a dial with you at the bottom
 // looking up at her: 0 heading away from you, 90 crossing to your right,
 // 180 straight at you.
 
+import { bearingInArc } from 'nav-wright';
+import { lights as lightCatalog } from '../data/colregs';
 import { evaluateSignalsIn } from './evaluate';
 import { mulberry32, scenarioPoolFor } from './quiz';
 import type { DisplayLight, FactRecord } from './types';
@@ -43,9 +46,33 @@ export function angularError(a: number, b: number): number {
   return Math.min(d, 360 - d);
 }
 
-/** A scene's error, degrees; no pick is the worst miss. */
+const arcOf = (id: string) => lightCatalog.lights[id].arc!;
+const STERN = arcOf('light:sternlight');
+const STBD = arcOf('light:sidelight_starboard');
+const PORT = arcOf('light:sidelight_port');
+
+/** Where neither sidelight shows, so her lights say "heading away" and nothing finer. */
+export function inSternSector(theta: number): boolean {
+  return bearingInArc(theta, STERN) && !bearingInArc(theta, STBD) && !bearingInArc(theta, PORT);
+}
+
+/** The headings the stern sector allows, as dial readings, clockwise from → to. */
+export const STERN_HEADINGS = {
+  from: headingSeenFrom(STERN.to_deg),
+  to: headingSeenFrom(STERN.from_deg),
+};
+
+/**
+ * A scene's error, degrees; no pick is the worst miss. From the stern sector
+ * any heading her lights allow is right, and one outside scores its distance
+ * to the nearer edge.
+ */
 export function sceneError(pick: number | null, theta: number): number {
-  return pick === null ? 180 : angularError(pick, headingSeenFrom(theta));
+  if (pick === null) return 180;
+  if (!inSternSector(theta)) return angularError(pick, headingSeenFrom(theta));
+  const { from, to } = STERN_HEADINGS;
+  if (wrap(pick - from) <= wrap(to - from)) return 0;
+  return Math.min(angularError(pick, from), angularError(pick, to));
 }
 
 export function errorsOf(picks: (number | null)[], scenes: AspectScene[]): number[] {

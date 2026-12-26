@@ -9,6 +9,7 @@ import {
   aspectPool,
   aspectScenes,
   headingSeenFrom,
+  inSternSector,
   sceneError,
   scoreDrill,
 } from './aspect';
@@ -45,10 +46,31 @@ describe('aspect trainer', () => {
 
   it.each([
     [90, 120, 30, 'abeam, against her heading'],
-    [180, 340, 20, 'right astern, the short way past away'],
+    [180, 40, 0, 'right astern, inside the arc the sternlight allows'],
+    [180, 300, 0, 'right astern, the other side of away'],
+    [180, 90, 22.5, 'right astern, past the arc by its distance to the nearer edge'],
+    [150, 270, 22.5, 'on her quarter, past the other edge'],
+    [120, 180, 112.5, 'on her quarter, toward you: as far out as can be'],
     [90, null, 180, 'no pick is the worst miss'],
   ] as [number, number | null, number, string][])('θ %i, pick %s scores %i: %s', (theta, pick, error) => {
     expect(sceneError(pick, theta)).toBe(error);
+  });
+
+  it('from anywhere only the sternlight shows, every heading it allows scores 0', () => {
+    const stern = arc('light:sternlight');
+    const astern = Array.from({ length: 360 }, (_, t) => t).filter(inSternSector);
+    expect([astern[0], astern.at(-1)]).toEqual([113, 247]);
+    for (const theta of astern)
+      for (let pick = 0; pick < 360; pick++) {
+        // a heading is allowed when, seen on it, her sternlight would be in view
+        const allowed = bearingInArc(headingSeenFrom(pick), stern);
+        expect(sceneError(pick, theta) === 0).toBe(allowed);
+      }
+  });
+
+  it('the stern sector starts where the sidelights stop', () => {
+    expect(inSternSector(112)).toBe(false);
+    expect(inSternSector(248)).toBe(false);
   });
 
   it('draws only vessels whose lights say which way she points', () => {

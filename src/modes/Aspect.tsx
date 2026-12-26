@@ -10,18 +10,27 @@ import {
   ANSWER_MS,
   ASPECT_SCENES,
   GLIMPSE_MS,
+  STERN_HEADINGS,
   TOLERANCE_DEG,
   aspectScenes,
   errorsOf,
   headingSeenFrom,
+  inSternSector,
   scoreDrill,
 } from '../engine/aspect';
+import { QuizDirections } from '../components/QuizDirections';
 import { describeFacts } from '../components/factLabel';
 import { loadAspectRuns, recordAspectRun } from '../engine/quizProgress';
 import type { AspectRun } from '../engine/quizProgress';
 import { useJurisdiction } from '../state/store';
 
 type Phase = 'idle' | 'glimpse' | 'ask' | 'done';
+
+/** The review line for a scene: its heading, or the arc her lights allowed. */
+function reviewId(theta: number, answered: boolean): string {
+  if (inSternSector(theta)) return answered ? 'aspect.review.stern' : 'aspect.review.sternNone';
+  return answered ? 'aspect.review.row' : 'aspect.review.none';
+}
 
 const R = 80;
 const C = 100;
@@ -192,6 +201,7 @@ export function Aspect() {
         <h2>
           <FormattedMessage id="aspect.title" />
         </h2>
+        {(phase === 'idle' || phase === 'done') && <QuizDirections />}
         <p className="elim">
           <FormattedMessage
             id="aspect.intro"
@@ -243,9 +253,12 @@ export function Aspect() {
               {scenes.map((s, i) => (
                 <li key={i}>
                   <FormattedMessage
-                    id={picks[i] === null ? 'aspect.review.none' : 'aspect.review.row'}
+                    id={reviewId(s.theta, picks[i] !== null)}
                     values={{
                       heading: headingSeenFrom(s.theta),
+                      // whole degrees inside the arc, as the dial reads them
+                      from: Math.ceil(STERN_HEADINGS.from),
+                      to: Math.floor(STERN_HEADINGS.to),
                       pick: picks[i],
                       error: Math.round(errors[i]),
                       name: describeFacts(intl, s.facts),
