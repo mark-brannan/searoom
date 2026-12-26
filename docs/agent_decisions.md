@@ -255,3 +255,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t081432z
 - a pack page prefers, among its fixtures, one whose views show its entry the pack's app link says not making way for a record silent on it Undo: revert 036869b ([#333](https://github.com/mark-brannan/searoom/pull/333))
+
+### 20261226t181451z
+- An unreadable progress store is copied to a second browser-storage key before a save, with no screen to restore it Undo: drop isReadable and its use in writeStore ([#290](https://github.com/mark-brannan/searoom/pull/290))
