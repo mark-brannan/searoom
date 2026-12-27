@@ -111,9 +111,9 @@ push with the rest of `npm test`. Across the grid:
    (the Rules reference renders them).
 
 Not swept: all-round lights in a vertical line being spaced (Annex I 2(i)).
-The engine's output carries no heights, so the sweep cannot see it, and nothing
-else checks it yet: the seat checks in `src/render/annexISeats.test.ts` cover
-Annex I 3(a) and 3(b) only.
+The engine's output carries no heights, so the sweep cannot see it.
+`src/render/hullPlacement.test.ts` checks it where the lights are drawn, with
+the other Annex I heights and distances its header names, on every hull.
 
 A violation is a colregs issue carrying the failing record, not an app-side
 patch. Classes already reported are listed in the test with their colregs
