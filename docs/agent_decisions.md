@@ -267,3 +267,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261227t221114z
 - An inherited fixture case is compared without the entries the jurisdiction adds; its own cases pin those Undo: drop the added filter in src/engine/fixtureReplay.ts ([#361](https://github.com/mark-brannan/searoom/pull/361))
+
+### 20261227t221136z
+- The colregs fixture count is a floor of 160, not exactly 160 Undo: toBe(160) in src/engine/fixtures.test.ts ([#361](https://github.com/mark-brannan/searoom/pull/361))
