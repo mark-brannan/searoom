@@ -34,43 +34,48 @@ export const SHIPPED_JURISDICTIONS: string[] = [
   .sort()
   .filter(isJurisdiction);
 
-function inheritsFrom(jurisdiction: string, base: string): boolean {
+/** The jurisdiction and everything it inherits from, nearest first. */
+function lineage(jurisdiction: string): string[] {
   const parent = rules.skeletons[jurisdiction]?.inherits;
-  return parent !== undefined && (parent === base || inheritsFrom(parent, base));
+  return parent === undefined ? [jurisdiction] : [jurisdiction, ...lineage(parent)];
 }
 
 /** The cases one jurisdiction replays: its own, and every case of a
- * jurisdiction it inherits from (colregs ADR 0018). */
+ * jurisdiction it inherits from (colregs ADR 0018). `owner` is the one the
+ * case is filed under. */
 export function casesUnder<C extends ReplayCase>(
   jurisdiction: string,
   fixtures: { jurisdiction: string; cases: C[] },
-): { case: C; inherited: boolean }[] {
-  const ownerOf = (c: C) => c.jurisdiction ?? fixtures.jurisdiction;
+): { case: C; owner: string }[] {
+  const line = lineage(jurisdiction);
   return fixtures.cases
-    .filter((c) => ownerOf(c) === jurisdiction || inheritsFrom(jurisdiction, ownerOf(c)))
-    .map((c) => ({ case: c, inherited: ownerOf(c) !== jurisdiction }));
+    .map((c) => ({ case: c, owner: c.jurisdiction ?? fixtures.jurisdiction }))
+    .filter(({ owner }) => line.includes(owner));
 }
 
 /**
  * What `applied` should be and what it is, as two lists to compare. A case's
- * own jurisdiction selects exactly what the case says. Inherited, it selects
- * the same less the entries this jurisdiction suppresses; the entries it adds
- * are its own cases' to pin, so they are left out here.
+ * owner selects exactly what the case says. A jurisdiction that inherits the
+ * case selects the same, less what it and those between suppress; the entries
+ * they add or restate are their own cases' to pin, so both lists drop them.
  */
 export function comparison(
   jurisdiction: string,
+  owner: string,
   c: ReplayCase,
-  inherited: boolean,
   applied: string[],
 ): { got: string[]; want: string[] } {
-  const want = c.expect.map(entryOf);
-  if (!inherited) return { got: [...applied].sort(), want: want.sort() };
-  const gone = new Set(entrySuppressionsFor(jurisdiction).map((s) => s.suppresses));
-  const added = new Set(
-    applicability.entries.filter((e) => e.jurisdiction === jurisdiction).map((e) => e.id),
+  const line = lineage(jurisdiction);
+  const between = line.slice(0, line.indexOf(owner));
+  const gone = new Set(between.flatMap(entrySuppressionsFor).map((s) => s.suppresses));
+  const patched = new Set(
+    applicability.entries.filter((e) => between.includes(e.jurisdiction)).map((e) => e.id),
   );
   return {
-    got: applied.filter((id) => !added.has(id)).sort(),
-    want: want.filter((id) => !gone.has(id)).sort(),
+    got: applied.filter((id) => !patched.has(id)).sort(),
+    want: c.expect
+      .map(entryOf)
+      .filter((id) => !gone.has(id) && !patched.has(id))
+      .sort(),
   };
 }

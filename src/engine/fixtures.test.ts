@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import fixturesJson from 'colregs/fixtures/applicability-fixtures.json';
+import { editions } from '../data/colregs';
 import { BASE_JURISDICTION, JURISDICTION_IDS } from '../data/jurisdictions';
 import { evaluateSignalsIn } from './evaluate';
 import { SHIPPED_JURISDICTIONS, casesUnder, comparison } from './fixtureReplay';
@@ -35,10 +36,10 @@ describe('the jurisdictions replayed', () => {
   });
 
   // the engine reads an id it does not know as the base, so a case filed under
-  // one would otherwise go unreplayed, or pass as `intl`
-  it('include every one a case names', () => {
+  // a misspelt one would otherwise go unreplayed, or pass as `intl`
+  it('are ones colregs knows, wherever a case names one', () => {
     const strays = fixtures.cases.filter(
-      (c) => !SHIPPED_JURISDICTIONS.includes(c.jurisdiction ?? fixtures.jurisdiction),
+      (c) => !((c.jurisdiction ?? fixtures.jurisdiction) in editions.jurisdictions),
     );
     expect(strays.map((c) => `${c.name} [${c.jurisdiction}]`)).toEqual([]);
   });
@@ -51,10 +52,11 @@ describe.each(SHIPPED_JURISDICTIONS)('applicability fixtures under %s', (jurisdi
     expect(replayed.length).toBeGreaterThan(0);
   });
 
-  for (const { case: c, inherited } of replayed) {
+  for (const { case: c, owner } of replayed) {
+    const inherited = owner !== jurisdiction;
     it(`${c.name}${inherited ? ' (inherited)' : ''}`, () => {
       const result = evaluateSignalsIn(jurisdiction, c.facts);
-      const { got, want } = comparison(jurisdiction, c, inherited, result.applied);
+      const { got, want } = comparison(jurisdiction, owner, c, result.applied);
       expect(got).toEqual(want);
       if (inherited) return;
       for (const e of c.expect) {
@@ -75,7 +77,7 @@ describe('a planted wrong jurisdiction', () => {
   it.each(deltas)("fails %s's own cases when they are read as the base", (jurisdiction) => {
     const failing = own(jurisdiction).filter((c) => {
       const { applied } = evaluateSignalsIn(BASE_JURISDICTION, c.facts);
-      const { got, want } = comparison(BASE_JURISDICTION, c, false, applied);
+      const { got, want } = comparison(BASE_JURISDICTION, BASE_JURISDICTION, c, applied);
       return got.join() !== want.join();
     });
     expect(failing.length).toBeGreaterThan(0);

@@ -63,7 +63,7 @@ describe('situation fixtures replay from UI-built records', () => {
   describe.each(under)('under %s', (jurisdiction, replayed) => {
     it.each(replayed.map((r) => [r.case.name, r] as const))('%s', (_, r) => {
       const { applied } = evaluateCircumstancesIn(jurisdiction, built(r.case.situation));
-      const { got, want } = comparison(jurisdiction, r.case, r.inherited, applied);
+      const { got, want } = comparison(jurisdiction, r.owner, r.case, applied);
       expect(got).toEqual(want);
     });
   });
