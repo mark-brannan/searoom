@@ -264,3 +264,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261227t115311z
 - composite unit's lights drawn in the unit's proportions on the pusher's hull, as the tow profile does an imported light is cited under the entry that imported it Undo: drop litAs in Sandbox.tsx; the via lookup in RulesPanel.tsx ([#313](https://github.com/mark-brannan/searoom/pull/313))
+
+### 20261227t221114z
+- An inherited fixture case is compared without the entries the jurisdiction adds; its own cases pin those Undo: drop the added filter in src/engine/fixtureReplay.ts ([#361](https://github.com/mark-brannan/searoom/pull/361))
