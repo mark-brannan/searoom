@@ -113,7 +113,7 @@ push with the rest of `npm test`. Across the grid:
 Not swept: all-round lights in a vertical line being spaced (Annex I 2(i)).
 The engine's output carries no heights, so the sweep cannot see it.
 `src/render/hullPlacement.test.ts` checks it where the lights are drawn, with
-the rest of Annex I's heights and distances, on every hull.
+the other Annex I heights and distances its header names, on every hull.
 
 A violation is a colregs issue carrying the failing record, not an app-side
 patch. Classes already reported are listed in the test with their colregs
