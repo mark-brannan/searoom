@@ -56,8 +56,8 @@ discoverability conventions.
 
 ## What the default pages show
 
-What someone sees on opening each page with nothing changed, one line per
-page. Every line is current thinking, described from the page as it stood on
+What someone sees on opening each page with nothing changed, one line per page
+or view. Every line is current thinking, described from the page as it stood on
 2026-12-27 ([the Sandbox that day](../screenshots/default-pages/sandbox.jpg)).
 
 - **Every page** is dark, whatever the browser's setting: the page tabs, the
@@ -67,7 +67,8 @@ page. Every line is current thinking, described from the page as it stood on
   come back in that browser.
 - **Sandbox**, the page the app opens on: a 12 m sloop under sail at night, in
   3D, seen from 45° on her starboard bow. Her green light is lit and her hull is
-  dim but can be made out. Her mesh is a sloop picked at random.
+  dim but can be made out. Her mesh is one of the sailing hulls of her class,
+  picked at random.
 - **Beside the Sandbox's 3D view:** the same vessel as lights only, and the arcs
   of her lights from above, both turning with it.
 - **Around the Sandbox's scene:** the example vessels above it, her fact record
