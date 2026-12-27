@@ -6,19 +6,31 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
 import { Sandbox } from './Sandbox';
-import { skyColor } from 'nav-wright';
+import { defaultSceneLabels, skyColor } from 'nav-wright';
+import { useSceneLabels } from '../components/Scene';
+import { lights as lightCatalog } from '../data/colregs';
+import { PRESETS } from '../data/presets';
 import { catalogs } from '../i18n';
 import { DEFAULT_STATE, stateWith } from '../state/urlState';
 import { useApp } from '../state/store';
 import type { AppState, SandboxView, View } from '../state/urlState';
 
-function render(view: View, extra: Partial<SandboxView> = {}): string {
+function render(
+  view: View,
+  extra: Partial<SandboxView> = {},
+  locale: 'en' | 'fi' = 'en',
+  facts: AppState['facts'] = DEFAULT_STATE.facts,
+): string {
   // server rendering reads the store's initial snapshot, not its live one
   Object.assign(useApp.getInitialState(), {
-    state: stateWith({ sandbox: { view, ...extra } }),
+    state: stateWith({ facts, sandbox: { view, ...extra } }),
   });
   return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
+    <IntlProvider
+      locale={locale}
+      messages={catalogs[locale]}
+      defaultLocale="en"
+    >
       <Sandbox />
     </IntlProvider>,
   );
@@ -146,6 +158,81 @@ describe('Sandbox views', () => {
     expect(html).not.toContain('data-side=');
     expect(disabled(html, 'tilt')).toBe(false);
     expect(html).toContain('plan-svg');
+  });
+
+  /** The arcs' own words: their text, and each sector's name. */
+  const planWords = (html: string) => {
+    const from = html.indexOf('plan-svg');
+    const svg = html.slice(from, html.indexOf('</svg>', from));
+    return [
+      ...[...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1]!),
+      ...[...svg.matchAll(/class="plan-sector"[^>]*aria-label="([^"]*)"/g)].map(
+        (m) => m[1]!,
+      ),
+    ];
+  };
+
+  it('the arcs speak Finnish: the rose, the cutoff lines and every sector', () => {
+    const ship = PRESETS.find((p) => p.id === 'ship')!.facts;
+    const words = planWords(render('model', {}, 'fi', ship));
+    expect(words).toEqual(
+      expect.arrayContaining([
+        'edessä',
+        'tyyrpuurin sivulla',
+        'perässä',
+        'paapuurin sivulla',
+        '22,5° poikkiviivan takana',
+        'valkoinen mastovalo, 247,5°–112,5°',
+        'vihreä oikea sivuvalo, 0°–112,5°',
+        'punainen vasen sivuvalo, 247,5°–360°',
+        'valkoinen perävalo, 112,5°–247,5°',
+      ]),
+    );
+    // no preset's arcs keep a word of nav-wright's English
+    const { planRose, planAbaftBeam } = defaultSceneLabels;
+    const english = [
+      ...Object.values(planRose!),
+      planAbaftBeam!,
+      ...Object.values(lightCatalog.lights).map((l) => l.term),
+    ];
+    let sectors = 0;
+    for (const p of PRESETS) {
+      const got = planWords(render('model', {}, 'fi', p.facts));
+      sectors += got.filter((w) => w.includes('°–')).length;
+      for (const w of got)
+        for (const e of english) expect(w, `${p.id}: ${w}`).not.toContain(e);
+    }
+    expect(sectors).toBeGreaterThan(PRESETS.length);
+  });
+
+  it('in English the arcs name each sector by its light', () => {
+    const ship = PRESETS.find((p) => p.id === 'ship')!.facts;
+    expect(planWords(render('model', {}, 'en', ship))).toEqual(
+      expect.arrayContaining([
+        'stbd beam',
+        '22.5° abaft the beam',
+        'white masthead light, 247.5° to 112.5°',
+        'red port sidelight, 247.5° to 360°',
+      ]),
+    );
+  });
+
+  it('supplies every word nav-wright’s plan view has a default for', () => {
+    let labels: object = {};
+    const Probe = () => {
+      labels = useSceneLabels();
+      return null;
+    };
+    renderToStaticMarkup(
+      <IntlProvider locale="fi" messages={catalogs.fi} defaultLocale="en">
+        <Probe />
+      </IntlProvider>,
+    );
+    const plan = Object.keys(defaultSceneLabels).filter((k) =>
+      k.startsWith('plan'),
+    );
+    expect(plan).toContain('planRose');
+    expect(Object.keys(labels)).toEqual(expect.arrayContaining(plan));
   });
 
   it('3D view has a range control, 0.5 to 3 nm, opening at 0.5 nm', () => {

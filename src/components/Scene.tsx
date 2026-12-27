@@ -8,6 +8,7 @@
 import { useId, useMemo } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import type { IntlShape } from 'react-intl';
 import { rovingKeyDown } from './roving';
 import { useLightText, useShapeText } from './displayText';
 import {
@@ -442,6 +443,38 @@ export function Scene(props: SceneProps) {
   );
 }
 
+const LIGHT_COLORS = ['white', 'red', 'green', 'yellow'];
+
+/** The lights of one plan sector in the reader's words. nav-wright hands
+ * them over in English, each its colour and the data's term, "red sidelight,
+ * white sternlight"; the same pairs are built here from the data to find the
+ * light each one names. */
+function planLightNames(intl: IntlShape, names: string): string {
+  const own = new Map<string, string>();
+  for (const color of LIGHT_COLORS)
+    for (const [id, light] of Object.entries(lightCatalog.lights)) {
+      const key = `${color} ${light.term}`;
+      // both sidelights share one term: the one of this colour is meant
+      if (own.has(key) && light.color !== color) continue;
+      own.set(
+        key,
+        intl.formatMessage(
+          { id: 'sandbox.display.light.colored' },
+          {
+            color: intl.formatMessage({ id: `color.${color}` }),
+            light: intl
+              .formatMessage({ id: `light.${id.replace(/^light:/, '')}` })
+              .toLocaleLowerCase(intl.locale),
+          },
+        ),
+      );
+    }
+  return names
+    .split(', ')
+    .map((n) => own.get(n) ?? n)
+    .join(', ');
+}
+
 export function useSceneLabels(): ModelLabels {
   const intl = useIntl();
   return useMemo(
@@ -460,6 +493,18 @@ export function useSceneLabels(): ModelLabels {
       ) as Record<Aspect, string>,
       planAlt: intl.formatMessage({ id: 'scene.plan.alt' }),
       planShapesAlt: intl.formatMessage({ id: 'scene.plan.shapes' }),
+      planAbaftBeam: intl.formatMessage({ id: 'scene.plan.abaftBeam' }),
+      planRose: {
+        ahead: intl.formatMessage({ id: 'scene.plan.rose.ahead' }),
+        starboard: intl.formatMessage({ id: 'scene.plan.rose.starboard' }),
+        astern: intl.formatMessage({ id: 'scene.plan.rose.astern' }),
+        port: intl.formatMessage({ id: 'scene.plan.rose.port' }),
+      },
+      planSector: (names, from, to) =>
+        intl.formatMessage(
+          { id: 'scene.plan.sector' },
+          { lights: planLightNames(intl, names), from, to },
+        ),
       profileAlt: intl.formatMessage({ id: 'scene.profile.alt' }),
       modelAlt: intl.formatMessage({ id: 'scene.benchy.alt' }),
       modelTiltLabel: intl.formatMessage({ id: 'scene.benchy.tiltLabel' }),
