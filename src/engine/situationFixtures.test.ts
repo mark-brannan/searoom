@@ -1,12 +1,15 @@
 // The situation controls (searoom#95) against colregs'
 // fixtures/situation-fixtures.json: every binding case, rebuilt one key at a
 // time through the setters the controls call, selects the entries the case
-// expects; its stated geometry is what the app derives from its kinematics;
+// expects, once under every jurisdiction colregs ships that the case holds
+// in; its stated geometry is what the app derives from its kinematics;
 // and the record survives the URL.
 import { describe, expect, it } from 'vitest';
 import fixturesJson from 'colregs/fixtures/situation-fixtures.json' with { type: 'json' };
 import factsJson from 'colregs/data/facts.json' with { type: 'json' };
 import { evaluateCircumstancesIn } from './evaluate';
+import { SHIPPED_JURISDICTIONS, casesUnder, comparison } from './fixtureReplay';
+import type { ReplayCase } from './fixtureReplay';
 import {
   DERIVABLE,
   SITUATION_KEYS,
@@ -21,17 +24,12 @@ import type { Derivable, Situation } from './situation';
 import type { FactRecord } from './types';
 import { deserialize, serialize, stateWith } from '../state/urlState';
 
-type ExpectItem = string | { entry: string };
-interface Case {
-  name: string;
+interface Case extends ReplayCase {
   status: 'binding' | 'illustrative';
-  expect: ExpectItem[];
   situation: Situation;
 }
 const fixtures = fixturesJson as unknown as { jurisdiction: string; cases: Case[] };
 const binding = fixtures.cases.filter((c) => c.status === 'binding');
-const entryOf = (e: ExpectItem) => (typeof e === 'string' ? e : e.entry);
-const sorted = (ids: string[]) => [...new Set(ids)].sort();
 
 /** The keys a case states that the app would otherwise derive: an exam
  * problem's "set directly". */
@@ -59,11 +57,16 @@ describe('situation fixtures replay from UI-built records', () => {
   it('has binding cases to replay', () => {
     expect(binding.length).toBeGreaterThan(80);
   });
-  for (const c of binding)
-    it(c.name, () => {
-      const got = evaluateCircumstancesIn(fixtures.jurisdiction, built(c.situation));
-      expect(sorted(got.applied)).toEqual(sorted(c.expect.map(entryOf)));
+  const under = SHIPPED_JURISDICTIONS.map(
+    (j) => [j, casesUnder(j, { ...fixtures, cases: binding })] as const,
+  ).filter(([, replayed]) => replayed.length > 0);
+  describe.each(under)('under %s', (jurisdiction, replayed) => {
+    it.each(replayed.map((r) => [r.case.name, r] as const))('%s', (_, r) => {
+      const { applied } = evaluateCircumstancesIn(jurisdiction, built(r.case.situation));
+      const { got, want } = comparison(jurisdiction, r.case, r.inherited, applied);
+      expect(got).toEqual(want);
     });
+  });
 });
 
 describe('derived geometry reproduces what the fixtures state', () => {
