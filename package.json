@@ -23,24 +23,29 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "colregs": "github:mark-brannan/colregs#v0.3.11",
-    "colregs-engine": "github:mark-brannan/colregs-engine#5e1cb2aa56fb0156403cf83975c01b8dda20539f",
+    "colregs": "^0.3.14",
+    "colregs-engine": "^0.1.14",
     "nav-wright": "github:mark-brannan/nav-wright#43a57d6000486f3ab7df71e856a222932f35c960",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-intl": "^12.2.3",
     "three": "^0.187.0",
     "three-stdlib": "^2.36.1",
-    "zustand": "^5.0.16"
+    "zustand": "^5.1.1"
+  },
+  "overrides": {
+    "colregs-engine": {
+      "colregs": "$colregs"
+    }
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.5",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "playwright": "^1.66.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }

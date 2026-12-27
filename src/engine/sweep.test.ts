@@ -277,21 +277,20 @@ const smallVessel27g: Reported = {
     d?.entries.length === 0 &&
     ev.exempted.some((x) => x.by === 'rule:27g'),
 };
-// A power-driven vessel pushing ahead, not a composite unit: an empty
-// alternative beside the 24(c) and 24(d) displays. colregs#223's shape, on
-// entries that issue does not cover. Only the display naming no entry is this report.
-const pushingEmptyAlt: Reported = {
+// 24(c) opens on a power-driven vessel only and the Rule 25 entries read
+// activity:none, so sail or oars pushing ahead selects nothing.
+const sailPushing: Reported = {
   issue: 'mark-brannan/colregs#252',
-  covers: (f, ev, d) =>
-    d?.entries.length === 0 &&
-    ev.applied.includes('rule:24d') &&
+  covers: (f, ev) =>
+    f['fact:propulsion'] !== 'propulsion:power' &&
     f['fact:activity'] === 'activity:pushing' &&
-    f['fact:composite_unit'] === false,
+    f['fact:composite_unit'] === false &&
+    !ev.applied.some((id) => id.startsWith('rule:24c')),
 };
 const REPORTED: Record<string, Reported[]> = {
-  '[..]: dark all round, no lights': [smallVessel27g],
-  '[..]: no entries': [emptyAlternative, pushingEmptyAlt],
-  '[..]: shows nothing': [emptyAlternative, pushingEmptyAlt],
+  '[..]: dark all round, no lights': [smallVessel27g, sailPushing],
+  '[..]: no entries': [emptyAlternative],
+  '[..]: shows nothing': [emptyAlternative],
 };
 
 describe('property sweep over the fact space (#123)', () => {
