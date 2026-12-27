@@ -54,6 +54,42 @@ discoverability conventions.
   not per-rule static images. The bearing view (lights only, seen from angle
   θ) composes with it.
 
+## What the default pages show
+
+What someone sees on opening each page with nothing changed, one line per
+page. Every line is current thinking, described from the page as it stood on
+2026-12-27 ([the Sandbox that day](../screenshots/default-pages/sandbox.jpg)).
+
+- **Every page** is dark, whatever the browser's setting: the page tabs, the
+  "not for navigation" line under them, the page, and the package versions in
+  the footer.
+- **First visit:** one welcome card over the Sandbox. Dismissed, it does not
+  come back in that browser.
+- **Sandbox**, the page the app opens on: a 12 m sloop under sail at night, in
+  3D, seen from 45° on her starboard bow. Her green light is lit and her hull is
+  dim but can be made out. Her mesh is a sloop picked at random.
+- **Beside the Sandbox's 3D view:** the same vessel as lights only, and the arcs
+  of her lights from above, both turning with it.
+- **Around the Sandbox's scene:** the example vessels above it, her fact record
+  at the left, and below it her three lawful displays, the combined lantern
+  chosen, then the rules that fired.
+- **Sandbox on a phone:** the 3D view comes first, under the example vessels,
+  with the fact record in a sheet over the lower half and the page tabs along
+  the bottom.
+- **Identify:** an empty dark sea, the light colours to add to it, and one
+  example to try.
+- **Quiz:** an easy practice question, "What must she show?", with pictures of
+  a vessel's lights as the answers. Its last tab, "Which way is she heading?",
+  opens the aspect trainer, waiting for Start.
+- **Flashcards:** the first card, face up, its answer hidden.
+- **Rules and Sound signals:** Rules opens on search and the Parts, closed, in
+  the USCG text. Sound signals opens on the signal table, each signal with a
+  button that plays it.
+- **Vessels:** the hand-traced sailing vessels, smallest first, each in 3D with
+  her lights lit.
+- **Encounters:** a vessel crossing from starboard, not yet playing: the two
+  vessels from above, what own ship sees, and who gives way.
+
 ## Product shape
 
 **One scene, many modes.** Everything the app does is a view over the same
