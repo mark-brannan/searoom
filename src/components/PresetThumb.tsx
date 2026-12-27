@@ -7,12 +7,14 @@
 import { useMemo } from 'react';
 import { Glow, PX, PZ, selectHull } from 'nav-wright';
 import { placeLights } from '../render/navWright';
+import { frameHolding, viewBox } from '../render/frame';
 import { lights as lightCatalog } from '../data/colregs';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import type { FactRecord } from '../engine/types';
 
 // the hull spans x 35..405 and the lights stand above the waterline at 185;
-// cropping the scene's 440×240 frame to that keeps her large on a small card
+// cropping the scene's 440×240 frame to that keeps her large on a small card.
+// A light standing higher widens the frame at the same shape.
 const VIEW = { x: 20, y: 20, w: 400, h: 190 };
 // a light at the scene's radius is a pixel at thumbnail size
 const LIGHT_R = 11;
@@ -30,23 +32,28 @@ export function PresetThumb({
     if (!display) return [];
     return placeLights(display.lights, hull.spec, facts, lightCatalog);
   }, [jurisdiction, facts, hull.spec]);
+  const view = frameHolding(
+    VIEW,
+    placed.map((l) => PZ(l.z)),
+    LIGHT_R,
+  );
   return (
     <svg
-      viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
+      viewBox={viewBox(view)}
       className="preset-thumb"
       aria-hidden="true"
     >
       <rect
-        x={VIEW.x}
-        y={VIEW.y}
-        width={VIEW.w}
-        height={VIEW.h}
+        x={view.x}
+        y={view.y}
+        width={view.w}
+        height={view.h}
         fill="var(--sea-night)"
       />
       <line
-        x1={VIEW.x}
+        x1={view.x}
         y1={PZ(0)}
-        x2={VIEW.x + VIEW.w}
+        x2={view.x + view.w}
         y2={PZ(0)}
         stroke="var(--waterline)"
       />

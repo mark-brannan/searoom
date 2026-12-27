@@ -82,6 +82,27 @@ describe('scene text equivalent: the bearing view', () => {
     expect(seen('anchor', 0, 1)).toBe('white over white');
   });
 
+  it('keeps a vertical line one over the other however long she is', () => {
+    // Annex I 2(i)(i) spaces the line in metres, so its share of her height
+    // shrinks with length; the signal stays red over white over red
+    for (const length of [60, 120, 200, 500]) {
+      const f = {
+        ...factsOf('ram'),
+        'fact:making_way': false,
+        'fact:length_m': length,
+      };
+      const lights = evaluateSignalsIn(jurisdiction, f).displays[0]!.lights;
+      const placed = placeLights(lights, selectHull(f).spec, f, lightCatalog);
+      for (const theta of [0, 45, 90, 180])
+        expect(columnsText(en, seenColumns(placed, theta))).toBe(
+          'red over white over red',
+        );
+      expect(columnsText(en, profileColumns(placed, 90))).toBe(
+        'red over white over red',
+      );
+    }
+  });
+
   it('leaves out what θ does not see', () => {
     // a ship from abaft the beam: her masthead lights and sidelights are
     // hidden, the sternlight alone shows
@@ -178,6 +199,65 @@ describe('scene text equivalent: the views', () => {
     expect(side).toContain(
       'role="img" aria-label="Seen from her starboard side: on the left, white; in the middle, white, highest; on the right, white over green"',
     );
+  });
+
+  // the lower light alone in frame would show one light under words that
+  // name two
+  describe.each([
+    ['fishing', 'propulsion:power', 'activity:fishing'] as const,
+    ['trawling', 'propulsion:power', 'activity:trawling'] as const,
+    ['sailing', 'propulsion:sail', 'activity:none'] as const,
+  ])('a short vessel, %s', (_, propulsion, activity) => {
+    it.each([2, 3, 5, 8, 12])('%i m: every light is inside the frame', (m) => {
+      const f: FactRecord = {
+        'fact:propulsion': propulsion,
+        'fact:activity': activity,
+        'fact:position': 'position:underway',
+        'fact:making_way': true,
+        'fact:length_m': m,
+      };
+      for (const { lights: shown } of evaluateSignalsIn(jurisdiction, f)
+        .displays)
+        for (const view of ['model', 'profile'] as const) {
+          const out = html(
+            <Scene
+              presentation="mini"
+              facts={f}
+              lights={shown}
+              settings={{ view, theta: 45 }}
+            />,
+          );
+          const [, x, y, w, h] = /viewBox="(\S+) (\S+) (\S+) (\S+)"/
+            .exec(out)!
+            .map(Number);
+          expect(w! / h!).toBeCloseTo(440 / 240);
+          const r = view === 'model' ? '5.5' : '5';
+          const discs = [
+            ...out.matchAll(
+              new RegExp(`cx="([^"]+)" cy="([^"]+)" r="${r}"`, 'g'),
+            ),
+          ];
+          expect(discs.length).toBeGreaterThan(0);
+          for (const [, cx, cy] of discs) {
+            expect(Number(cy) - Number(r)).toBeGreaterThanOrEqual(y!);
+            expect(Number(cy) + Number(r)).toBeLessThanOrEqual(y! + h!);
+            expect(Number(cx) - Number(r)).toBeGreaterThanOrEqual(x!);
+            expect(Number(cx) + Number(r)).toBeLessThanOrEqual(x! + w!);
+          }
+        }
+    });
+  });
+
+  it('keeps the plain frame where her lights already fit it', () => {
+    const out = html(
+      <Scene
+        presentation="mini"
+        facts={facts}
+        lights={lights}
+        settings={{ view: 'model', theta: 45 }}
+      />,
+    );
+    expect(out).toContain('viewBox="0 0 440 240"');
   });
 
   it('keeps θ and the aspect out of a card that asks for them', () => {

@@ -52,7 +52,11 @@ import { gzipSync } from 'node:zlib';
 // panels and strings in both languages; measured 631046 B on Node 22.22, so
 // about 632570 B in CI). The aspect trainer, the playback and the recordings
 // together raise the ceiling by the sum of their three increments over 625800.
-const CEILING = { main: 125757, total: 638500 };
+// And nav-wright 43a57d6 (its oared hulls and Annex I placement, #313, with the
+// cited heights in the rules panel): merged measure 644473 B on Node 22.22, so
+// about 646000 B in CI, over main's 638450 B there with colregs from npm. The
+// total ceiling is that plus about 1300 B.
+const CEILING = { main: 125757, total: 647300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

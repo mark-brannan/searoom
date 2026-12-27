@@ -7,7 +7,11 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Scene } from '../components/Scene';
 import { describeFacts } from '../components/factLabel';
 import { QUIZ_DIFFICULTIES, citeOf, forwardHull } from '../engine/quiz';
-import type { QuizDifficulty, QuizQuestion } from '../engine/quiz';
+import type {
+  ForwardQuestion,
+  QuizDifficulty,
+  QuizQuestion,
+} from '../engine/quiz';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { UNLAWFUL_KINDS } from '../engine/unlawful';
 import type { UnlawfulDisplay } from '../engine/unlawful';
@@ -62,6 +66,32 @@ function CitePanel({ cite, jurisdiction }: { cite: string; jurisdiction: string 
   );
 }
 
+/** One option of a forward question. One hull and one frame for every option:
+ * only the lights tell them apart. The scene's words name the button, as the
+ * picture does: the option's own facts would read the answer out, since the
+ * right one's are the prompt's. */
+export function ForwardOption({
+  question,
+  option,
+}: {
+  question: ForwardQuestion;
+  option: ForwardQuestion['options'][number];
+}) {
+  return (
+    <Scene
+      presentation="mini"
+      facts={option.facts}
+      lights={option.display.lights}
+      settings={{ view: 'profile', theta: 90 }}
+      hull={forwardHull(question)}
+      frameWith={question.options.map((o) => ({
+        facts: o.facts,
+        lights: o.display.lights,
+      }))}
+    />
+  );
+}
+
 /** The unlawful scene beside the lawful display it was made from, and what changed. */
 function UnlawfulReveal({
   unlawful,
@@ -79,6 +109,10 @@ function UnlawfulReveal({
 }) {
   const intl = useIntl();
   const others = unlawful.mends.filter((k) => k !== unlawful.reason.kind);
+  const pair = [unlawful.shown, display].map((d) => ({
+    facts,
+    lights: d.lights,
+  }));
   return (
     <div>
       <p>
@@ -107,6 +141,7 @@ function UnlawfulReveal({
             facts={facts}
             lights={unlawful.shown.lights}
             settings={{ view: 'model', theta }}
+            frameWith={pair}
           />
         </div>
         <div>
@@ -121,6 +156,7 @@ function UnlawfulReveal({
             facts={facts}
             lights={display.lights}
             settings={{ view: 'model', theta }}
+            frameWith={pair}
           />
         </div>
       </div>
@@ -462,17 +498,7 @@ function LightQuiz() {
                   onClick={() => answer(i)}
                   aria-pressed={picked === i}
                 >
-                  {/* one hull for every option: only the lights tell them
-                      apart. The scene's words name the button, as the
-                      picture does: the option's own facts would read the
-                      answer out, since the right one's are the prompt's */}
-                  <Scene
-                    presentation="mini"
-                    facts={o.facts}
-                    lights={o.display.lights}
-                    settings={{ view: 'profile', theta: 90 }}
-                    hull={forwardHull(question)}
-                  />
+                  <ForwardOption question={question} option={o} />
                 </button>
               ))}
             </div>

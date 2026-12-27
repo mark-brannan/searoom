@@ -134,6 +134,7 @@ export function JurisdictionCompare({
               </figcaption>
               <BearingAside
                 facts={facts}
+                litAs={record}
                 lights={[...ls]}
                 theta={theta}
                 onTheta={onTheta}
