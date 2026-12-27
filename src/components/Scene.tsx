@@ -32,7 +32,7 @@ import {
   useDragRotate,
   wrapDegrees,
 } from 'nav-wright';
-import type { Aspect, Hull, PlacedShape } from 'nav-wright';
+import type { Aspect, Hull, PlacedLight, PlacedShape } from 'nav-wright';
 import { placeLights, placeShapes } from '../render/navWright';
 import { viewBox } from '../render/frame';
 import { MeshProfileView } from '../render/MeshProfileView';
@@ -189,20 +189,34 @@ function ProfileStage({
 const PROFILE_LIGHT_R = 5;
 const BEARING_LIGHT_R = 5.5;
 
+/** A display that shares a frame with others: see `frameWith`. */
+export type Framed = { facts: FactRecord; lights: DisplayLight[] };
+
+/** Every light the frame must hold: hers and those of the displays she is
+ * drawn beside, each placed on the one hull. */
+const framed = (hull: Hull, placed: PlacedLight[], others: Framed[]) => [
+  ...placed,
+  ...others.flatMap((o) =>
+    placeLights(o.lights, hull.spec, o.facts, lightCatalog),
+  ),
+];
+
 function MiniProfile({
   facts,
   lights,
   theta,
   hull = selectHull(facts),
+  frameWith = [],
 }: {
   facts: FactRecord;
   lights: DisplayLight[];
   theta: number;
   hull?: Hull;
+  frameWith?: Framed[];
 }) {
   const text = useSceneText();
   const placed = placeLights(lights, hull.spec, facts, lightCatalog);
-  const frame = profileFrame(placed, PROFILE_LIGHT_R);
+  const frame = profileFrame(framed(hull, placed, frameWith), PROFILE_LIGHT_R);
   return (
     <ProfileStage side={profileSide(theta)}>
       <svg
@@ -253,6 +267,7 @@ function MiniBearing({
   drag,
   hideBearing,
   hull = selectHull(facts),
+  frameWith = [],
 }: {
   facts: FactRecord;
   litAs?: FactRecord;
@@ -262,10 +277,11 @@ function MiniBearing({
   drag?: HTMLAttributes<SVGSVGElement>;
   hideBearing?: boolean;
   hull?: Hull;
+  frameWith?: Framed[];
 }) {
   const text = useSceneText();
   const placed = placeLights(lights, hull.spec, litAs, lightCatalog);
-  const frame = bearingFrame(placed, BEARING_LIGHT_R);
+  const frame = bearingFrame(framed(hull, placed, frameWith), BEARING_LIGHT_R);
   return (
     <svg
       viewBox={viewBox(frame)}
@@ -364,6 +380,10 @@ export type SceneProps =
       /** 'mini' only: draw on this hull rather than the one `facts` selects,
        * so a quiz's options share the asked vessel's silhouette */
       hull?: Hull;
+      /** 'mini' only: the displays drawn beside this one, to be compared with
+       * it. Given the same list, they share one frame, so one scale: only
+       * the lights differ */
+      frameWith?: Framed[];
       /** 'mini' with view 'model' only: leave θ and the aspect out of the
        * card's text equivalent, where they are the answer */
       hideBearing?: boolean;
@@ -387,6 +407,7 @@ export function Scene(props: SceneProps) {
     onChange,
     views = ALL_VIEWS,
     hull,
+    frameWith,
     hideBearing,
   } = props;
   if (props.presentation === 'mini')
@@ -396,6 +417,7 @@ export function Scene(props: SceneProps) {
         lights={lights}
         theta={settings.theta}
         hull={hull}
+        frameWith={frameWith}
         hideBearing={hideBearing}
       />
     ) : (
@@ -404,6 +426,7 @@ export function Scene(props: SceneProps) {
         lights={lights}
         theta={settings.theta}
         hull={hull}
+        frameWith={frameWith}
       />
     );
   return (

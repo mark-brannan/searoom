@@ -12,6 +12,7 @@ import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { DEFAULT_STATE } from '../state/urlState';
 import { PRESETS } from '../data/presets';
+import type { FactRecord } from '../engine/types';
 
 const { facts, jurisdiction } = DEFAULT_STATE;
 const evaln = evaluateSignalsIn(jurisdiction, facts);
@@ -72,12 +73,53 @@ describe('mode components', () => {
     );
     expect(out).toContain('class="annex-basis"');
     expect(out).toMatch(
-      /Masthead light: [\d.]+ m above the hull, Annex I 2\(a\)\(i\)/i,
+      /Masthead light: drawn [\d.]+ m above the hull, under Annex I 2\(a\)\(i\)/i,
     );
     // without the lights on show there is nothing to cite
     expect(
       html(<RulesPanel evaln={shipEval} jurisdiction={jurisdiction} />),
     ).not.toContain('annex-basis');
+  });
+
+  it('RulesPanel does not pass a drawn height off as the one Annex I sets', () => {
+    const panel = (facts: FactRecord) => {
+      const shipEval = evaluateSignalsIn('intl', facts);
+      return html(
+        <RulesPanel
+          evaln={shipEval}
+          jurisdiction="intl"
+          facts={facts}
+          lights={shipEval.displays[0]!.lights}
+        />,
+      );
+    };
+    const ship = PRESETS.find((p) => p.id === 'ship')!.facts;
+    // 200 m: the after masthead light stands far above 2(a)(ii)'s 4.5 m
+    const out = panel({ ...ship, 'fact:length_m': 200 });
+    expect(out).toContain(
+      'Masthead light: drawn 40.5 m above the hull, under Annex I 2(a)(ii)',
+    );
+    expect(out).toContain('at least 4.5 meters vertically higher');
+    // every height, on any vessel, is the drawing's, and every paragraph
+    // cited under one is quoted
+    const trawler = PRESETS.find((p) => p.id === 'trawler')!.facts;
+    for (const facts of [ship, trawler])
+      for (const m of [5, 15, 30, 55, 120, 300]) {
+        const page = panel({ ...facts, 'fact:length_m': m });
+        for (const [li] of page.matchAll(/<li>.*?<\/li>/g)) {
+          expect(li).toMatch(/: drawn [\d.]+ m above the hull, under Annex I /);
+          for (const [cite] of li.matchAll(/\d\([a-z]\)(\([iv]+\))?/g))
+            expect(page).toMatch(
+              new RegExp(
+                `<strong>${cite.replace(/[()]/g, '\\$&')}</strong> — \\w`,
+              ),
+            );
+        }
+      }
+    // a trawler's one masthead light is no after light of two
+    expect(panel({ ...trawler, 'fact:length_m': 55 })).not.toContain(
+      '2(a)(ii)',
+    );
   });
 
   it('RulesPanel does not pass International heights off as Inland ones', () => {

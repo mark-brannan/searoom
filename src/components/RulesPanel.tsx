@@ -7,7 +7,12 @@ import { entryById } from './entryById';
 import { paragraphsForCite } from '../data/cites';
 import { corpusHandle, resolveParagraphs } from '../data/corpusText';
 import { lights as lightCatalog } from '../data/colregs';
-import { annexIJurisdiction, placeLights } from '../render/navWright';
+import {
+  annexIJurisdiction,
+  annexISource,
+  annexIText,
+  placeLights,
+} from '../render/navWright';
 import { useCorpusId } from '../state/corpusContext';
 import type {
   DisplayEvaluation,
@@ -24,7 +29,7 @@ function imageUrl(name: string): string {
   return `${import.meta.env.BASE_URL}rule-images/${name}`;
 }
 
-/** The lights an entry put up whose height Annex I set, highest first,
+/** The lights an entry put up whose height Annex I governs, highest first,
  * keyed by the applied entry that required them: a light another entry's
  * import brought in (24(b) lights a composite unit by 23(a)) is that
  * entry's, since the imported one has no row of its own. */
@@ -47,8 +52,13 @@ function annexIHeights(
   return byEntry;
 }
 
-/** Where Annex I put each of an entry's lights, and the paragraphs that put
- * it there (searoom#94): read with the entry's text, not instead of it.
+const annexIPath = (cite: string) => cite.replace(/^AnxI\./, '');
+
+/** How high each of an entry's lights is drawn, and the Annex I paragraphs
+ * that govern it (searoom#94): read with the entry's text, not instead of it.
+ * Most of those set a least height or a gap, which a large vessel's drawing
+ * stands well clear of, so a height is given as the drawing's and the figures
+ * that bind her are left to the paragraphs, quoted under the list.
  * The heading names whose Annex I it is, and under another jurisdiction a
  * note says the heights are not that jurisdiction's own. */
 function AnnexIBasis({
@@ -87,14 +97,20 @@ function AnnexIBasis({
                 height: intl.formatNumber(l.heightM!, {
                   maximumFractionDigits: 1,
                 }),
-                cites: intl.formatList(
-                  l.basis!.map((c) => c.replace(/^AnxI\./, '')),
-                ),
+                cites: intl.formatList(l.basis!.map(annexIPath)),
               },
             )}
           </li>
         ))}
       </ul>
+      <div className="rule-text" lang="en">
+        {[...new Set(heights.flatMap((l) => l.basis!))].map((c) => (
+          <div key={c}>
+            <strong>{annexIPath(c)}</strong> — {annexIText.get(c)}
+          </div>
+        ))}
+        <p className="corpus-line">{annexISource}</p>
+      </div>
     </div>
   );
 }

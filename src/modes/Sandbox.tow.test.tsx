@@ -98,7 +98,7 @@ describe('the Sandbox over a composite unit (24(b))', () => {
     bearingProps.length = 0;
     const html = render(stateWith({ facts: pusher, group: [bargeFor(pusher)] }));
     const cited = [
-      ...html.matchAll(/Masthead light: ([\d.]+) m above the hull/gi),
+      ...html.matchAll(/Masthead light: drawn ([\d.]+) m above the hull/gi),
     ].map((m) => Number(m[1]));
     expect(cited.sort((a, b) => a - b)).toEqual([12, 21.4]);
 
