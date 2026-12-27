@@ -261,3 +261,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t184424z
 - searoom#293: bundle total ceiling set to 637,600 B, about 430 B over the CI measure of 637,168 B Undo: change total in scripts/bundle-budget.mjs ([#293](https://github.com/mark-brannan/searoom/pull/293))
+
+### 20261227t115311z
+- composite unit's lights drawn in the unit's proportions on the pusher's hull, as the tow profile does an imported light is cited under the entry that imported it Undo: drop litAs in Sandbox.tsx; the via lookup in RulesPanel.tsx ([#313](https://github.com/mark-brannan/searoom/pull/313))
