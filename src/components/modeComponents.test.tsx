@@ -109,11 +109,7 @@ describe('mode components', () => {
         for (const [li] of page.matchAll(/<li>.*?<\/li>/g)) {
           expect(li).toMatch(/: drawn [\d.]+ m above the hull, under Annex I /);
           for (const [cite] of li.matchAll(/\d\([a-z]\)(\([iv]+\))?/g))
-            expect(page).toMatch(
-              new RegExp(
-                `<strong>${cite.replace(/[()]/g, '\\$&')}</strong> — \\w`,
-              ),
-            );
+            expect(page.split(`<strong>${cite}</strong> — `)[1]).toMatch(/^\w/);
         }
       }
     // a trawler's one masthead light is no after light of two
