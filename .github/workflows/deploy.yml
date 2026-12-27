@@ -227,10 +227,6 @@ jobs:
     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Named by the attempt that ran the check: a re-run of publish-check alone
-    # still finds it.
-    outputs:
-      result: live-check-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -245,8 +241,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: live-check-${{ github.run_attempt }}
+          name: live-check
           path: live-check.json
+          overwrite: true # a re-run's result replaces the last attempt's
           retention-days: 1
 
   # The same site again, now with what verify-live found on it, pass or fail,
@@ -271,7 +268,7 @@ jobs:
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
-          name: ${{ needs.verify-live.outputs.result || 'live-check-none' }}
+          name: live-check
           path: result
       - name: Put the result on the site
         run: |

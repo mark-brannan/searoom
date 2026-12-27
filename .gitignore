@@ -1,6 +1,7 @@
 node_modules/
 dist/
 public/rule-images/
+public/live-check.json
 tsconfig.tsbuildinfo
 .claude/preview/
 fi-review-pack/
