@@ -13,7 +13,7 @@ let finished = false;
 const checks = [];
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
-  checks.push({ name, ok });
+  checks.push({ name, ok: Boolean(ok) });
   if (!ok) failures++;
 };
 // On exit, not at the end: a script that throws half way still reports.
