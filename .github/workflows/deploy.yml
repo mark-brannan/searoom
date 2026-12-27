@@ -227,6 +227,10 @@ jobs:
     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Named by the attempt that ran the check: a re-run of publish-check alone
+    # still finds it.
+    outputs:
+      result: live-check-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -235,6 +239,58 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Verify the live site
-        run: node scripts/verify-live.mjs "$PAGE_URL"
+        run: node scripts/verify-live.mjs "$PAGE_URL" live-check.json
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: live-check-${{ github.run_attempt }}
+          path: live-check.json
+          retention-days: 1
+
+  # The same site again, now with what verify-live found on it, pass or fail,
+  # for the footer to show. The site is already live by then: this job failing
+  # loses only the notice.
+  publish-check:
+    needs: [deploy, verify-live]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: pages
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: ${{ needs.verify-live.outputs.result || 'live-check-none' }}
+          path: result
+      - name: Put the result on the site
+        run: |
+          mkdir site
+          tar -xf pages/artifact.tar -C site
+          if ! cp result/live-check.json site/; then
+            echo "::warning::verify-live left no result; publishing that it did not finish"
+            jq -n --arg run "$RUN_URL" \
+              '{checked: (now | todate), run: $run, finished: false, checks: []}' \
+              > site/live-check.json
+          fi
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # A name of its own: deploy-pages refuses two artifacts of one name.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-checked-${{ github.run_attempt }}
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-checked-${{ github.run_attempt }}

@@ -55,8 +55,9 @@ import { gzipSync } from 'node:zlib';
 // And nav-wright 43a57d6 (its oared hulls and Annex I placement, #313, with the
 // cited heights in the rules panel): merged measure 644473 B on Node 22.22, so
 // about 646000 B in CI, over main's 638450 B there with colregs from npm. The
-// total ceiling is that plus about 1300 B.
-const CEILING = { main: 125757, total: 647300 };
+// total ceiling is that plus about 1300 B. And the footer's live check (#126,
+// +570 B: its reader and its lines in both languages), added to the ceiling.
+const CEILING = { main: 125757, total: 647900 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
