@@ -181,6 +181,19 @@ function breaches({ hull, facts, length, placed, seats }: Drawn): string[] {
       'after masthead light above the forward one',
     );
 
+  // 2(e): the masthead lights of a vessel towing or pushing, in the place of
+  // her forward one. The paragraph allows the after mast too, 4.5 m higher;
+  // no drawing puts them there, so one that does fails here and is looked at.
+  const e = para('AnxI.2(e)');
+  const [station] = lightPosition({ fx: hull.mastX, py: 0, z: 0 }, length);
+  for (const a of mast)
+    if (e && a.l.sourceEntry.startsWith('rule:24'))
+      need(
+        Math.hypot(a.x - station, a.z) < EPS,
+        e.cite,
+        'towing masthead light not in the place of the forward one',
+      );
+
   // 2(f)(i), but for the all-round lights 2(f)(ii) lets above or between
   const spared = of(para('AnxI.2(f)(ii)'));
   const mast23 = mast.filter((a) => a.l.sourceEntry.startsWith('rule:23a'));
@@ -471,6 +484,8 @@ describe('a light moved out of place', () => {
     ['AnxI.2(a)(ii)', 'ship preset, 55 m', AFTER, [0, -1, 0]],
     ['AnxI.2(c)', 'power-small, 15 m', FORWARD, [0, -2, 0]],
     ['AnxI.2(d)', 'power-small, 8 m', /23d_i:light:all_round/, [0, -1.5, 0]],
+    ['AnxI.2(e)', 'tug', /24a_i:light:masthead/, [-2, 0, 0]],
+    ['AnxI.2(e)', 'pusher', /24c:light:masthead/, [-2, 0, 0]],
     ['AnxI.2(f)(i)', 'ship preset, 55 m', /sternlight/, [0, 20, 0]],
     ['AnxI.2(g)', 'ship preset, 55 m', /sidelights/, [0, 10, 0]],
     ['AnxI.2(i)(i)', 'seiner', /upper/, [0, -0.5, 0]],
