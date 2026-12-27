@@ -7,6 +7,7 @@
 import { useMemo } from 'react';
 import { Glow, PX, PZ, selectHull } from 'nav-wright';
 import { placeLights } from '../render/navWright';
+import { frameHolding, viewBox } from '../render/frame';
 import { lights as lightCatalog } from '../data/colregs';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import type { FactRecord } from '../engine/types';
@@ -17,15 +18,6 @@ import type { FactRecord } from '../engine/types';
 const VIEW = { x: 20, y: 20, w: 400, h: 190 };
 // a light at the scene's radius is a pixel at thumbnail size
 const LIGHT_R = 11;
-
-/** VIEW, grown upward and about its centre to hold the highest light. */
-function frame(highest: number) {
-  const bottom = VIEW.y + VIEW.h;
-  const y = Math.min(VIEW.y, highest - 1.5 * LIGHT_R);
-  const h = bottom - y;
-  const w = (h * VIEW.w) / VIEW.h;
-  return { x: VIEW.x - (w - VIEW.w) / 2, y, w, h };
-}
 
 export function PresetThumb({
   facts,
@@ -40,10 +32,14 @@ export function PresetThumb({
     if (!display) return [];
     return placeLights(display.lights, hull.spec, facts, lightCatalog);
   }, [jurisdiction, facts, hull.spec]);
-  const view = frame(Math.min(...placed.map((l) => PZ(l.z))));
+  const view = frameHolding(
+    VIEW,
+    placed.map((l) => PZ(l.z)),
+    LIGHT_R,
+  );
   return (
     <svg
-      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+      viewBox={viewBox(view)}
       className="preset-thumb"
       aria-hidden="true"
     >
