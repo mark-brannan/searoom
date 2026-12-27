@@ -156,6 +156,7 @@ export function Sandbox() {
   const scene = (
     <Scene
       facts={facts}
+      litAs={lead.facts}
       lights={lights}
       shapes={shapes}
       settings={sb}
@@ -182,7 +183,14 @@ export function Sandbox() {
       day={day}
     />
   );
-  const rules = <RulesPanel evaln={evaln} jurisdiction={jurisdiction} />;
+  const rules = (
+    <RulesPanel
+      evaln={evaln}
+      jurisdiction={jurisdiction}
+      facts={lead.facts}
+      lights={lights}
+    />
+  );
   const drawer = (
     <DataDrawer
       records={displayRecords(evaln, facts)}
@@ -220,6 +228,7 @@ export function Sandbox() {
       {sb.bearingAside && (
         <BearingAside
           facts={facts}
+          litAs={lead.facts}
           lights={lights}
           theta={sb.theta}
           onTheta={(theta) => patch({ theta })}

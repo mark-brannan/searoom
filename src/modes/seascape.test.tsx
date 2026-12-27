@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
-import { bearingHullOpacity } from 'nav-wright/benchy';
+import { bearingHullOpacity } from 'nav-wright/model';
 import { Scene } from '../components/Scene';
 import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
@@ -17,8 +17,8 @@ import type { SandboxView } from '../state/urlState';
 
 // what the Sandbox's scene hands the 3D view, which draws client-side only
 const bearingProps = vi.hoisted(() => [] as Record<string, unknown>[]);
-vi.mock('nav-wright/benchy', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('nav-wright/benchy')>()),
+vi.mock('nav-wright/model', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('nav-wright/model')>()),
   BearingModelView: (props: Record<string, unknown>) => {
     bearingProps.push(props);
     return null;
