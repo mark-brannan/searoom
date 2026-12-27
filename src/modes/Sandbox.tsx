@@ -156,6 +156,7 @@ export function Sandbox() {
   const scene = (
     <Scene
       facts={facts}
+      litAs={lead.facts}
       lights={lights}
       shapes={shapes}
       settings={sb}
@@ -186,7 +187,7 @@ export function Sandbox() {
     <RulesPanel
       evaln={evaln}
       jurisdiction={jurisdiction}
-      facts={facts}
+      facts={lead.facts}
       lights={lights}
     />
   );
@@ -227,6 +228,7 @@ export function Sandbox() {
       {sb.bearingAside && (
         <BearingAside
           facts={facts}
+          litAs={lead.facts}
           lights={lights}
           theta={sb.theta}
           onTheta={(theta) => patch({ theta })}

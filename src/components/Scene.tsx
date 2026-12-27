@@ -221,6 +221,7 @@ function MiniProfile({
  * given; `drag` turns θ by grabbing it. */
 function MiniBearing({
   facts,
+  litAs = facts,
   lights,
   theta,
   sky,
@@ -229,6 +230,7 @@ function MiniBearing({
   hull = selectHull(facts),
 }: {
   facts: FactRecord;
+  litAs?: FactRecord;
   lights: DisplayLight[];
   theta: number;
   sky?: number;
@@ -237,7 +239,7 @@ function MiniBearing({
   hull?: Hull;
 }) {
   const text = useSceneText();
-  const placed = placeLights(lights, hull.spec, facts, lightCatalog);
+  const placed = placeLights(lights, hull.spec, litAs, lightCatalog);
   return (
     <svg
       viewBox="0 0 440 240"
@@ -315,6 +317,10 @@ function MiniSeen({
 export type SceneProps =
   | {
       facts: FactRecord;
+      /** 'full' only: the record her lights are placed by, where it is not
+       * `facts`: a composite unit's, which carries the unit's length (24(b)).
+       * Her hull and mesh stay those of `facts`. */
+      litAs?: FactRecord;
       /** the lights to draw: a display's, plus any optional additions switched on */
       lights: DisplayLight[];
       /** 'full' only: the display's day shapes, drawn in place of the
@@ -346,6 +352,7 @@ export function Scene(props: SceneProps) {
     return <MiniSeen seen={props.seen} arrangement={props.arrangement} />;
   const {
     facts,
+    litAs,
     lights,
     shapes = [],
     settings,
@@ -374,6 +381,7 @@ export function Scene(props: SceneProps) {
   return (
     <FullScene
       facts={facts}
+      litAs={litAs}
       lights={lights}
       shapes={shapes}
       settings={{ ...DEFAULT_SANDBOX, ...settings }}
@@ -415,11 +423,12 @@ function usePlaced(
   facts: FactRecord,
   lights: DisplayLight[],
   shapes: DisplayShape[] = [],
+  litAs: FactRecord = facts,
 ) {
   const hull = useMemo(() => selectHull(facts), [facts]);
   const placed = useMemo(
-    () => placeLights(lights, hull.spec, facts, lightCatalog),
-    [lights, hull, facts],
+    () => placeLights(lights, hull.spec, litAs, lightCatalog),
+    [lights, hull, litAs],
   );
   // day shapes are drawn only by day; the engine names none at night
   const day = isDay(facts);
@@ -470,12 +479,15 @@ function DayProfile({
  * beside the scene: grabbing it turns θ like the views it sits beside. */
 export function BearingAside({
   facts,
+  litAs,
   lights,
   theta,
   onTheta,
   sky,
 }: {
   facts: FactRecord;
+  /** as the scene's: the record her lights are placed by, if not `facts` */
+  litAs?: FactRecord;
   lights: DisplayLight[];
   theta: number;
   onTheta: (theta: number) => void;
@@ -495,6 +507,7 @@ export function BearingAside({
   return (
     <MiniBearing
       facts={facts}
+      litAs={litAs}
       lights={lights}
       theta={theta}
       sky={sky}
@@ -539,6 +552,7 @@ export const ALL_VIEWS: View[] = ['model', 'plan'];
 // that does not apply to the view stays in place, disabled.
 function FullScene({
   facts,
+  litAs,
   lights,
   shapes,
   settings,
@@ -546,6 +560,7 @@ function FullScene({
   views,
 }: {
   facts: FactRecord;
+  litAs?: FactRecord;
   lights: DisplayLight[];
   shapes: DisplayShape[];
   settings: SceneSettings;
@@ -554,7 +569,12 @@ function FullScene({
 }) {
   const intl = useIntl();
   const sceneLabels = useSceneLabels();
-  const { hull, placed, day, placedShapes } = usePlaced(facts, lights, shapes);
+  const { hull, placed, day, placedShapes } = usePlaced(
+    facts,
+    lights,
+    shapes,
+    litAs,
+  );
   const view = views.includes(settings.view) ? settings.view : views[0];
   // by day the 3D tab draws her day profile: the night-sea controls (hull
   // hint, range, sky, sea) and the mesh do not apply to it

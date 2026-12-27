@@ -25,12 +25,22 @@ function imageUrl(name: string): string {
 }
 
 /** The lights an entry put up whose height Annex I set, highest first,
- * keyed by the entry that required them. */
-function annexIHeights(placed: readonly PlacedLight[]) {
+ * keyed by the applied entry that required them: a light another entry's
+ * import brought in (24(b) lights a composite unit by 23(a)) is that
+ * entry's, since the imported one has no row of its own. */
+function annexIHeights(
+  placed: readonly PlacedLight[],
+  lights: readonly DisplayLight[],
+  applied: readonly string[],
+) {
+  const via = new Map(lights.map((l) => [l.source_entry, l.via]));
   const byEntry = new Map<string, PlacedLight[]>();
   for (const l of placed) {
     if (!l.basis?.length || l.heightM === undefined) continue;
-    byEntry.set(l.sourceEntry, [...(byEntry.get(l.sourceEntry) ?? []), l]);
+    const id = applied.includes(l.sourceEntry)
+      ? l.sourceEntry
+      : (via.get(l.sourceEntry) ?? l.sourceEntry);
+    byEntry.set(id, [...(byEntry.get(id) ?? []), l]);
   }
   for (const ls of byEntry.values())
     ls.sort((a, b) => b.heightM! - a.heightM!);
@@ -183,9 +193,11 @@ export function RulesPanel({
       facts && lights
         ? annexIHeights(
             placeLights(lights, selectHull(facts).spec, facts, lightCatalog),
+            lights,
+            evaln.applied,
           )
         : new Map<string, PlacedLight[]>(),
-    [facts, lights],
+    [facts, lights, evaln.applied],
   );
   return (
     <div className="panel">
