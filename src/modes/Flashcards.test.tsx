@@ -17,8 +17,8 @@ const html = renderToStaticMarkup(
 describe('the Flashcards mode', () => {
   it('filters by jurisdiction, rule and vessel, offering every jurisdiction the data carries', () => {
     for (const j of JURISDICTIONS) expect(html).toContain(`value="${j.id}"`);
-    // jurisdiction, rule and vessel
-    expect(html.match(/<select/g)).toHaveLength(3);
+    // jurisdiction, rule, vessel family and my boat
+    expect(html.match(/<select/g)).toHaveLength(4);
   });
 
   it('opens on a card to turn over', () => {

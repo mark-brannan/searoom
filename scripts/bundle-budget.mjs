@@ -52,7 +52,11 @@ import { gzipSync } from 'node:zlib';
 // panels and strings in both languages; measured 631046 B on Node 22.22, so
 // about 632570 B in CI). The aspect trainer, the playback and the recordings
 // together raise the ceiling by the sum of their three increments over 625800.
-const CEILING = { main: 125757, total: 638500 };
+// And my boat and her cheat sheet (#121: the panel, the vessel filter, the card
+// and their strings in both languages; about +4300 B). All of the above merged,
+// my boat included: 635924 B on Node 22.22, 637168 B in CI. The ceiling is
+// 637600 B, about 430 B over the CI measure and below main's old 638500 B.
+const CEILING = { main: 125757, total: 637600 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
