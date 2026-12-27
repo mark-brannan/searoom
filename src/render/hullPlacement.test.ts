@@ -12,9 +12,7 @@
 // Not checked: what the drawing cannot show or the text leaves to judgment
 // ("in all normal conditions of trim" in 2(b), "as far forward as is
 // practicable" in 3(d)); a combined lantern on a power-driven vessel, 2(h),
-// which no display asks for; 2(e), the towing or pushing vessel's vertical-line
-// masthead lights sharing the forward or after masthead position (and the 4.5 m
-// rise on an aftermast), left out for now; and seats on a mesh, which annexISeats.test.ts and
+// which no display asks for; and seats on a mesh, which annexISeats.test.ts and
 // meshLightSeating.test.ts cover.
 
 import { describe, expect, it } from 'vitest';
