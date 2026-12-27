@@ -36,6 +36,9 @@
   "overrides": {
     "colregs-engine": {
       "colregs": "$colregs"
+    },
+    "nav-wright": {
+      "colregs-engine": "$colregs-engine"
     }
   },
   "devDependencies": {
