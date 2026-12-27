@@ -4,7 +4,7 @@
 
 import corporaJson from 'colregs/data/corpora.json' with { type: 'json' };
 import { applicability, editions, rules } from '../data/colregs';
-import { entrySuppressionsFor } from '../data/jurisdictions';
+import { entrySuppressionsFor, isJurisdiction } from '../data/jurisdictions';
 
 /** A bare id asserts the entry applied; the object form also pins the
  * modality the engine resolved for it (colregs ADR 0021). */
@@ -18,8 +18,8 @@ export interface ReplayCase {
 
 const entryOf = (e: ExpectItem) => (typeof e === 'string' ? e : e.entry);
 
-/** Every jurisdiction colregs ships a rule text for: its corpora, each read
- * back to the jurisdiction whose edition it is. */
+/** Every jurisdiction the app offers that colregs ships a rule text for: its
+ * corpora, each read back to the jurisdiction whose edition it is. */
 export const SHIPPED_JURISDICTIONS: string[] = [
   ...new Set(
     Object.values(corporaJson.corpora).map(({ edition }) => {
@@ -30,7 +30,9 @@ export const SHIPPED_JURISDICTIONS: string[] = [
       return owner[0];
     }),
   ),
-].sort();
+]
+  .sort()
+  .filter(isJurisdiction);
 
 function inheritsFrom(jurisdiction: string, base: string): boolean {
   const parent = rules.skeletons[jurisdiction]?.inherits;
