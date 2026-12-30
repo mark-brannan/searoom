@@ -546,7 +546,7 @@ for (const width of [360, 1280]) {
 const checkedPage = async (result) => {
   const p = await context.newPage();
   p.on('pageerror', (e) => errors.push(String(e)));
-  if (result) await p.route('**/live-check.json', (r) => r.fulfill({ json: result }));
+  await p.route('**/live-check.json', (r) => r.fulfill(result ? { json: result } : { status: 404 }));
   const asked = p.waitForResponse('**/live-check.json');
   await p.goto(`${base}#/rules`, { waitUntil: 'networkidle' });
   await asked;
