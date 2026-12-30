@@ -14,6 +14,7 @@ import type { Answers, Candidate, SeenLight } from './identify';
 import { evaluateSignalsIn } from './evaluate';
 import { makeReverse, placedVisibility, visibleLights } from './quiz';
 import type { VisibleLight } from './quiz';
+import { bearingLabel } from 'nav-wright';
 import { isLawfulView } from './unlawful';
 import { BASE_JURISDICTION } from '../data/jurisdictions';
 
@@ -330,8 +331,51 @@ describe('identify: what stays indistinguishable, and why', () => {
       (m) => m.facts['fact:making_way'] === true,
     );
     const { ['fact:making_way']: _, ...unset } = c.facts;
-    const [group] = ambiguities([c, { ...c, facts: unset }]);
-    expect(group.differ).not.toContain('making_way');
+    expect(ambiguities([c, { ...c, facts: unset }])).toEqual([]);
+  });
+
+  it('every group looks alike from each aspect it names', () => {
+    const looksAt = (m: Candidate, aspect: string) => {
+      const at = placedVisibility(m.facts, m.display);
+      return new Set(
+        m.thetas
+          .filter((t) => bearingLabel(t) === aspect)
+          .map((t) =>
+            at(t)
+              .map((l) => `${l.color}${l.flashing ? '!' : ''}`)
+              .sort()
+              .join(),
+          ),
+      );
+    };
+    let checked = 0;
+    for (const seen of [[w, w], [w, r], [r, r]]) {
+      for (const arrangement of ['free', 'vertical'] as const) {
+        const found = identifyCandidates(seen, undefined, arrangement);
+        for (const { members, aspects } of ambiguities(found)) {
+          for (const aspect of aspects) {
+            const [first, ...rest] = members.map((m) => looksAt(m, aspect));
+            const shared = [...first].filter((v) =>
+              rest.every((o) => o.has(v)),
+            );
+            expect(shared.length).toBeGreaterThan(0);
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('records that differ only in the time of day are one situation', () => {
+    const g: SeenLight = { color: 'green', flashing: false };
+    // mine clearance with no time set and by day, lit the same
+    const found = identifyCandidates([g, g, g, w, w]);
+    expect(found.map((m) => m.facts['fact:time'])).toEqual([
+      undefined,
+      'time:day',
+    ]);
+    expect(ambiguities(found)).toEqual([]);
   });
 
   it('one situation from one aspect is no ambiguity', () => {

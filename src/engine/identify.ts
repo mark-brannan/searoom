@@ -306,28 +306,86 @@ const lookOf = (v: VisibleLight[]): string =>
     .sort()
     .join();
 
+const BEARINGS = Array.from(
+  { length: 360 / THETA_STEP },
+  (_, i) => i * THETA_STEP,
+);
+
+/** A fact one record leaves unset does not apply to it, so it parts nothing. */
+const sameAxes = (a: Candidate, b: Candidate): boolean =>
+  AXES.every(([, get]) => {
+    const x = get(a);
+    const y = get(b);
+    return x === undefined || y === undefined || x === y;
+  });
+
 /**
- * Group the candidates by the aspect they are seen from; every set of two or
- * more that share aspects is one ambiguity, with the facts the lights don't
- * tell apart.
+ * One situation is one set of axes and one list of lights from every bearing:
+ * records that differ only in what neither shows (the time, the visibility)
+ * are merged, so they are never reported as look-alikes of each other.
+ */
+function situations(candidates: Candidate[]) {
+  const out: { member: Candidate; looks: string[]; lights: string }[] = [];
+  for (const c of candidates) {
+    const at = placedVisibility(c.facts, c.display);
+    const views = BEARINGS.map(at);
+    const lights = views
+      .map((v) =>
+        v
+          .map((l) => `${l.lightId} ${l.color} ${l.flashing}`)
+          .sort()
+          .join(),
+      )
+      .join(';');
+    const same = out.find(
+      (s) => s.lights === lights && sameAxes(s.member, c),
+    );
+    if (same) {
+      same.member = {
+        ...same.member,
+        thetas: mergeThetas(same.member.thetas, c.thetas),
+      };
+    } else out.push({ member: c, looks: views.map(lookOf), lights });
+  }
+  return out;
+}
+
+/**
+ * Group the situations by the aspect they are seen from and the whole view at
+ * a matched bearing; every set of two or more that look alike is one
+ * ambiguity, with the facts the lights don't tell apart.
  */
 export function ambiguities(candidates: Candidate[]): Ambiguity[] {
-  const byAspect = new Map<Aspect, number[]>();
-  candidates.forEach((c, i) => {
-    for (const a of new Set(c.thetas.map(bearingLabel))) {
-      byAspect.set(a, [...(byAspect.get(a) ?? []), i]);
+  const all = situations(candidates);
+  const byView = new Map<Aspect, Map<string, Set<number>>>();
+  all.forEach(({ member, looks }, i) => {
+    for (const t of member.thetas) {
+      const aspect = bearingLabel(t);
+      const views = byView.get(aspect) ?? new Map<string, Set<number>>();
+      byView.set(aspect, views);
+      const look = looks[t / THETA_STEP];
+      views.set(look, (views.get(look) ?? new Set()).add(i));
     }
   });
   const bySet = new Map<string, Aspect[]>();
-  for (const [aspect, idx] of byAspect) {
-    if (idx.length < 2) continue;
-    const key = idx.join();
-    bySet.set(key, [...(bySet.get(key) ?? []), aspect]);
+  for (const [aspect, views] of byView) {
+    const sets = [...views.values()].filter((set) => set.size > 1);
+    const keys = new Set<string>();
+    for (const set of sets) {
+      // a set inside a larger one from the same aspect says nothing more
+      const within = sets.some(
+        (o) => o.size > set.size && [...set].every((i) => o.has(i)),
+      );
+      if (!within) keys.add([...set].sort((x, y) => x - y).join());
+    }
+    for (const key of keys) {
+      bySet.set(key, [...(bySet.get(key) ?? []), aspect]);
+    }
   }
   const out: Ambiguity[] = [];
   for (const [key, aspects] of bySet) {
-    const members = key.split(',').map((i) => candidates[Number(i)]);
-    // a fact a record leaves unset does not apply to it, so it parts nothing
+    const group = key.split(',').map((i) => all[Number(i)]);
+    const members = group.map((s) => s.member);
     const differ = AXES.filter(
       ([, get]) =>
         new Set(
@@ -337,12 +395,11 @@ export function ambiguities(candidates: Candidate[]): Ambiguity[] {
             .map(String),
         ).size > 1,
     ).map(([axis]) => axis);
-    const looks = members.map((m) => placedVisibility(m.facts, m.display));
     const parted = new Set<Aspect>();
-    for (let t = 0; t < 360; t += THETA_STEP) {
-      const seenAt = new Set(looks.map((at) => lookOf(at(t))));
-      if (seenAt.size > 1) parted.add(bearingLabel(t));
-    }
+    BEARINGS.forEach((t, i) => {
+      if (new Set(group.map((s) => s.looks[i])).size > 1)
+        parted.add(bearingLabel(t));
+    });
     for (const a of aspects) parted.delete(a);
     out.push({
       aspects,

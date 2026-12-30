@@ -512,11 +512,11 @@ export function Identify() {
                 )}
             </p>
           )}
-          {groups.map((gr) => {
+          {groups.map((gr, n) => {
             const all = gr.members.map((m) => shortName(intl, m.facts));
             const names = few(all);
             return (
-              <p className="elim ambiguity" key={gr.aspects.join()}>
+              <p className="elim ambiguity" key={n}>
                 <FormattedMessage
                   id="identify.ambiguity"
                   values={{
