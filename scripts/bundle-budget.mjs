@@ -65,7 +65,10 @@ import { gzipSync } from 'node:zlib';
 // bloom, reflection and horizon in the lazy 3D chunk, about 6 kB, and its mesh
 // drawings, 15516 B, which its hull styles carry): merged measure 672508 B on
 // Node 22.22, so about 674000 B in CI. The total ceiling is that plus 1300 B.
-const CEILING = { main: 125757, total: 675300 };
+// And the aspect trainer's bearing step (#120: its lazy chunk and strings in
+// both languages): 648587 B on Node 22.22 against main's 645444 B there, so the
+// ceiling rises by that 3143 B: 675300 + 3143.
+const CEILING = { main: 125757, total: 678443 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
