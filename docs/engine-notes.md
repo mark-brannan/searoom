@@ -97,7 +97,9 @@ push with the rest of `npm test`. Across the grid:
 
 1. Where an entry that shows a light or a shape fires, a display exists, and
    no display sitting beside others is empty (it names entries and shows a
-   light or a shape). A lone empty display is the engine's "nothing to show".
+   light or a shape), except by day in good visibility where every light or
+   shape is a `may`: Rule 20(c) then lets her show nothing. A lone empty
+   display is the engine's "nothing to show".
 2. No display repeats a light (same spec, entry and import).
 3. At most one sternlight per display.
 4. Sidelights are paired (starboard and port counts equal), or come as the

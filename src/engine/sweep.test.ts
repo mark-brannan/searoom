@@ -130,6 +130,30 @@ interface Violation {
   display?: Display;
 }
 
+/** By day in good visibility Rule 20(c) makes every light a `may`, so showing
+ * nothing is lawful unless an entry that shows something is more than a `may`
+ * (colregs README, "Coverage"). */
+function mayShowNothing(
+  ev: DisplayEvaluation,
+  f: FactRecord,
+  fired: string[],
+): boolean {
+  return (
+    f['fact:time'] === 'time:day' &&
+    f['fact:visibility'] === 'visibility:good' &&
+    !fired.some(
+      (id) => ev.modalities[id] !== 'modality:may' && showsSomething(id),
+    )
+  );
+}
+
+/** Whether an entry itself prescribes a light or a shape. */
+function showsSomething(id: string): boolean {
+  const e = entryById.get(id) as
+    { lights?: unknown[]; shapes?: unknown[] } | undefined;
+  return (e?.lights?.length ?? 0) + (e?.shapes?.length ?? 0) > 0;
+}
+
 function violationsOf(ev: DisplayEvaluation, f: FactRecord): Violation[] {
   const out: Violation[] = [];
   // 1. a firing entry yields a lawful display, and no display is empty
@@ -139,12 +163,7 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): Violation[] {
       !ev.overridden.some((x) => x.id === id),
   );
   if (ev.displays.length === 0 && fired.length > 0) {
-    const shows = fired.some((id) => {
-      const e = entryById.get(id) as
-        { lights?: unknown[]; shapes?: unknown[] } | undefined;
-      return (e?.lights?.length ?? 0) + (e?.shapes?.length ?? 0) > 0;
-    });
-    if (shows)
+    if (fired.some(showsSomething))
       out.push({ message: `entries fired (${fired.join(',')}) but no display` });
   }
   ev.displays.forEach((d: Display, i) => {
@@ -155,8 +174,9 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): Violation[] {
       });
     // A lone empty display is the engine's "nothing to show" (nothing applies,
     // everything exempted, or only night lights by day). An empty display
-    // beside others is an alternative that names no entry and shows nothing.
-    if (ev.displays.length > 1) {
+    // beside others is the option to show nothing, lawful only where Rule 20(c)
+    // requires no light; elsewhere it is a defect.
+    if (ev.displays.length > 1 && !mayShowNothing(ev, f, fired)) {
       if (d.entries.length === 0) fail('no entries');
       if (d.lights.length + d.shapes.length === 0)
         fail('shows nothing');
@@ -248,23 +268,6 @@ interface Reported {
   issue: string;
   covers: (f: FactRecord, ev: DisplayEvaluation, d?: Display) => boolean;
 }
-// A `may` option is optional, so the engine emits "show nothing" as one more
-// alternative: a display with no entries or no lights, beside the lit ones.
-// colregs#223 has the 23(d)(i) record and the 24(a)(i), 25(b) and 30(d) ones
-// of the same shape; rule:23d is the us/inland twin of 23(d)(i). Covered only when
-// one of those entries applied: an empty alternative beside any other entry
-// is not this report and fails.
-const EMPTY_ALT_ENTRIES = new Set([
-  'rule:23d_i',
-  'rule:23d',
-  'rule:24a_i',
-  'rule:25b',
-  'rule:30d',
-]);
-const emptyAlternative: Reported = {
-  issue: 'mark-brannan/colregs#223',
-  covers: (_f, ev) => ev.applied.some((id) => EMPTY_ALT_ENTRIES.has(id)),
-};
 // Rule 27(g) relieves a vessel under 12 m of the Rule 27 lights, and the data
 // gives her nothing in their place (the Rule 23 and 25 entries read
 // activity:none), so she shows no light at all. Only the lone empty display
@@ -289,8 +292,6 @@ const sailPushing: Reported = {
 };
 const REPORTED: Record<string, Reported[]> = {
   '[..]: dark all round, no lights': [smallVessel27g, sailPushing],
-  '[..]: no entries': [emptyAlternative],
-  '[..]: shows nothing': [emptyAlternative],
 };
 
 describe('property sweep over the fact space (#123)', () => {

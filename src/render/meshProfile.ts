@@ -33,12 +33,12 @@ import type { StationProfile } from 'nav-wright/profile';
  * Every one misses. The lofts are the hull's own profile and plan drawings,
  * so their misses measure how far anchorLights' reading of a drawing (bow
  * shoulder from the plan outline, mast band from the tallest structure)
- * sits from the spec's hand-set stations; closing that is nav-wright#50
- * (place lights from Annex I geometry) or a per-spec retune. The traced
- * sloop carries her real mast, far above the spec's idealized one. Four
- * hulls draw a loft of another hull's drawing, which ties theirs in the
- * catalog (trawler and seiner on fishing-gear, partly-submerged on barge,
- * tanker on bulker, restricted-ability on dredger).
+ * sits from the spec's hand-set stations. Annex I placement (nav-wright#50)
+ * left that gap; closing it is open in searoom#99. The traced sloop carries
+ * her real mast, far above the spec's idealized one. Four hulls draw a loft
+ * of another hull's drawing, which ties theirs in the catalog (trawler and
+ * seiner on fishing-gear, partly-submerged on barge, tanker on bulker,
+ * restricted-ability on dredger).
  */
 export const KNOWN_MISFITS: ReadonlyMap<string, string> = new Map([
   // masthead x +0.46, aft masthead x +0.19

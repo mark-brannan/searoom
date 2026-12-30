@@ -1,39 +1,51 @@
-// Acceptance bar: every entry id in the applicability data is reachable
-// through the sandbox — each rules-mode entry chip links to a fixture
-// fact record that fires it, under that fixture's own jurisdiction.
+// Acceptance bar: every entry id in the applicability data is fired by a
+// colregs fixture, under that fixture's own jurisdiction. Where the fixture is
+// a fact record, the rules-mode entry chip links to it in the sandbox.
 
 import { describe, expect, it } from 'vitest';
 import { applicability } from './colregs';
-import { evaluateSignalsIn } from '../engine/evaluate';
+import situationFixturesJson from 'colregs/fixtures/situation-fixtures.json' with { type: 'json' };
+import { evaluateCircumstancesIn, evaluateSignalsIn } from '../engine/evaluate';
+import type { ReplayCase } from '../engine/fixtureReplay';
+import type { Situation } from '../engine/situation';
 import {
   BASE_JURISDICTION,
   entrySuppressionsFor,
 } from './jurisdictions';
 import { factsForEntry, jurisdictionForEntry, paragraphsForCite } from './cites';
 
-// `evaluateSignals` answers the one-vessel lights-and-shapes category only
-// (colregs ADR 0005). The two-vessel categories — which vessel gives way —
-// read a Situation, not a FactRecord; colregs ships situation fixtures for
-// them but colregs-engine has no Situation entry point yet, so they are not
-// reachable this way. Once it exists, this loop should cover them via
-// situation-fixtures.json instead of skipping.
-const DISPLAY_CATEGORIES = new Set([undefined, 'category:display']);
+interface SituationCase extends ReplayCase {
+  status: 'binding' | 'illustrative';
+  situation: Situation;
+}
+const situations = situationFixturesJson as unknown as {
+  jurisdiction: string;
+  cases: SituationCase[];
+};
 
-// Entries whose `when` reads a pair: or self:act: key (the 34(a)-(d) sound
-// signals) need a Situation, not a FactRecord, so evaluateSignals cannot fire them.
-const readsSituation = (when: Record<string, unknown> | undefined) =>
-  Object.keys(when ?? {}).some((k) => k.startsWith('pair:') || k.startsWith('self:act:'));
+/** The first binding situation fixture that expects the entry. */
+const situationFor = (id: string) =>
+  situations.cases.find(
+    (c) => c.status === 'binding' && c.expect.some((e) => (typeof e === 'string' ? e : e.entry) === id),
+  );
 
 describe('entry reachability', () => {
+  // An entry about one vessel is fired by a fact record. One about an
+  // encounter (who gives way, the 34(a)-(d) sound signals) reads a Situation.
   for (const entry of applicability.entries) {
-    if (!DISPLAY_CATEGORIES.has(entry.category)) continue;
-    if (readsSituation(entry.when)) continue;
-    it(`${entry.id} has a fixture fact record that fires it`, () => {
-      const facts = factsForEntry(entry.id);
-      expect(facts).toBeDefined();
-      const jurisdiction = jurisdictionForEntry(entry.id) ?? entry.jurisdiction;
-      const evaln = evaluateSignalsIn(jurisdiction, facts!);
-      expect(evaln.applied).toContain(entry.id);
+    const facts = factsForEntry(entry.id);
+    if (facts) {
+      it(`${entry.id} has a fixture fact record that fires it`, () => {
+        const jurisdiction = jurisdictionForEntry(entry.id) ?? entry.jurisdiction;
+        expect(evaluateSignalsIn(jurisdiction, facts).applied).toContain(entry.id);
+      });
+      continue;
+    }
+    it(`${entry.id} has a fixture situation that fires it`, () => {
+      const c = situationFor(entry.id);
+      expect(c, 'no fixture of either kind expects this entry').toBeDefined();
+      const jurisdiction = c!.jurisdiction ?? situations.jurisdiction;
+      expect(evaluateCircumstancesIn(jurisdiction, c!.situation).applied).toContain(entry.id);
     });
   }
 
