@@ -265,6 +265,16 @@ check(`presets gallery moves by arrow, Home and End (${nPresets} cards)`, nPrese
 await page.goto(`${base}#/quiz`, { waitUntil: 'networkidle' });
 await page.locator('[data-direction="aspect"]').click();
 const trainer = await settles(() => location.hash.startsWith('#/aspect') && !!document.querySelector('.aspect'));
+// its second step: two looks at her, then what her bearing did
+await page.locator('[data-step="bearing"]').click();
+await page.locator('.aspect-start').click();
+const looked = await settles(() => !!document.querySelector('.aspect-field .scene-svg'));
+await page.locator('[data-drift]').first().waitFor({ timeout: 10000 });
+await page.keyboard.press('2');
+const nextPair = await settles(() => !!document.querySelector('.aspect-field .scene-svg'));
+check('the bearing drill shows her, asks, and goes on from a key', looked && nextPair);
+await page.goto(`${base}#/quiz`, { waitUntil: 'networkidle' });
+await page.locator('[data-direction="aspect"]').click();
 await page.locator('[data-direction="reverse"]').click();
 check('aspect trainer opens from the Quiz and leads back', trainer && (await settles(() => location.hash.startsWith('#/quiz'))));
 

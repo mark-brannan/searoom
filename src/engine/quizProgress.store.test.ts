@@ -89,6 +89,26 @@ describe('the local progress store, v2', () => {
     expect(parseProgress(json)).toEqual({});
   });
 
+  it('keeps a bearing drill beside a heading one, through a reload and an export', () => {
+    const bearing = { at: 7, step: 'bearing' as const, pairs: 5, right: 3 };
+    recordAspectRun(run(5));
+    recordAspectRun(bearing);
+    expect(loadAspectRuns()).toEqual([run(5), bearing]);
+    expect(parseAspectRuns(JSON.parse(exportProgress({}, loadAspectRuns())))).toEqual([
+      run(5),
+      bearing,
+    ]);
+  });
+
+  it.each([
+    { at: 7, step: 'bearing', pairs: 5, right: 6 },
+    { at: 7, step: 'bearing', pairs: 0, right: 0 },
+    { at: 7, step: 'bearing', right: 1 },
+    { step: 'bearing', pairs: 5, right: 1 },
+  ])('drops a malformed bearing drill: %o', (bad) => {
+    expect(parseAspectRuns({ aspect: [bad] })).toEqual([]);
+  });
+
   it('drops a malformed run from an import', () => {
     expect(
       parseAspectRuns({

@@ -1,9 +1,10 @@
-// Aspect trainer (#120): ten glimpses of a vessel's lights alone, each
-// followed by a pick of her heading on a dial, scored by angular error.
+// Aspect trainer (#120), in two steps. The first: ten glimpses of a vessel's
+// lights alone, each followed by a pick of her heading on a dial, scored by
+// angular error. The second, what her bearing did, is AspectBearing.tsx.
 // A finished drill is appended to the quiz's local progress store.
 
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Scene } from '../components/Scene';
 import {
@@ -19,11 +20,14 @@ import {
   scoreDrill,
 } from '../engine/aspect';
 import type { AspectScene } from '../engine/aspect';
+import { AspectRuns } from '../components/AspectRuns';
 import { QuizDirections } from '../components/QuizDirections';
+import { rovingKeyDown } from '../components/roving';
 import { describeFacts } from '../components/factLabel';
 import { loadAspectRuns, recordAspectRun } from '../engine/quizProgress';
-import type { AspectRun } from '../engine/quizProgress';
+import type { DrillRun } from '../engine/quizProgress';
 import { useJurisdiction } from '../state/store';
+import { BearingDrill } from './AspectBearing';
 
 type Phase = 'idle' | 'glimpse' | 'ask' | 'done';
 
@@ -118,31 +122,7 @@ function Dial({
   );
 }
 
-function RecentRuns({ runs }: { runs: AspectRun[] }) {
-  if (runs.length === 0)
-    return (
-      <p className="elim">
-        <FormattedMessage id="aspect.runs.empty" />
-      </p>
-    );
-  return (
-    <ul className="aspect-runs">
-      {runs
-        .slice(-5)
-        .reverse()
-        .map((r) => (
-          <li key={r.at}>
-            <FormattedMessage
-              id="aspect.runs.row"
-              values={{ mean: r.meanError, within: r.within, scenes: r.scenes }}
-            />
-          </li>
-        ))}
-    </ul>
-  );
-}
-
-export function Aspect() {
+function HeadingDrill({ steps }: { steps: ReactNode }) {
   const jurisdiction = useJurisdiction();
   const intl = useIntl();
   // drawn once at the start, so a change of jurisdiction waits for the next drill
@@ -150,7 +130,7 @@ export function Aspect() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [aim, setAim] = useState<number | null>(null);
   const [picks, setPicks] = useState<(number | null)[]>([]);
-  const [runs, setRuns] = useState<AspectRun[]>(loadAspectRuns);
+  const [runs, setRuns] = useState<DrillRun[]>(loadAspectRuns);
   const index = picks.length;
 
   const start = () => {
@@ -204,7 +184,12 @@ export function Aspect() {
         <h2>
           <FormattedMessage id="aspect.title" />
         </h2>
-        {(phase === 'idle' || phase === 'done') && <QuizDirections />}
+        {(phase === 'idle' || phase === 'done') && (
+          <>
+            <QuizDirections />
+            {steps}
+          </>
+        )}
         <p className="elim">
           <FormattedMessage
             id="aspect.intro"
@@ -279,12 +264,37 @@ export function Aspect() {
           </>
         )}
       </div>
-      <div className="panel">
-        <h3>
-          <FormattedMessage id="aspect.runs.title" />
-        </h3>
-        <RecentRuns runs={runs} />
-      </div>
+      <AspectRuns runs={runs} />
     </div>
   );
+}
+
+const STEPS = ['heading', 'bearing'] as const;
+
+export function Aspect() {
+  const intl = useIntl();
+  const [step, setStep] = useState<(typeof STEPS)[number]>('heading');
+  const steps = (
+    <div
+      className="chips"
+      role="radiogroup"
+      aria-label={intl.formatMessage({ id: 'aspect.step.label' })}
+      onKeyDown={rovingKeyDown}
+    >
+      {STEPS.map((s) => (
+        <button
+          key={s}
+          className={`chip${step === s ? ' active' : ''}`}
+          role="radio"
+          aria-checked={step === s}
+          tabIndex={step === s ? 0 : -1}
+          data-step={s}
+          onClick={() => setStep(s)}
+        >
+          <FormattedMessage id={`aspect.step.${s}`} />
+        </button>
+      ))}
+    </div>
+  );
+  return step === 'heading' ? <HeadingDrill steps={steps} /> : <BearingDrill steps={steps} />;
 }
