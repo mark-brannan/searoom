@@ -198,7 +198,7 @@ export const DEFAULT_SANDBOX: SandboxView = {
   sky: 0,
   sea: 10,
   reflection: 0,
-  waves: DEFAULT_CHOP * 100,
+  waves: Math.round(DEFAULT_CHOP * 100),
   bloom: 0,
   hullLight: 0,
   moon: 100,
