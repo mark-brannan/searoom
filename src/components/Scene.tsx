@@ -799,7 +799,7 @@ function FullScene({
             chop={settings.waves / 100}
             bloom={lightsOnly ? 0 : settings.bloom / 100}
             lightsOnHull={lightsOnly ? 0 : settings.hullLight / 100}
-            moon={settings.moon / 100}
+            moon={lightsOnly ? 0 : settings.moon / 100}
             labels={sceneLabels}
           />
         )}
