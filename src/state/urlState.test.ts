@@ -168,6 +168,15 @@ describe('URL state round-trip', () => {
     expect(deserialize(serialize(state))).toEqual(state);
   });
 
+  it('opens with the night and water settings out of the URL, and round-trips them', () => {
+    expect(serialize(DEFAULT_STATE)).not.toMatch(/(rf|wv|bm|hl|mn|hz)=/);
+    const state = stateWith({
+      sandbox: { reflection: 35, waves: 12, bloom: 40, hullLight: 30, moon: 0, horizon: 20 },
+    });
+    expect(deserialize(serialize(state))).toEqual(state);
+    expect(deserialize('#/sandbox?rf=900&bm=x').sandbox).toMatchObject({ reflection: 100, bloom: 0 });
+  });
+
   it('opens with lights only off and round-trips it as lo=1', () => {
     expect(DEFAULT_STATE.sandbox.lightsOnly).toBe(false);
     expect(serialize(DEFAULT_STATE)).not.toContain('lo=');

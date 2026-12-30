@@ -17,7 +17,7 @@ import {
   withSituationValue,
 } from '../engine/situation';
 import type { Situation, SituationKey, Subject } from '../engine/situation';
-import { DEFAULT_TILT, MAX_TILT } from 'nav-wright/model';
+import { DEFAULT_CHOP, DEFAULT_TILT, MAX_TILT } from 'nav-wright/model';
 import {
   DEFAULT_CORPUS_ID,
   corpusById,
@@ -63,6 +63,18 @@ export interface SandboxView {
   /** 3D view sea, percent: 0 is black, 100 is deep navy. It opens near
    *  black (nav-wright's own default); around 30 is a lit sea. */
   sea: number;
+  /** 3D view, her lights' reflection on the water, percent; 0 is none. */
+  reflection: number;
+  /** The waves that break the reflection up, percent: 0 is a flat calm. */
+  waves: number;
+  /** 3D view bloom, the glare round each light, percent; 0 is none. */
+  bloom: number;
+  /** 3D view, her own lights falling on her hull, percent; 0 is none. */
+  hullLight: number;
+  /** 3D view moonlight on her hull, percent: 100 is a full moon. */
+  moon: number;
+  /** 3D view horizon, its brightness in percent; 0 draws none. */
+  horizon: number;
   /** 3D view without the seascape: her lights on black, no sea, sky or
    *  hull hint (the strict exam view). Off by default. */
   lightsOnly: boolean;
@@ -185,6 +197,12 @@ export const DEFAULT_SANDBOX: SandboxView = {
   range: 0.5,
   sky: 0,
   sea: 10,
+  reflection: 0,
+  waves: DEFAULT_CHOP * 100,
+  bloom: 0,
+  hullLight: 0,
+  moon: 100,
+  horizon: 0,
   lightsOnly: false,
   mesh: '',
   bearingAside: true,
@@ -230,6 +248,16 @@ export function stateWith(p: StatePatch = {}): AppState {
     encounters: { ...DEFAULT_ENCOUNTERS, ...p.encounters },
   };
 }
+
+/** The percent settings of the 3D view's night and water, by URL key. */
+const NIGHT_PARAMS = [
+  ['rf', 'reflection'],
+  ['wv', 'waves'],
+  ['bm', 'bloom'],
+  ['hl', 'hullLight'],
+  ['mn', 'moon'],
+  ['hz', 'horizon'],
+] as const;
 
 const percent = (v: string | null): number | null => {
   if (v === null || v.trim() === '') return null;
@@ -571,6 +599,8 @@ export function serialize(state: AppState): string {
     if (sb.range !== d.range) params.set('rg', String(sb.range));
     if (sb.sky !== d.sky) params.set('bg', String(Math.round(sb.sky)));
     if (sb.sea !== d.sea) params.set('wa', String(Math.round(sb.sea)));
+    for (const [short, key] of NIGHT_PARAMS)
+      if (sb[key] !== d[key]) params.set(short, String(Math.round(sb[key])));
     if (sb.lightsOnly) params.set('lo', '1');
     if (sb.mesh) params.set('ms', sb.mesh);
     if (!sb.bearingAside) params.set('ba', '0');
@@ -708,6 +738,8 @@ export function deserialize(hash: string): AppState {
   sb.range = rangeNm(params.get('rg')) ?? sb.range;
   sb.sky = percent(params.get('bg')) ?? sb.sky;
   sb.sea = percent(params.get('wa')) ?? sb.sea;
+  for (const [short, key] of NIGHT_PARAMS)
+    sb[key] = percent(params.get(short)) ?? sb[key];
   if (params.get('lo') === '1') sb.lightsOnly = true;
   sb.mesh = params.get('ms') ?? '';
   if (params.get('ba') === '0') sb.bearingAside = false;

@@ -93,6 +93,36 @@ describe('seascape', () => {
     expect(sandboxScene({ sea: 30 }).sea).toBe(0.3);
   });
 
+  it('opens with no reflection, bloom, horizon or light on her hull: no brighter than before them', () => {
+    const p = sandboxScene();
+    expect(p.reflection).toBe(0);
+    expect(p.bloom).toBe(0);
+    expect(p.lightsOnHull).toBe(0);
+    expect(p.seascape).toBe(false);
+    // nav-wright's own full moon
+    expect(p.moon).toBe(1);
+  });
+
+  it('hands the night and water settings to the 3D view, and lights only takes them away', () => {
+    const night = { reflection: 35, waves: 12, bloom: 40, hullLight: 30, moon: 50, horizon: 20 };
+    const p = sandboxScene(night);
+    expect(p).toMatchObject({
+      reflection: 0.35,
+      chop: 0.12,
+      bloom: 0.4,
+      lightsOnHull: 0.3,
+      moon: 0.5,
+      seascape: true,
+      horizonGlow: 0.2,
+    });
+    expect(sandboxScene({ ...night, lightsOnly: true })).toMatchObject({
+      reflection: 0,
+      bloom: 0,
+      lightsOnHull: 0,
+      seascape: false,
+    });
+  });
+
   it('lights only draws her lights on black: no sea, no sky, no hull', () => {
     const p = sandboxScene({ lightsOnly: true, sky: 40, sea: 30, hullHint: 80 });
     expect(p.sea).toBe(0);

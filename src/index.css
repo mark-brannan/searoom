@@ -2422,6 +2422,11 @@ nav details > summary {
   margin-bottom: 8px;
 }
 
+.night-settings {
+  margin-top: 10px;
+}
+
+.night-settings > summary,
 .situation-facts > summary {
   cursor: pointer;
   font-size: 13px;
