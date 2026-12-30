@@ -25,7 +25,7 @@
     "@react-three/fiber": "^9.8.2",
     "colregs": "^0.3.14",
     "colregs-engine": "^0.1.14",
-    "nav-wright": "github:mark-brannan/nav-wright#43a57d6000486f3ab7df71e856a222932f35c960",
+    "nav-wright": "github:mark-brannan/nav-wright#dcd6cd56306d57a3d161489da850554a3de3638d",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-intl": "^12.2.3",

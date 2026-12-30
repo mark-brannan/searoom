@@ -50,11 +50,12 @@ import {
   DEFAULT_SANDBOX,
   isDay,
   MAX_TILT,
+  NIGHT_PARAMS,
   RANGE_MAX_NM,
   RANGE_MIN_NM,
   RANGE_STEP_NM,
 } from '../state/urlState';
-import type { SandboxView, View } from '../state/urlState';
+import type { NightKey, SandboxView, View } from '../state/urlState';
 
 export type SceneSettings = Pick<
   SandboxView,
@@ -65,6 +66,7 @@ export type SceneSettings = Pick<
   | 'range'
   | 'sky'
   | 'sea'
+  | NightKey
   | 'mesh'
   | 'lightsOnly'
 >;
@@ -791,6 +793,13 @@ function FullScene({
             range={settings.range}
             sky={lightsOnly ? 0 : settings.sky / 100}
             sea={lightsOnly ? 0 : settings.sea / 100}
+            seascape={!lightsOnly && settings.horizon > 0}
+            horizonGlow={settings.horizon / 100}
+            reflection={lightsOnly ? 0 : settings.reflection / 100}
+            chop={settings.waves / 100}
+            bloom={lightsOnly ? 0 : settings.bloom / 100}
+            lightsOnHull={lightsOnly ? 0 : settings.hullLight / 100}
+            moon={lightsOnly ? 0 : settings.moon / 100}
             labels={sceneLabels}
           />
         )}
@@ -880,6 +889,23 @@ function FullScene({
           disabled={seaOff}
           onChange={(v) => onChange({ sea: v })}
         />
+        <details className="night-settings">
+          <summary>
+            <FormattedMessage id="scene.night" />
+          </summary>
+          {NIGHT_PARAMS.map(([, key]) => (
+            <SceneSlider
+              key={key}
+              id={key}
+              label={intl.formatMessage({ id: `scene.night.${key}` })}
+              value={settings[key]}
+              readout={percentText(settings[key])}
+              // waves only break up a reflection
+              disabled={seaOff || (key === 'waves' && settings.reflection === 0)}
+              onChange={(v) => onChange({ [key]: v })}
+            />
+          ))}
+        </details>
         <label className="check-row" htmlFor="mesh">
           <FormattedMessage id="scene.mesh" />
           <select
