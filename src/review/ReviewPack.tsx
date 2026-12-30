@@ -25,6 +25,7 @@ import {
   findingLinks,
   firesHere,
   isSignal,
+  noRecordNote,
   notReadyReason,
   openingOf,
   pageAt,
@@ -90,7 +91,7 @@ export function Index() {
                         <code>{p.entry.id}</code>
                       </a>
                     </td>
-                    <td>{p.example?.name ?? '— (no fixture fires it)'}</td>
+                    <td>{p.example?.name ?? `— (${noRecordNote(p)})`}</td>
                   </tr>
                 ))}
               </tbody>
@@ -195,9 +196,8 @@ export function EntryPage({ page }: { page: ReviewPage }) {
             </>
           ) : (
             <p className="review-prose">
-              No fixture fires this entry, so the page shows its conditions
-              as written: a situation between vessels, or a signal the
-              engine does not draw.
+              No record to draw ({noRecordNote(page)}), so the page shows the
+              entry&apos;s conditions as written.
             </p>
           )}
           <pre className="review-record">{recordJson(page)}</pre>

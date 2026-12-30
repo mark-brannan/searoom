@@ -6,9 +6,11 @@
 // ReviewPack.tsx; scripts/expert-review-pack.mjs prints them to one PDF.
 
 import fixturesJson from 'colregs/fixtures/applicability-fixtures.json';
+import situationsJson from 'colregs/fixtures/situation-fixtures.json';
 import { colregsVersion, engineVersion, navWrightVersion } from '../data/colregs';
 import { JURISDICTION_IDS, resolveEntries } from '../data/jurisdictions';
-import { evaluateSignalsIn } from '../engine/evaluate';
+import { evaluateCircumstancesIn, evaluateSignalsIn } from '../engine/evaluate';
+import type { Situation } from '../engine/situation';
 import {
   DEFAULT_SANDBOX,
   DEFAULT_STATE,
@@ -29,6 +31,10 @@ const fixtures = fixturesJson as unknown as {
   }[];
 };
 
+const situations = situationsJson as unknown as {
+  cases: { name: string; situation: Situation }[];
+};
+
 /** A fixture case: a named fact record and the jurisdiction it was written for. */
 export interface Example {
   name: string;
@@ -40,9 +46,12 @@ export interface Example {
 export interface ReviewPage {
   jurisdiction: string;
   entry: Entry;
-  /** the fixture that fires this entry, preferring one written for this
-   *  jurisdiction; none for an entry no fixture exercises */
+  /** the single-vessel fixture that fires this entry, preferring one written
+   *  for this jurisdiction; none for an entry no such fixture exercises */
   example?: Example;
+  /** with no example: the names of the two-vessel situation fixtures that
+   *  fire the entry under this jurisdiction, its own rule's first */
+  situations: string[];
 }
 
 const expects = (c: (typeof fixtures.cases)[number], id: string) =>
@@ -94,13 +103,34 @@ export function exampleFor(entry: Entry, jurisdiction: string): Example | undefi
 }
 
 /** Every page, jurisdiction by jurisdiction, entries in the data's order. */
-export const PAGES: ReviewPage[] = JURISDICTION_IDS.flatMap((jurisdiction) =>
-  resolveEntries(jurisdiction).map((entry) => ({
-    jurisdiction,
-    entry,
-    example: exampleFor(entry, jurisdiction),
-  })),
-);
+export const PAGES: ReviewPage[] = JURISDICTION_IDS.flatMap((jurisdiction) => {
+  const replayed = situations.cases.map((c) => ({
+    name: c.name,
+    applied: evaluateCircumstancesIn(jurisdiction, c.situation).applied,
+  }));
+  return resolveEntries(jurisdiction).map((entry) => {
+    const example = exampleFor(entry, jurisdiction);
+    const names = example
+      ? []
+      : replayed.filter((c) => c.applied.includes(entry.id)).map((c) => c.name);
+    const own = (name: string) => name.startsWith(`${entry.cite}:`);
+    return {
+      jurisdiction,
+      entry,
+      example,
+      situations: [...names.filter(own), ...names.filter((n) => !own(n))],
+    };
+  });
+});
+
+/** What is true of a page with no record to show: which kind of fixture
+ *  fires its entry, if any. */
+export function noRecordNote(p: ReviewPage): string {
+  const [first, ...more] = p.situations;
+  if (first === undefined) return 'no fixture fires it';
+  const rest = more.length > 0 ? `, and so do ${more.length} more` : '';
+  return `no single-vessel fixture fires it; the two-vessel fixture "${first}" does${rest}`;
+}
 
 /** The page's own hash: `#/intl/rule:25a`, `#/us/inland/rule:25a`. */
 export function pageHash(p: Pick<ReviewPage, 'jurisdiction' | 'entry'>): string {
@@ -270,7 +300,7 @@ const SEAROOM_ISSUES = 'https://github.com/mark-brannan/searoom/issues/new';
 export const FINDINGS_TEMPLATE = 'expert-review.yml';
 
 /** The page's record as a finding carries it: the facts, or the entry's own
- *  conditions where no fixture fires it. */
+ *  conditions where no single-vessel fixture fires it. */
 export function recordJson(p: ReviewPage, indent = 2): string {
   return JSON.stringify(p.example?.facts ?? p.entry.when ?? {}, null, indent);
 }
@@ -286,7 +316,7 @@ export const LINK_CAP = 8000;
 /** What a finding says the record is: a record that does not fire the entry
  *  is named as such, so the maintainer does not debug it as the failing one. */
 function recordNote(p: ReviewPage, fires: boolean): string {
-  if (!p.example) return "the entry's own conditions (no fixture fires it)";
+  if (!p.example) return `the entry's own conditions (${noRecordNote(p)})`;
   const named = `fixture "${p.example.name}"`;
   return fires ? named : `${named}, which does NOT fire this entry under ${p.jurisdiction}`;
 }

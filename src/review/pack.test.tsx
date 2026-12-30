@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
 import type { ReactNode } from 'react';
+import situationsJson from 'colregs/fixtures/situation-fixtures.json';
 import { catalogs } from '../i18n';
 import { JURISDICTION_IDS, resolveEntries } from '../data/jurisdictions';
 import {
@@ -17,6 +18,7 @@ import {
   findingLinks,
   firesHere,
   isSignal,
+  noRecordNote,
   notReadyReason,
   openingOf,
   pageAt,
@@ -155,11 +157,35 @@ describe('expert review pack', () => {
     expect(new URL(fired.searoom).searchParams.get('entry')).toBe('rule:25a (25(a)), intl');
   });
 
-  it('renders an entry no fixture fires with its conditions and no views', () => {
+  it('renders an entry no single-vessel fixture fires with its conditions and no views', () => {
     const p = PAGES.find((x) => !x.example)!;
     const out = html(<EntryPage page={p} />);
-    expect(out).toContain('No fixture fires this entry');
+    expect(out).toContain('conditions as written');
     expect(out).not.toContain('The three views');
+  });
+
+  it('names the two-vessel fixture that fires an entry, on its page, the index and the finding', () => {
+    const fixture = /34\(d\): self is in doubt/;
+    for (const j of JURISDICTION_IDS) {
+      const p = page(j, 'rule:34d');
+      expect(p.situations[0]).toMatch(fixture);
+      expect(html(<EntryPage page={p} />)).toMatch(fixture);
+      expect(new URL(findingLinks(p).colregs).searchParams.get('body')).toMatch(fixture);
+    }
+    expect(html(<Index />)).toMatch(fixture);
+  });
+
+  it('reports a coverage gap only where no fixture of either kind fires the entry', () => {
+    const fired = new Set(
+      situationsJson.cases.flatMap((c) =>
+        c.expect.map((e: string | { entry: string }) => (typeof e === 'string' ? e : e.entry)),
+      ),
+    );
+    for (const p of PAGES.filter((x) => !x.example && fired.has(x.entry.id)))
+      expect(p.situations, pageHash(p)).not.toEqual([]);
+    expect(noRecordNote({ ...page('intl', 'rule:34d'), situations: [] })).toBe(
+      'no fixture fires it',
+    );
   });
 
   it('says a page with no lawful display is not ready for review, and why', () => {
