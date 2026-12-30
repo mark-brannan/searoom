@@ -198,7 +198,7 @@ export const DEFAULT_SANDBOX: SandboxView = {
   sky: 0,
   sea: 10,
   reflection: 0,
-  waves: DEFAULT_CHOP * 100,
+  waves: Math.round(DEFAULT_CHOP * 100),
   bloom: 0,
   hullLight: 0,
   moon: 100,
@@ -249,15 +249,17 @@ export function stateWith(p: StatePatch = {}): AppState {
   };
 }
 
-/** The percent settings of the 3D view's night and water, by URL key. */
-const NIGHT_PARAMS = [
+/** The percent settings of the 3D view's night and water, by URL key, in the
+ * order the Sandbox draws their sliders. */
+export const NIGHT_PARAMS = [
   ['rf', 'reflection'],
   ['wv', 'waves'],
+  ['hz', 'horizon'],
   ['bm', 'bloom'],
   ['hl', 'hullLight'],
   ['mn', 'moon'],
-  ['hz', 'horizon'],
 ] as const;
+export type NightKey = (typeof NIGHT_PARAMS)[number][1];
 
 const percent = (v: string | null): number | null => {
   if (v === null || v.trim() === '') return null;

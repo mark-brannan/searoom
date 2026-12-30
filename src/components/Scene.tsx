@@ -50,22 +50,12 @@ import {
   DEFAULT_SANDBOX,
   isDay,
   MAX_TILT,
+  NIGHT_PARAMS,
   RANGE_MAX_NM,
   RANGE_MIN_NM,
   RANGE_STEP_NM,
 } from '../state/urlState';
-import type { SandboxView, View } from '../state/urlState';
-
-/** The 3D view's night and water sliders, in the order drawn. */
-const NIGHT_KEYS = [
-  'reflection',
-  'waves',
-  'horizon',
-  'bloom',
-  'hullLight',
-  'moon',
-] as const;
-type NightKey = (typeof NIGHT_KEYS)[number];
+import type { NightKey, SandboxView, View } from '../state/urlState';
 
 export type SceneSettings = Pick<
   SandboxView,
@@ -903,7 +893,7 @@ function FullScene({
           <summary>
             <FormattedMessage id="scene.night" />
           </summary>
-          {NIGHT_KEYS.map((key) => (
+          {NIGHT_PARAMS.map(([, key]) => (
             <SceneSlider
               key={key}
               id={key}
