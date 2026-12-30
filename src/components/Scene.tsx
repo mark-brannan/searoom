@@ -8,9 +8,16 @@
 import { useId, useMemo } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import type { IntlShape } from 'react-intl';
 import { rovingKeyDown } from './roving';
 import { useLightText, useShapeText } from './displayText';
-import { drawnFromBearing, drawnInProfile, useSceneText } from './sceneText';
+import {
+  bearingFrame,
+  drawnFromBearing,
+  drawnInProfile,
+  profileFrame,
+  useSceneText,
+} from './sceneText';
 import { lights as lightCatalog } from '../data/colregs';
 import type { DisplayLight, DisplayShape, FactRecord } from '../engine/types';
 import type { Arrangement, SeenLight } from '../engine/identify';
@@ -26,13 +33,14 @@ import {
   useDragRotate,
   wrapDegrees,
 } from 'nav-wright';
-import type { Aspect, Hull, PlacedShape } from 'nav-wright';
+import type { Aspect, Hull, PlacedLight, PlacedShape } from 'nav-wright';
 import { placeLights, placeShapes } from '../render/navWright';
+import { viewBox } from '../render/frame';
 import { MeshProfileView } from '../render/MeshProfileView';
 import { profileSide, seenFrom } from '../render/profileSide';
 import type { ProfileSide } from '../render/profileSide';
-import { BearingModelView, bearingHullOpacity } from 'nav-wright/benchy';
-import type { BenchyLabels } from 'nav-wright/benchy';
+import { BearingModelView, bearingHullOpacity } from 'nav-wright/model';
+import type { ModelLabels } from 'nav-wright/model';
 import {
   FALLBACK_MODEL_URL,
   modelVariants,
@@ -50,7 +58,15 @@ import type { SandboxView, View } from '../state/urlState';
 
 export type SceneSettings = Pick<
   SandboxView,
-  'view' | 'theta' | 'tilt' | 'hullHint' | 'range' | 'sky' | 'mesh'
+  | 'view'
+  | 'theta'
+  | 'tilt'
+  | 'hullHint'
+  | 'range'
+  | 'sky'
+  | 'sea'
+  | 'mesh'
+  | 'lightsOnly'
 >;
 
 const ASPECTS: Aspect[] = [
@@ -63,6 +79,34 @@ const ASPECTS: Aspect[] = [
   'port-beam',
   'port-bow',
 ];
+
+// A checkbox among the scene controls; greyed when it does not apply.
+function SceneToggle({
+  id,
+  messageId,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  messageId: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className={`check-row${disabled ? ' disabled' : ''}`} htmlFor={id}>
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <FormattedMessage id={messageId} />
+    </label>
+  );
+}
 
 function SceneSlider({
   id,
@@ -142,29 +186,60 @@ function ProfileStage({
   );
 }
 
+// The radius of a light's disc in the flat views, in viewBox units.
+const PROFILE_LIGHT_R = 5;
+const BEARING_LIGHT_R = 5.5;
+
+/** A display that shares a frame with others: see `frameWith`. */
+export type Framed = { facts: FactRecord; lights: DisplayLight[] };
+
+/** Every light the frame must hold: hers and those of the displays she is
+ * drawn beside, each placed on the one hull. */
+const framed = (hull: Hull, placed: PlacedLight[], others: Framed[]) => [
+  ...placed,
+  ...others.flatMap((o) =>
+    placeLights(o.lights, hull.spec, o.facts, lightCatalog),
+  ),
+];
+
 function MiniProfile({
   facts,
   lights,
   theta,
   hull = selectHull(facts),
+  frameWith = [],
 }: {
   facts: FactRecord;
   lights: DisplayLight[];
   theta: number;
   hull?: Hull;
+  frameWith?: Framed[];
 }) {
   const text = useSceneText();
   const placed = placeLights(lights, hull.spec, facts, lightCatalog);
+  const frame = profileFrame(framed(hull, placed, frameWith), PROFILE_LIGHT_R);
   return (
     <ProfileStage side={profileSide(theta)}>
       <svg
-        viewBox="0 0 440 240"
+        viewBox={viewBox(frame)}
         className="scene-svg"
         role="img"
         aria-label={text.profile(placed, theta)}
       >
-        <rect width="440" height="240" fill="var(--sea-night)" />
-        <line x1="0" y1={PZ(0)} x2="440" y2={PZ(0)} stroke="var(--waterline)" />
+        <rect
+          x={frame.x}
+          y={frame.y}
+          width={frame.w}
+          height={frame.h}
+          fill="var(--sea-night)"
+        />
+        <line
+          x1={frame.x}
+          y1={PZ(0)}
+          x2={frame.x + frame.w}
+          y2={PZ(0)}
+          stroke="var(--waterline)"
+        />
         <hull.Profile />
         {drawnInProfile(placed, theta).map(({ light: l, x, y, dim }) => (
           <Glow
@@ -174,6 +249,7 @@ function MiniProfile({
             color={l.color}
             flashing={l.character === 'flashing'}
             dim={dim}
+            r={PROFILE_LIGHT_R}
           />
         ))}
       </svg>
@@ -185,32 +261,43 @@ function MiniProfile({
  * given; `drag` turns θ by grabbing it. */
 function MiniBearing({
   facts,
+  litAs = facts,
   lights,
   theta,
   sky,
   drag,
+  hideBearing,
   hull = selectHull(facts),
+  frameWith = [],
 }: {
   facts: FactRecord;
+  litAs?: FactRecord;
   lights: DisplayLight[];
   theta: number;
   sky?: number;
   drag?: HTMLAttributes<SVGSVGElement>;
+  hideBearing?: boolean;
   hull?: Hull;
+  frameWith?: Framed[];
 }) {
   const text = useSceneText();
-  const placed = placeLights(lights, hull.spec, facts, lightCatalog);
+  const placed = placeLights(lights, hull.spec, litAs, lightCatalog);
+  const frame = bearingFrame(framed(hull, placed, frameWith), BEARING_LIGHT_R);
   return (
     <svg
-      viewBox="0 0 440 240"
+      viewBox={viewBox(frame)}
       className={`scene-svg scene-svg-black${drag ? ' grab' : ''}`}
       role="img"
-      aria-label={text.seen(placed, theta)}
+      aria-label={
+        hideBearing ? text.lightsAlone(placed, theta) : text.seen(placed, theta)
+      }
       {...drag}
     >
       <rect
-        width="440"
-        height="240"
+        x={frame.x}
+        y={frame.y}
+        width={frame.w}
+        height={frame.h}
         fill={sky ? skyColor(sky / 100) : '#000'}
       />
       {drawnFromBearing(placed, theta).map(({ light: l, x, y }) => (
@@ -220,7 +307,7 @@ function MiniBearing({
           y={y}
           color={l.color}
           flashing={l.character === 'flashing'}
-          r={5.5}
+          r={BEARING_LIGHT_R}
         />
       ))}
     </svg>
@@ -275,6 +362,10 @@ function MiniSeen({
 export type SceneProps =
   | {
       facts: FactRecord;
+      /** 'full' only: the record her lights are placed by, where it is not
+       * `facts`: a composite unit's, which carries the unit's length (24(b)).
+       * Her hull and mesh stay those of `facts`. */
+      litAs?: FactRecord;
       /** the lights to draw: a display's, plus any optional additions switched on */
       lights: DisplayLight[];
       /** 'full' only: the display's day shapes, drawn in place of the
@@ -290,6 +381,13 @@ export type SceneProps =
       /** 'mini' only: draw on this hull rather than the one `facts` selects,
        * so a quiz's options share the asked vessel's silhouette */
       hull?: Hull;
+      /** 'mini' only: the displays drawn beside this one, to be compared with
+       * it. Given the same list, they share one frame, so one scale: only
+       * the lights differ */
+      frameWith?: Framed[];
+      /** 'mini' with view 'model' only: leave θ and the aspect out of the
+       * card's text equivalent, where they are the answer */
+      hideBearing?: boolean;
     }
   | {
       /** lights as a learner saw them, before any vessel explains them */
@@ -303,22 +401,39 @@ export function Scene(props: SceneProps) {
     return <MiniSeen seen={props.seen} arrangement={props.arrangement} />;
   const {
     facts,
+    litAs,
     lights,
     shapes = [],
     settings,
     onChange,
     views = ALL_VIEWS,
     hull,
+    frameWith,
+    hideBearing,
   } = props;
   if (props.presentation === 'mini')
     return settings.view === 'model' ? (
-      <MiniBearing facts={facts} lights={lights} theta={settings.theta} hull={hull} />
+      <MiniBearing
+        facts={facts}
+        lights={lights}
+        theta={settings.theta}
+        hull={hull}
+        frameWith={frameWith}
+        hideBearing={hideBearing}
+      />
     ) : (
-      <MiniProfile facts={facts} lights={lights} theta={settings.theta} hull={hull} />
+      <MiniProfile
+        facts={facts}
+        lights={lights}
+        theta={settings.theta}
+        hull={hull}
+        frameWith={frameWith}
+      />
     );
   return (
     <FullScene
       facts={facts}
+      litAs={litAs}
       lights={lights}
       shapes={shapes}
       settings={{ ...DEFAULT_SANDBOX, ...settings }}
@@ -328,7 +443,39 @@ export function Scene(props: SceneProps) {
   );
 }
 
-export function useSceneLabels(): BenchyLabels {
+const LIGHT_COLORS = ['white', 'red', 'green', 'yellow'];
+
+/** The lights of one plan sector in the reader's words. nav-wright hands
+ * them over in English, each its colour and the data's term, "red sidelight,
+ * white sternlight"; the same pairs are built here from the data to find the
+ * light each one names. */
+function planLightNames(intl: IntlShape, names: string): string {
+  const own = new Map<string, string>();
+  for (const color of LIGHT_COLORS)
+    for (const [id, light] of Object.entries(lightCatalog.lights)) {
+      const key = `${color} ${light.term}`;
+      // both sidelights share one term: the one of this colour is meant
+      if (own.has(key) && light.color !== color) continue;
+      own.set(
+        key,
+        intl.formatMessage(
+          { id: 'sandbox.display.light.colored' },
+          {
+            color: intl.formatMessage({ id: `color.${color}` }),
+            light: intl
+              .formatMessage({ id: `light.${id.replace(/^light:/, '')}` })
+              .toLocaleLowerCase(intl.locale),
+          },
+        ),
+      );
+    }
+  return names
+    .split(', ')
+    .map((n) => own.get(n) ?? n)
+    .join(', ');
+}
+
+export function useSceneLabels(): ModelLabels {
   const intl = useIntl();
   return useMemo(
     () => ({
@@ -345,6 +492,7 @@ export function useSceneLabels(): BenchyLabels {
         ASPECTS.map((a) => [a, intl.formatMessage({ id: `aspect.${a}` })]),
       ) as Record<Aspect, string>,
       planAlt: intl.formatMessage({ id: 'scene.plan.alt' }),
+      planShapesAlt: intl.formatMessage({ id: 'scene.plan.shapes' }),
       planAbaftBeam: intl.formatMessage({ id: 'scene.plan.abaftBeam' }),
       planRose: {
         ahead: intl.formatMessage({ id: 'scene.plan.rose.ahead' }),
@@ -353,12 +501,14 @@ export function useSceneLabels(): BenchyLabels {
         port: intl.formatMessage({ id: 'scene.plan.rose.port' }),
       },
       planSector: (names, from, to) =>
-        intl.formatMessage({ id: 'scene.plan.sector' }, { names, from, to }),
-      planShapesAlt: intl.formatMessage({ id: 'scene.plan.shapes' }),
+        intl.formatMessage(
+          { id: 'scene.plan.sector' },
+          { lights: planLightNames(intl, names), from, to },
+        ),
       profileAlt: intl.formatMessage({ id: 'scene.profile.alt' }),
-      benchyAlt: intl.formatMessage({ id: 'scene.benchy.alt' }),
-      benchyTiltLabel: intl.formatMessage({ id: 'scene.benchy.tiltLabel' }),
-      benchyTiltValue: (tilt) =>
+      modelAlt: intl.formatMessage({ id: 'scene.benchy.alt' }),
+      modelTiltLabel: intl.formatMessage({ id: 'scene.benchy.tiltLabel' }),
+      modelTiltValue: (tilt) =>
         intl.formatMessage({ id: 'scene.benchy.tiltValue' }, { tilt }),
     }),
     [intl],
@@ -369,11 +519,12 @@ function usePlaced(
   facts: FactRecord,
   lights: DisplayLight[],
   shapes: DisplayShape[] = [],
+  litAs: FactRecord = facts,
 ) {
   const hull = useMemo(() => selectHull(facts), [facts]);
   const placed = useMemo(
-    () => placeLights(lights, hull.spec, facts, lightCatalog),
-    [lights, hull, facts],
+    () => placeLights(lights, hull.spec, litAs, lightCatalog),
+    [lights, hull, litAs],
   );
   // day shapes are drawn only by day; the engine names none at night
   const day = isDay(facts);
@@ -402,7 +553,7 @@ function DayProfile({
   shapes: PlacedShape[];
   facts: FactRecord;
   theta: number;
-  labels: BenchyLabels;
+  labels: ModelLabels;
   drag?: HTMLAttributes<HTMLDivElement>;
 }) {
   return (
@@ -424,12 +575,15 @@ function DayProfile({
  * beside the scene: grabbing it turns θ like the views it sits beside. */
 export function BearingAside({
   facts,
+  litAs,
   lights,
   theta,
   onTheta,
   sky,
 }: {
   facts: FactRecord;
+  /** as the scene's: the record her lights are placed by, if not `facts` */
+  litAs?: FactRecord;
   lights: DisplayLight[];
   theta: number;
   onTheta: (theta: number) => void;
@@ -449,6 +603,7 @@ export function BearingAside({
   return (
     <MiniBearing
       facts={facts}
+      litAs={litAs}
       lights={lights}
       theta={theta}
       sky={sky}
@@ -493,6 +648,7 @@ export const ALL_VIEWS: View[] = ['model', 'plan'];
 // that does not apply to the view stays in place, disabled.
 function FullScene({
   facts,
+  litAs,
   lights,
   shapes,
   settings,
@@ -500,6 +656,7 @@ function FullScene({
   views,
 }: {
   facts: FactRecord;
+  litAs?: FactRecord;
   lights: DisplayLight[];
   shapes: DisplayShape[];
   settings: SceneSettings;
@@ -508,10 +665,15 @@ function FullScene({
 }) {
   const intl = useIntl();
   const sceneLabels = useSceneLabels();
-  const { hull, placed, day, placedShapes } = usePlaced(facts, lights, shapes);
+  const { hull, placed, day, placedShapes } = usePlaced(
+    facts,
+    lights,
+    shapes,
+    litAs,
+  );
   const view = views.includes(settings.view) ? settings.view : views[0];
   // by day the 3D tab draws her day profile: the night-sea controls (hull
-  // hint, range, sky) and the mesh do not apply to it
+  // hint, range, sky, sea) and the mesh do not apply to it
   const dayProfile = day && view === 'model';
   const side = profileSide(settings.theta);
   const onTheta = (t: number) => onChange({ theta: wrapDegrees(t) });
@@ -524,6 +686,10 @@ function FullScene({
   const meshUrl = meshVariant?.url ?? FALLBACK_MODEL_URL;
   const nightOff = view === 'plan' || dayProfile;
   const meshOff = nightOff;
+  // the strict exam view: her lights on black, the night sea's sliders kept
+  // for when the seascape comes back
+  const lightsOnly = view === 'model' && settings.lightsOnly;
+  const seaOff = nightOff || lightsOnly;
   // the scene's text equivalent: her display, then what θ shows of it, top
   // to bottom only: the 3D camera lays the lights out across in its own
   // perspective, which the flat bearing view's left and right would misstate
@@ -621,9 +787,10 @@ function FullScene({
             onTheta={onTheta}
             tilt={settings.tilt}
             onTilt={(t) => onChange({ tilt: t })}
-            hullHint={settings.hullHint / 100}
+            hullHint={lightsOnly ? 0 : settings.hullHint / 100}
             range={settings.range}
-            sky={settings.sky / 100}
+            sky={lightsOnly ? 0 : settings.sky / 100}
+            sea={lightsOnly ? 0 : settings.sea / 100}
             labels={sceneLabels}
           />
         )}
@@ -650,7 +817,7 @@ function FullScene({
             />
             <SceneSlider
               id="tilt"
-              label={sceneLabels.benchyTiltLabel}
+              label={sceneLabels.modelTiltLabel}
               value={settings.tilt}
               readout={`${Math.round(settings.tilt)}°`}
               max={MAX_TILT}
@@ -659,6 +826,13 @@ function FullScene({
             />
           </>
         )}
+        <SceneToggle
+          id="lights-only"
+          messageId="scene.lightsOnly"
+          checked={lightsOnly}
+          disabled={view !== 'model' || nightOff}
+          onChange={(on) => onChange({ lightsOnly: on })}
+        />
         <SceneSlider
           id="hull-hint"
           label={intl.formatMessage({ id: 'scene.hullHint' })}
@@ -668,7 +842,7 @@ function FullScene({
               ? intl.formatMessage({ id: 'scene.hullHint.off' })
               : percentText(settings.hullHint)
           }
-          disabled={nightOff}
+          disabled={seaOff}
           onChange={(v) => onChange({ hullHint: v })}
         />
         <SceneSlider
@@ -687,7 +861,7 @@ function FullScene({
               }),
             },
           )}
-          disabled={nightOff}
+          disabled={seaOff}
           onChange={(v) => onChange({ range: v })}
         />
         <SceneSlider
@@ -695,8 +869,16 @@ function FullScene({
           label={intl.formatMessage({ id: 'scene.sky' })}
           value={settings.sky}
           readout={percentText(settings.sky)}
-          disabled={nightOff}
+          disabled={seaOff}
           onChange={(v) => onChange({ sky: v })}
+        />
+        <SceneSlider
+          id="sea"
+          label={intl.formatMessage({ id: 'scene.sea' })}
+          value={settings.sea}
+          readout={percentText(settings.sea)}
+          disabled={seaOff}
+          onChange={(v) => onChange({ sea: v })}
         />
         <label className="check-row" htmlFor="mesh">
           <FormattedMessage id="scene.mesh" />
@@ -735,7 +917,9 @@ function FullScene({
             type="button"
             disabled={meshOff}
             aria-label={intl.formatMessage({ id: 'scene.mesh.next' })}
-            onClick={() => onChange({ mesh: stepMesh(facts, settings.mesh, 1) })}
+            onClick={() =>
+              onChange({ mesh: stepMesh(facts, settings.mesh, 1) })
+            }
           >
             {'›'}
           </button>

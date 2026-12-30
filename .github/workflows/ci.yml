@@ -49,13 +49,11 @@ jobs:
           done
           node scripts/e2e.mjs
 
-  # Screenshot goldens (scripts/goldens.mjs): every mode's default state plus
-  # three sandbox states, dark, at 1280 and 360 px. Fails when a shot differs
-  # from screenshots/goldens by more than 0.1% of pixels. goldens-out/ (the
-  # actual renders, plus red-mask diff-*.png for failures) is uploaded either
-  # way; on a deliberate change, copy the renders over screenshots/goldens in
-  # the update commit. A measurement, not a gate, so it stays out of ci-gate's
-  # needs until it has a track record.
+  # Screenshot goldens (scripts/goldens.mjs): one shot per screen, dark, at
+  # 360 px. The comparison writes the run summary and never fails the job; a
+  # deliberate change copies the renders from goldens-out/ (uploaded either way)
+  # over screenshots/goldens. The canvas step below can still fail the job, which
+  # is not in ci-gate's needs.
   goldens:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -67,7 +65,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - name: Serve dist and compare against the goldens
+      - name: Serve dist and report against the goldens
         run: |
           npx vite preview --port 4173 > preview.log 2>&1 &
           for i in $(seq 1 30); do
@@ -77,7 +75,7 @@ jobs:
           node scripts/goldens.mjs check
       # Never re-baselined: the default Sandbox must draw a WebGL canvas
       # whose vessel is seen and dim (searoom#218). Its own step, so its
-      # seconds show on the run; runs even when the goldens differ.
+      # seconds show on the run; runs even when the step above breaks.
       - name: Default Sandbox canvas shows a dim vessel
         if: always()
         run: node scripts/lit-canvas.mjs

@@ -1,5 +1,6 @@
 // The rules reference: paragraph-keyed, deep-linkable (#/rules/27(a)(i)),
-// quoted from the corpus the reader picked, with the USCG diagrams inline,
+// quoted from the corpus the reader picked, with the USCG diagrams inline
+// (those that draw a day shape beside their paragraph),
 // the recorded known_omissions shown as first-class gaps, and the
 // amendment state read from the declared edition (editions.json).
 //
@@ -11,7 +12,7 @@
 // The corpus is one of that jurisdiction's; an inherited path reads from the
 // base corpus and says so, a missing one falls back visibly (REQ-LANG-7).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { applyPatch, useApp, usePatch, useJurisdiction, useSlice } from '../state/store';
 import { CorpusSwitcher } from '../components/CorpusSwitcher';
@@ -31,6 +32,7 @@ import {
   resolveParagraphs,
   ruleTitleFor,
 } from '../data/corpusText';
+import type { FactRecord } from '../engine/types';
 import type { Corpus } from '../data/corpusText';
 import {
   BASE_JURISDICTION,
@@ -47,6 +49,8 @@ import {
   partOf,
   searchParagraphs,
 } from '../data/rulesSearch';
+import { shapeFiguresByParagraph } from '../data/shapeFigures';
+import type { ShapeFigure } from '../data/shapeFigures';
 import { jurisdictionExplainers } from '../data/signposts';
 import { useCorpus } from '../state/corpusContext';
 import { serialize, DEFAULT_STATE, defaultCorpusFor } from '../state/urlState';
@@ -55,17 +59,30 @@ function imageUrl(name: string): string {
   return `${import.meta.env.BASE_URL}rule-images/${name}`;
 }
 
-function sandboxLink(entryId: string, jurisdiction: string): string | undefined {
-  const facts = factsForEntry(entryId);
-  if (!facts) return undefined;
-  const j = jurisdictionForEntry(entryId) ?? jurisdiction;
+function sandboxHref(facts: FactRecord, jurisdiction: string): string {
   return serialize({
     ...DEFAULT_STATE,
     mode: 'sandbox',
-    jurisdiction: j,
-    corpus: defaultCorpusFor(j),
+    jurisdiction,
+    corpus: defaultCorpusFor(jurisdiction),
     facts,
   });
+}
+
+function sandboxLink(entryId: string, jurisdiction: string): string | undefined {
+  const facts = factsForEntry(entryId);
+  if (!facts) return undefined;
+  return sandboxHref(facts, jurisdictionForEntry(entryId) ?? jurisdiction);
+}
+
+/** A click that sets the Sandbox up in place, without a reload. */
+function openLink(link: string | undefined) {
+  return (ev: React.MouseEvent) => {
+    if (!link) return;
+    ev.preventDefault();
+    history.pushState(null, '', link);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  };
 }
 
 export function Rules() {
@@ -141,6 +158,16 @@ export function Rules() {
     return m;
   }, [jurisdiction]);
 
+  const shapeFigures = useMemo(
+    () => shapeFiguresByParagraph(jurisdiction),
+    [jurisdiction],
+  );
+  // those are beside their paragraphs, so the rule's own list leaves them out
+  const besideParagraphs = useMemo(
+    () => new Set([...shapeFigures.values()].flat().map((f) => f.name)),
+    [shapeFigures],
+  );
+
   // a corpus's recorded gaps for paths the skeleton does not carry; a gap
   // on a skeleton path is already reported inline, beside the paragraph
   const looseGaps = useMemo(
@@ -192,12 +219,7 @@ export function Rules() {
         key={e.id}
         className="chip"
         href={link}
-        onClick={(ev) => {
-          if (!link) return;
-          ev.preventDefault();
-          history.pushState(null, '', link);
-          window.dispatchEvent(new HashChangeEvent('hashchange'));
-        }}
+        onClick={openLink(link)}
         title={intl.formatMessage({ id: 'rules.openInSandbox' })}
       >
         {e.id} → <FormattedMessage id="rules.openInSandbox" />
@@ -220,6 +242,34 @@ export function Rules() {
         </span>
         {es.map(sandboxChip)}
       </div>
+    );
+  };
+
+  const ruleImage = (img: string) => (
+    <img
+      className="rule-image"
+      src={imageUrl(img)}
+      alt={imagesData.images[img]?.captions?.[0] ?? `USCG diagram ${img}`}
+      loading="lazy"
+    />
+  );
+
+  const shapeFigure = ({ name, situation }: ShapeFigure) => {
+    const link =
+      situation && sandboxHref(situation.facts, situation.jurisdiction);
+    return (
+      <figure key={name} className="rule-figure">
+        {link ? (
+          <a href={link} onClick={openLink(link)}>
+            {ruleImage(name)}
+            <figcaption className="corpus-line">
+              <FormattedMessage id="rules.openInSandboxByDay" />
+            </figcaption>
+          </a>
+        ) : (
+          ruleImage(name)
+        )}
+      </figure>
     );
   };
 
@@ -508,7 +558,9 @@ export function Rules() {
         const resolved = resolveParagraphs(jurisdiction, spelled, corpus.id);
         const byPath = new Map(resolved.items.map((r) => [r.path, r]));
         const ruleTitle = ruleTitleFor(jurisdiction, spelled, corpus.id);
-        const ruleImages = [...(imagesByRule.get(rule) ?? [])];
+        const ruleImages = [...(imagesByRule.get(rule) ?? [])].filter(
+          (img) => !besideParagraphs.has(img),
+        );
         // every corpus a paragraph of this rule was read from, in order
         const sources = new Map<string, Corpus>();
         for (const r of resolved.items) {
@@ -553,40 +605,43 @@ export function Rules() {
                       : undefined
                   }
                 >
-                  <Paragraph
-                    r={r}
-                    highlight={searching ? query : undefined}
-                    footer={entriesFooter(p)}
-                    label={
-                      <>
-                        <a
-                          href={pathHref(p)}
-                          onClick={(ev) => {
-                            ev.preventDefault();
-                            patch({ rules: { path: p } });
-                          }}
-                          style={{ textDecoration: 'none' }}
-                        >
-                          <strong>{p}</strong>
-                        </a>
-                        {restated.has(p) && (
-                          <>
-                            {' '}
-                            <span className="badge">
-                              <FormattedMessage
-                                id={
-                                  isJurisdictionOnly(jurisdiction, p)
-                                    ? 'rules.only'
-                                    : 'rules.restated'
-                                }
-                                values={{ jurisdiction: jurisdictionShort }}
-                              />
-                            </span>
-                          </>
-                        )}
-                      </>
-                    }
-                  />
+                  <div className="rule-row">
+                    <Paragraph
+                      r={r}
+                      highlight={searching ? query : undefined}
+                      footer={entriesFooter(p)}
+                      label={
+                        <>
+                          <a
+                            href={pathHref(p)}
+                            onClick={(ev) => {
+                              ev.preventDefault();
+                              patch({ rules: { path: p } });
+                            }}
+                            style={{ textDecoration: 'none' }}
+                          >
+                            <strong>{p}</strong>
+                          </a>
+                          {restated.has(p) && (
+                            <>
+                              {' '}
+                              <span className="badge">
+                                <FormattedMessage
+                                  id={
+                                    isJurisdictionOnly(jurisdiction, p)
+                                      ? 'rules.only'
+                                      : 'rules.restated'
+                                  }
+                                  values={{ jurisdiction: jurisdictionShort }}
+                                />
+                              </span>
+                            </>
+                          )}
+                        </>
+                      }
+                    />
+                    {shapeFigures.get(p)?.map(shapeFigure)}
+                  </div>
                   {why && <p className="corpus-line">{why}</p>}
                 </div>
               );
@@ -609,18 +664,9 @@ export function Rules() {
             {ruleImages.length > 0 && (
               <details>
                 <summary>USCG diagrams ({ruleImages.length})</summary>
-                {ruleImages.map((img) => {
-                  const meta = imagesData.images[img];
-                  return (
-                    <img
-                      key={img}
-                      className="rule-image"
-                      src={imageUrl(img)}
-                      alt={meta?.captions?.[0] ?? `USCG diagram ${img}`}
-                      loading="lazy"
-                    />
-                  );
-                })}
+                {ruleImages.map((img) => (
+                  <Fragment key={img}>{ruleImage(img)}</Fragment>
+                ))}
               </details>
             )}
           </div>

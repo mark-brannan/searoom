@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { FormattedMessage, IntlProvider } from 'react-intl';
 import fi from './i18n/fi.json';
-import { catalogs } from './i18n';
+import { PSEUDO_LOCALE, catalogs, pseudoCatalog } from './i18n';
 import { DEFAULT_STATE } from './state/urlState';
 import {
   startSync,
@@ -51,6 +51,10 @@ const Sound = lazy(() =>
   import('./modes/Sound').then((m) => ({ default: m.Sound })),
 );
 
+const Aspect = lazy(() =>
+  import('./modes/Aspect').then((m) => ({ default: m.Aspect })),
+);
+
 const Vessels = lazy(() =>
   import('./modes/Vessels').then((m) => ({ default: m.Vessels })),
 );
@@ -69,8 +73,12 @@ export function App() {
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   useMotionPreference(useSettings().motion);
 
+  const pseudo = uiLocale === PSEUDO_LOCALE;
   const locale = uiLocale === 'fi' ? 'fi' : 'en';
-  const messages = catalogs[locale];
+  const messages = useMemo(
+    () => (pseudo ? pseudoCatalog() : catalogs[locale]),
+    [pseudo, locale],
+  );
 
   const body = useMemo(() => {
     switch (mode) {
@@ -86,6 +94,8 @@ export function App() {
         return <Rules />;
       case 'sound':
         return <Sound />;
+      case 'aspect':
+        return <Aspect />;
       case 'vessels':
         return <Vessels />;
       case 'encounters':
@@ -95,9 +105,7 @@ export function App() {
 
   return (
     <IntlProvider locale={locale} messages={messages} defaultLocale="en">
-      <CorpusContext.Provider
-        value={corpusIn(jurisdiction, corpus).id}
-      >
+      <CorpusContext.Provider value={corpusIn(jurisdiction, corpus).id}>
         <div className="app">
           <Header onSettings={() => setSettingsOpen(true)} />
           {locale === 'fi' && (
@@ -154,7 +162,9 @@ export function App() {
               </span>
             )}
           </footer>
-          {mode === 'sandbox' && !signpost && !settingsOpen && <FirstRunIntro />}
+          {mode === 'sandbox' && !signpost && !settingsOpen && (
+            <FirstRunIntro />
+          )}
           {settingsOpen && (
             <SettingsSheet onClose={closeSettings} covered={!!signpost} />
           )}

@@ -16,15 +16,47 @@ import { gzipSync } from 'node:zlib';
 // chunk, and the situation codec and presets the URL state reads; measured
 // 574521 B). And the situation controls (#95, +5358 B: the panel, the
 // derived geometry and its catalog strings in both languages; measured
-// 579879 B). And the Arcs chart inset (#100, +5617 B: nav-wright's rose,
-// sightline and sector names, with the 8f4e2fb pin's other changes), and the
-// Sandbox by day (#85, +6396 B: nav-wright's day-shape placement and its
-// Annex I sizing; measured 590354 B after the merge). And the roles panel
+// 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
+// placement and its Annex I sizing, measured 586275 B). And the roles panel
 // (#128, +7253 B over main's 586275 B: the verdict, the conduct strip,
 // the elimination and the compliance verb it reads phases from, with their
-// strings in both languages; measured 593528 B before the Arcs inset; the
-// sum, 599145 B, is not re-measured).
-const CEILING = { main: 125757, total: 599300 };
+// strings in both languages; measured 593528 B). And the Rules reference's
+// day-shape figures (#85, +919 B over main's 595208 B in CI: the figure
+// index and its styles; measured 596127 B). And channels and traffic lanes
+// (#132, +1197 B: three presets, the Rule 9 and 10 lines in both languages;
+// merged measure 595727 B on Node 22.22, about 597250 B on CI's Node 22.24,
+// which gzips the same files 1523 B larger). And colregs 0.3.14 with
+// colregs-engine 0.1.14 from npm (the new entries; merged measure 597037 B
+// on Node 22.22, about 598560 B on CI). And the en-XA pseudo-locale
+// (#114, +669 B in CI, so about 599229 B together). And the
+// two-jurisdiction comparison (#127, the panel and its catalog strings in
+// both languages; +976 B in CI, so about 600205 B together). And manoeuvre
+// guidance (#129: the guidance and its plan overlay, the signal player the
+// mode now loads, and the lines in both languages; merged measure 607378 B on
+// Node 22.22, so about 608900 B in CI). And restricted visibility (#131: the
+// radar picture, Rule 19's lines and Rule 35's signals in the mode, in both
+// languages; measured 612227 B on Node 22.22, so about 613750 B in CI, and
+// about 614730 B with the comparison's +976 B). And the encounter quiz (#130:
+// its questions, its screen, Identify's third step and their strings in both
+// languages; measured 623569 B on Node 22.22, so about 625100 B in CI, and
+// about 626080 B with the comparison's +976 B). And the 3D view's Sea and
+// lights-only controls (#93, about 230 B in CI, so about 626310 B together).
+// And the empty states and Mixed quiz (#298, about +305 B, so about 626615 B).
+// And the aspect trainer (#120: its lazy chunk, the v2 progress store and its
+// strings in both languages; merged measure 629148 B on Node 22.22, so about
+// 630500 B in CI).
+// And the encounter playback (#96, the kinematics, the player and its
+// strings, about 2800 B; 628094 B on CI's Node 22.24 before the 3D controls
+// and the empty states, so about 628630 B with them). And the recordings and
+// the phase history (#96 items 3-4: the trace reader and recorder, their two
+// panels and strings in both languages; measured 631046 B on Node 22.22, so
+// about 632570 B in CI). The aspect trainer, the playback and the recordings
+// together raise the ceiling by the sum of their three increments over 625800.
+// And nav-wright 43a57d6 (its oared hulls and Annex I placement, #313, with the
+// cited heights in the rules panel): merged measure 644473 B on Node 22.22, so
+// about 646000 B in CI, over main's 638450 B there with colregs from npm. The
+// total ceiling is that plus about 1300 B.
+const CEILING = { main: 125757, total: 647300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));

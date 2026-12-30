@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { editsText, fromHash, startSync, useApp } from './store';
+import { applyPatch, editsText, fromHash, startSync, useApp } from './store';
 import { deserialize, serialize, stateWith } from './urlState';
 import { PRESETS } from '../data/presets';
 import { meshOnChange } from '../render/hullModels';
@@ -22,6 +22,23 @@ describe('fact-record undo', () => {
     const before = useApp.getState().undoStack.length;
     useApp.getState().patch({ locale: 'en' });
     expect(useApp.getState().undoStack.length).toBe(before);
+  });
+});
+
+describe('the jurisdiction compared against', () => {
+  const pair = (p: Parameters<typeof applyPatch>[1]) => {
+    const s = applyPatch(
+      stateWith({ jurisdiction: 'intl', sandbox: { compare: 'us/inland' } }),
+      p,
+    );
+    return [s.jurisdiction, s.sandbox.compare];
+  };
+  it('swaps with the one in view when that becomes the same one', () => {
+    expect(pair({ jurisdiction: 'us/inland' })).toEqual(['us/inland', 'intl']);
+  });
+  it('stays put otherwise, and can be cleared', () => {
+    expect(pair({ jurisdiction: 'intl' })).toEqual(['intl', 'us/inland']);
+    expect(pair({ sandbox: { compare: '' } })).toEqual(['intl', '']);
   });
 });
 

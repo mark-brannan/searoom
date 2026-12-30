@@ -39,6 +39,11 @@ describe('presets gallery', () => {
       expect(markup).toContain('preset-thumb');
       expect(placed.length).toBeGreaterThan(0);
       expect(glows(markup)).toBe(placed.length);
+      // and every light's disc sits inside the frame; its halo may fade out
+      const top = Number(/viewBox="[^ ]+ ([^ ]+)/.exec(markup)![1]);
+      for (const [, cy] of markup.matchAll(/cy="([^"]+)" r="11"/g)) {
+        expect(Number(cy) - 11).toBeGreaterThanOrEqual(top);
+      }
     });
   }
 

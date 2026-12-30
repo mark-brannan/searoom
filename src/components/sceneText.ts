@@ -11,18 +11,25 @@ import type { PlacedLight } from 'nav-wright';
 import { lightName } from './unlawfulText';
 import type { LightToken } from '../engine/unlawful';
 import { profileSide, seenFrom } from '../render/profileSide';
+import { frameHolding } from '../render/frame';
+import type { Frame } from '../render/frame';
 
 // Lights whose heights differ by less than this (in the hull's normalized
-// height) read as side by side, not one over the other: a pair of
-// sidelights, a tricolour's halves. Stacked lights sit 0.13 apart and a
-// tricolour 0.06 above the masthead, so this splits them.
+// height) can read as side by side, not one over the other, where they also
+// stand apart across the picture: see `beside`.
 const SAME_HEIGHT = 0.03;
+
+// Two lights level to rounding: a pair of sidelights, a tricolour's halves.
+const LEVEL = 1e-6;
 
 // Lights further apart across the picture than this (viewBox units, of
 // 440) stand in separate columns: a range's two masthead lights seen from
 // abeam, a sidelight beside the masthead from ahead. Closer, and one reads
-// as over the other, as a learner would say it. A light's glow is 11 wide.
+// as over the other, as a learner would say it.
 const COLUMN_GAP = 30;
+
+// How wide a light's disc is drawn, in the same units.
+const DISC_WIDTH = 11;
 
 /** A light as drawn: its colour, across the picture, and its height. */
 type Drawn = { token: LightToken; x: number; z: number };
@@ -30,16 +37,28 @@ type Drawn = { token: LightToken; x: number; z: number };
 /** A column of lights as drawn: rows top first, each left to right. */
 export type Column = { rows: LightToken[][]; top: number };
 
+/** Whether two lights read as side by side: level, or nearly so with their
+ * discs clear of each other across. A height gap alone cannot say it: Annex I
+ * spaces a vertical line in metres, so the longer the vessel, the less of
+ * her height lies between two of its lights. */
+function beside(a: Drawn, b: Drawn): boolean {
+  const apart = Math.abs(a.z - b.z);
+  return (
+    apart < LEVEL ||
+    (apart < SAME_HEIGHT && Math.abs(a.x - b.x) >= DISC_WIDTH)
+  );
+}
+
 function rows(lights: Drawn[]): LightToken[][] {
   const sorted = [...lights].sort((a, b) => b.z - a.z || a.x - b.x);
-  const out: { z: number; items: Drawn[] }[] = [];
+  const out: Drawn[][] = [];
   for (const l of sorted) {
     const row = out[out.length - 1];
-    if (row && row.z - l.z < SAME_HEIGHT) row.items.push(l);
-    else out.push({ z: l.z, items: [l] });
+    if (row?.every((o) => beside(o, l))) row.push(l);
+    else out.push([l]);
   }
   return out.map((r) =>
-    [...r.items].sort((a, b) => a.x - b.x).map((i) => i.token),
+    [...r].sort((a, b) => a.x - b.x).map((i) => i.token),
   );
 }
 
@@ -69,8 +88,31 @@ const token = (l: PlacedLight): LightToken => ({
 // out, so the words do too
 const signal = (l: PlacedLight) => l.lightId !== 'light:deck_lights';
 
-/** A light where a flat view draws it, in its 440 × 240 viewBox. */
+/** The flat views' frame, grown where a light stands above it. */
+const VIEW = { x: 0, y: 0, w: 440, h: 240 };
+
+/** A light where a flat view draws it, in VIEW's units. */
 export type DrawnLight = { light: PlacedLight; x: number; y: number };
+
+/** The flat bearing view's height for a light. */
+const bearingY = (z: number) => 150 - z * 95;
+
+/** The flat bearing view's frame: it holds all her lights and not only those
+ * θ shows, so her scale stays put as she turns. */
+export const bearingFrame = (placed: PlacedLight[], r: number): Frame =>
+  frameHolding(
+    VIEW,
+    placed.map((l) => bearingY(l.z)),
+    r,
+  );
+
+/** The profile's frame, holding all her lights. */
+export const profileFrame = (placed: PlacedLight[], r: number): Frame =>
+  frameHolding(
+    VIEW,
+    placed.map((l) => PZ(l.z)),
+    r,
+  );
 
 /** The lights the flat bearing view draws from relative bearing θ, and
  * where: her bow to the right from her starboard side. The view and its
@@ -85,7 +127,7 @@ export function drawnFromBearing(
     .map((l) => ({
       light: l,
       x: 220 + (l.fx * Math.sin(rad) - l.py * Math.cos(rad)) * 150,
-      y: 150 - l.z * 95,
+      y: bearingY(l.z),
     }));
 }
 
@@ -182,6 +224,13 @@ export function useSceneText() {
   // wrap again after rounding: 359.6 is spoken as 0, as the readout shows it
   const theta = (t: number) => Math.round(((t % 360) + 360) % 360) % 360;
   return {
+    /** "Her lights: white over green": no bearing or aspect, for a drill
+     * that asks for them */
+    lightsAlone: (placed: PlacedLight[], t: number) =>
+      intl.formatMessage(
+        { id: 'scene.text.lightsAlone' },
+        { lights: columnsText(intl, seenColumns(placed, t)) },
+      ),
     /** "From 45 degrees, on her starboard bow: white over green" */
     seen: (placed: PlacedLight[], t: number, opts?: { across?: boolean }) =>
       intl.formatMessage(

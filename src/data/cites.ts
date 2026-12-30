@@ -58,13 +58,23 @@ function expectsEntry(expect: (string | { entry: string })[], entryId: string): 
  * that exercises it (REQ-VERIFY-3 guarantees one exists for every entry).
  */
 export function factsForEntry(entryId: string): FactRecord | undefined {
-  return fixtures.cases.find((c) => expectsEntry(c.expect, entryId))?.facts;
+  return casesForEntry(entryId)[0]?.facts;
 }
 
 /** The jurisdiction whose fixtures exercise an entry, if one is pinned. */
 export function jurisdictionForEntry(entryId: string): string | undefined {
   const c = fixtures.cases.find((x) => expectsEntry(x.expect, entryId));
   return c && (c.jurisdiction ?? fixtures.jurisdiction);
+}
+
+/** Every fixture's facts that fire the given entry, with its jurisdiction. */
+export function casesForEntry(entryId: string) {
+  return fixtures.cases
+    .filter((c) => expectsEntry(c.expect, entryId))
+    .map((c) => ({
+      facts: c.facts,
+      jurisdiction: c.jurisdiction ?? fixtures.jurisdiction,
+    }));
 }
 
 /** All entries in force under a jurisdiction citing into a given rule. */

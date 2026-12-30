@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   exportProgress,
+  isReverseAt,
   mergeProgress,
   nextDrillSeed,
   parseProgress,
@@ -25,6 +26,27 @@ describe('quiz progress', () => {
     expect(weight(p, 'trawler')).toBeGreaterThan(weight(p, 'new'));
     expect(weight(p, 'new')).toBeGreaterThan(weight(p, 'sloop'));
     expect(weight(p, 'sloop')).toBeGreaterThan(0);
+  });
+
+  it('a mixed run asks both ways, each seed the same way every time', () => {
+    const kinds = [1, 2, 3, 4, 5, 6].map((s) => questionFor(s, 'mixed', 'intl', 'easy').kind);
+    expect(new Set(kinds)).toEqual(new Set(['forward', 'reverse']));
+    // not a strict alternation the learner could read ahead
+    expect(kinds.some((k, i) => i > 0 && k === kinds[i - 1])).toBe(true);
+    expect(questionFor(3, 'mixed', 'intl', 'easy')).toEqual(questionFor(3, 'mixed', 'intl', 'easy'));
+    const drilled = nextDrillSeed(1, 'mixed', 'intl', {}, '', 'easy');
+    expect(questionFor(drilled, 'mixed', 'intl', 'easy').kind).toBe(
+      isReverseAt(drilled, 'mixed') ? 'reverse' : 'forward',
+    );
+  });
+
+  it('the mixed direction is independent of the drill draw, and holds for large seeds', () => {
+    const drawTop = (after: number) => ((after * 2654435761) >>> 0) >>> 31 === 1;
+    const cells = { 'false,false': 0, 'false,true': 0, 'true,false': 0, 'true,true': 0 };
+    for (let s = 1; s <= 4000; s++) cells[`${isReverseAt(s, 'mixed')},${drawTop(s)}`]++;
+    for (const n of Object.values(cells)) expect(n).toBeGreaterThan(800);
+    const big = Array.from({ length: 40 }, (_, i) => 20000000000000000 + i * 3);
+    expect(new Set(big.map((s) => isReverseAt(s, 'mixed')))).toEqual(new Set([true, false]));
   });
 
   it('round-trips an export and drops malformed entries from an import', () => {

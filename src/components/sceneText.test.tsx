@@ -82,6 +82,27 @@ describe('scene text equivalent: the bearing view', () => {
     expect(seen('anchor', 0, 1)).toBe('white over white');
   });
 
+  it('keeps a vertical line one over the other however long she is', () => {
+    // Annex I 2(i)(i) spaces the line in metres, so its share of her height
+    // shrinks with length; the signal stays red over white over red
+    for (const length of [60, 120, 200, 500]) {
+      const f = {
+        ...factsOf('ram'),
+        'fact:making_way': false,
+        'fact:length_m': length,
+      };
+      const lights = evaluateSignalsIn(jurisdiction, f).displays[0]!.lights;
+      const placed = placeLights(lights, selectHull(f).spec, f, lightCatalog);
+      for (const theta of [0, 45, 90, 180])
+        expect(columnsText(en, seenColumns(placed, theta))).toBe(
+          'red over white over red',
+        );
+      expect(columnsText(en, profileColumns(placed, 90))).toBe(
+        'red over white over red',
+      );
+    }
+  });
+
   it('leaves out what θ does not see', () => {
     // a ship from abaft the beam: her masthead lights and sidelights are
     // hidden, the sternlight alone shows
@@ -138,7 +159,7 @@ describe('scene text equivalent: the profile', () => {
 describe('scene text equivalent: the views', () => {
   const { facts, lights } = at('ship');
 
-  it('says what the sandbox-power-60m golden’s lights-only aside draws', () => {
+  it('says what the 60 m power vessel’s lights-only aside draws', () => {
     // white high on the left, green low in the middle, white on the right
     const f = { ...factsOf('ship'), 'fact:length_m': 60 };
     const d = evaluateSignalsIn(jurisdiction, f).displays[0]!;
@@ -178,6 +199,79 @@ describe('scene text equivalent: the views', () => {
     expect(side).toContain(
       'role="img" aria-label="Seen from her starboard side: on the left, white; in the middle, white, highest; on the right, white over green"',
     );
+  });
+
+  // the lower light alone in frame would show one light under words that
+  // name two
+  describe.each([
+    ['fishing', 'propulsion:power', 'activity:fishing'] as const,
+    ['trawling', 'propulsion:power', 'activity:trawling'] as const,
+    ['sailing', 'propulsion:sail', 'activity:none'] as const,
+  ])('a short vessel, %s', (_, propulsion, activity) => {
+    it.each([2, 3, 5, 8, 12])('%i m: every light is inside the frame', (m) => {
+      const f: FactRecord = {
+        'fact:propulsion': propulsion,
+        'fact:activity': activity,
+        'fact:position': 'position:underway',
+        'fact:making_way': true,
+        'fact:length_m': m,
+      };
+      for (const { lights: shown } of evaluateSignalsIn(jurisdiction, f)
+        .displays)
+        for (const view of ['model', 'profile'] as const) {
+          const out = html(
+            <Scene
+              presentation="mini"
+              facts={f}
+              lights={shown}
+              settings={{ view, theta: 45 }}
+            />,
+          );
+          const [, x, y, w, h] = /viewBox="(\S+) (\S+) (\S+) (\S+)"/
+            .exec(out)!
+            .map(Number);
+          expect(w! / h!).toBeCloseTo(440 / 240);
+          const r = view === 'model' ? '5.5' : '5';
+          const discs = [
+            ...out.matchAll(
+              new RegExp(`cx="([^"]+)" cy="([^"]+)" r="${r}"`, 'g'),
+            ),
+          ];
+          expect(discs.length).toBeGreaterThan(0);
+          for (const [, cx, cy] of discs) {
+            expect(Number(cy) - Number(r)).toBeGreaterThanOrEqual(y!);
+            expect(Number(cy) + Number(r)).toBeLessThanOrEqual(y! + h!);
+            expect(Number(cx) - Number(r)).toBeGreaterThanOrEqual(x!);
+            expect(Number(cx) + Number(r)).toBeLessThanOrEqual(x! + w!);
+          }
+        }
+    });
+  });
+
+  it('keeps the plain frame where her lights already fit it', () => {
+    const out = html(
+      <Scene
+        presentation="mini"
+        facts={facts}
+        lights={lights}
+        settings={{ view: 'model', theta: 45 }}
+      />,
+    );
+    expect(out).toContain('viewBox="0 0 440 240"');
+  });
+
+  it('keeps θ and the aspect out of a card that asks for them', () => {
+    const out = html(
+      <Scene
+        presentation="mini"
+        facts={facts}
+        lights={lights}
+        settings={{ view: 'model', theta: 135 }}
+        hideBearing
+      />,
+    );
+    const label = /aria-label="([^"]*)"/.exec(out)?.[1];
+    expect(label).toBe('Her lights: white');
   });
 
   // top to bottom only: the 3D camera's perspective, not the flat view's,
@@ -233,59 +327,5 @@ describe('Sandbox announcement', () => {
     expect(ship).toMatch(new RegExp(`^${count(factsOf('ship'))}\\.`));
     expect(sloop).toMatch(new RegExp(`^${count(factsOf('sloop'))}\\.`));
     expect(sloop).not.toBe(ship);
-  });
-});
-
-// The Arcs view's rose and labelled lines (#100) draw searoom's words; the
-// goldens show the inset too small to read them, so the markup is the check.
-describe('the Arcs view as a chart inset: its words', () => {
-  const { facts, lights } = at('ship');
-  const plan = (locale: 'en' | 'fi', messages = catalogs[locale]) =>
-    renderToStaticMarkup(
-      <IntlProvider locale={locale} messages={messages} defaultLocale="en">
-        <Scene
-          facts={facts}
-          lights={lights}
-          settings={{ view: 'plan', theta: 45 }}
-        />
-      </IntlProvider>,
-    );
-
-  // nav-wright's default labels are the same English, so the catalog's words
-  // are marked here: only a label wired to the catalog carries the mark.
-  it('takes every word from the catalog, not from the nav-wright defaults', () => {
-    const marked = Object.fromEntries(
-      Object.entries(catalogs.en).map(([id, text]) => [
-        id,
-        id.startsWith('scene.plan.') ? `${text} [searoom]` : text,
-      ]),
-    ) as typeof catalogs.en;
-    const out = plan('en', marked);
-    for (const w of [
-      'ahead',
-      'stbd beam',
-      'astern',
-      'port beam',
-      '22.5° abaft the beam',
-    ])
-      expect(out).toContain(`>${w} [searoom]<`);
-    expect(out).toMatch(
-      /aria-label="[^"]*masthead[^"]*, 247\.5° to 112\.5° \[searoom\]"/,
-    );
-  });
-
-  // whole text nodes: the aspect readout at theta 45 also holds "keula" and
-  // "tyyrpuuri"
-  it('puts them in Finnish', () => {
-    const out = plan('fi');
-    for (const w of [
-      'keula',
-      'tyyrpuuri',
-      'perä',
-      'paapuuri',
-      '22,5° poikkisuunnan takana',
-    ])
-      expect(out).toContain(`>${w}<`);
-    expect(out).toMatch(/aria-label="[^"]*, 247,5°–112,5°"/);
   });
 });

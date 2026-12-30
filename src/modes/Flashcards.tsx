@@ -251,7 +251,7 @@ export function Flashcards() {
             <select value={jurisdiction} onChange={pickJurisdiction}>
               {JURISDICTIONS.map((j) => (
                 <option key={j.id} value={j.id}>
-                  {intl.formatMessage({ id: j.labelKey, defaultMessage: j.id })}
+                  {intl.formatMessage({ id: `jurisdiction.short.${j.id}`, defaultMessage: j.id })}
                 </option>
               ))}
             </select>

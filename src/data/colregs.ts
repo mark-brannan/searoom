@@ -65,6 +65,8 @@ export const images = imagesJson as unknown as {
       captions?: string[];
       entries?: string[];
       paragraphs?: string[];
+      /** the day shapes the figure draws, top to bottom */
+      shapes?: string[];
       source?: string;
       rights?: string;
     }
