@@ -11,10 +11,11 @@ import { gzipSync } from 'node:zlib';
 // Re-measured 536055 B at those pins. It also carries the tow and
 // pushed-group views (#90, +6377 B: nav-wright's tow scene and the chunks
 // it reshuffles). And the Flashcards prose situations, Rule 21 light cards and
-// the arc drawing (#117, +1734 B, measured 569252 B). And the Encounters mode
-// (#91, +5402 B over main's 569119 B: nav-wright's pair scene, the mode's
-// chunk, and the situation codec and presets the URL state reads; measured
-// 574521 B). And the situation controls (#95, +5358 B: the panel, the
+// the arc drawing (#117, +1734 B, measured 569252 B). And Identify's
+// arrangements and question flow (#118, re-measured 571332 B). And the
+// Encounters mode (#91, +5402 B over main's 569119 B: nav-wright's pair scene,
+// the mode's chunk, and the situation codec and presets the URL state reads;
+// measured 574521 B). And the situation controls (#95, +5358 B: the panel, the
 // derived geometry and its catalog strings in both languages; measured
 // 579879 B). And the Sandbox by day (#85, +6396 B: nav-wright's day-shape
 // placement and its Annex I sizing, measured 586275 B). And the roles panel
@@ -52,11 +53,15 @@ import { gzipSync } from 'node:zlib';
 // panels and strings in both languages; measured 631046 B on Node 22.22, so
 // about 632570 B in CI). The aspect trainer, the playback and the recordings
 // together raise the ceiling by the sum of their three increments over 625800.
+// And Identify's side-by-side arrangement, question flow and look-alike notes
+// (#118): merged measure 638153 B on Node 22.22, so about 639700 B in CI
+// (ceiling +2500 B over 638500).
 // And nav-wright 43a57d6 (its oared hulls and Annex I placement, #313, with the
 // cited heights in the rules panel): merged measure 644473 B on Node 22.22, so
 // about 646000 B in CI, over main's 638450 B there with colregs from npm. The
-// total ceiling is that plus about 1300 B.
-const CEILING = { main: 125757, total: 647300 };
+// total ceiling is that plus about 1300 B (+8800 B over 638500). Together the
+// two raise the ceiling by the sum of their increments: 638500 + 2500 + 8800.
+const CEILING = { main: 125757, total: 649800 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
