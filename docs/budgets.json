@@ -1,5 +1,5 @@
 {
-  "$comment": "Rules for the shared prose-budget engine. Only decision_verbs is on: a decisions line carries no deciding verb (ruled, ruling, decided, approved) outside quotes or inline code.",
+  "$comment": "Rules for the shared prose-budget engine. Only decision_verbs is on; what it refuses is defined in bin/prose-budget (mark-brannan/claude).",
   "sections": false,
   "delta": false,
   "narration": false,
