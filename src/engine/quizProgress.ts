@@ -42,9 +42,20 @@ export interface AspectRun {
   within: number;
 }
 
+/** One finished drill of its second step: what her bearing did. */
+export interface BearingRun {
+  at: number;
+  step: 'bearing';
+  pairs: number;
+  /** pairs answered right */
+  right: number;
+}
+
+export type DrillRun = AspectRun | BearingRun;
+
 interface Store {
   entries: Progress;
-  aspect: AspectRun[];
+  aspect: DrillRun[];
 }
 
 function readStore(): Store {
@@ -96,15 +107,15 @@ export function saveProgress(p: Progress): void {
   writeStore({ ...readStore(), entries: p });
 }
 
-export function loadAspectRuns(): AspectRun[] {
+export function loadAspectRuns(): DrillRun[] {
   return readStore().aspect;
 }
 
-export function saveAspectRuns(runs: AspectRun[]): void {
+export function saveAspectRuns(runs: DrillRun[]): void {
   writeStore({ ...readStore(), aspect: runs.slice(-MAX_ASPECT_RUNS) });
 }
 
-export function recordAspectRun(run: AspectRun): AspectRun[] {
+export function recordAspectRun(run: DrillRun): DrillRun[] {
   const runs = mergeAspectRuns(loadAspectRuns(), [run]);
   saveAspectRuns(runs);
   return runs.slice(-MAX_ASPECT_RUNS);
@@ -143,16 +154,23 @@ const degrees = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 180 ? v : null;
 
 /** Untrusted input, as parseProgress: a malformed run is dropped. */
-export function parseAspectRuns(json: unknown): AspectRun[] {
+export function parseAspectRuns(json: unknown): DrillRun[] {
   if (typeof json !== 'object' || json === null) return [];
   const runs = (json as { aspect?: unknown }).aspect;
   if (!Array.isArray(runs)) return [];
-  const out: AspectRun[] = [];
-  for (const r of runs as Partial<AspectRun>[]) {
+  const out: DrillRun[] = [];
+  for (const r of runs as (Partial<AspectRun> & Partial<BearingRun>)[]) {
     const at =
       typeof r?.at === 'number' && Number.isInteger(r.at) && r.at > 0 && r.at < 1e14
         ? r.at
         : null;
+    if (r?.step === 'bearing') {
+      const pairs = count(r.pairs);
+      const right = count(r.right);
+      if (at !== null && pairs && right !== null && right <= pairs)
+        out.push({ at, step: 'bearing', pairs, right });
+      continue;
+    }
     const scenes = count(r?.scenes);
     const within = count(r?.within);
     const meanError = degrees(r?.meanError);
@@ -164,13 +182,13 @@ export function parseAspectRuns(json: unknown): AspectRun[] {
 }
 
 /** Oldest first; a run already held (same finish time) is not added twice. */
-export function mergeAspectRuns(a: AspectRun[], b: AspectRun[]): AspectRun[] {
-  const byAt = new Map<number, AspectRun>();
+export function mergeAspectRuns(a: DrillRun[], b: DrillRun[]): DrillRun[] {
+  const byAt = new Map<number, DrillRun>();
   for (const r of [...a, ...b]) byAt.set(r.at, r);
   return [...byAt.values()].sort((x, y) => x.at - y.at);
 }
 
-export function exportProgress(p: Progress, aspect: AspectRun[] = []): string {
+export function exportProgress(p: Progress, aspect: DrillRun[] = []): string {
   return JSON.stringify(
     { app: 'searoom', version: EXPORT_VERSION, entries: p, aspect },
     null,

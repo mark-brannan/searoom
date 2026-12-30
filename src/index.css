@@ -1443,6 +1443,42 @@ blockquote.signal-text p {
   font-size: 12px;
 }
 
+/* the bearing step: her lights where she bears, over a scale off own bow */
+.aspect-field {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 440 / 240;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.aspect-scale {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.aspect-scale text {
+  fill: var(--dim);
+  font-size: 14px;
+}
+
+.aspect-seen {
+  position: absolute;
+  bottom: 24%;
+  width: 30%;
+  transform: translateX(-50%);
+}
+
+.aspect-seen .scene-svg {
+  display: block;
+  border: 0;
+  border-radius: 0;
+}
+
 .aspect-review,
 .aspect-runs {
   font-size: 14px;
