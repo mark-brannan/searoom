@@ -61,7 +61,11 @@ import { gzipSync } from 'node:zlib';
 // about 646000 B in CI, over main's 638450 B there with colregs from npm. The
 // total ceiling is that plus about 1300 B (+8800 B over 638500). Together the
 // two raise the ceiling by the sum of their increments: 638500 + 2500 + 8800.
-const CEILING = { main: 125757, total: 649800 };
+// And nav-wright dcd6cd5 with the 3D view's night and water controls (#99: its
+// bloom, reflection and horizon in the lazy 3D chunk, about 8 kB, and its mesh
+// drawings, 15516 B, which its hull styles carry): merged measure 672508 B on
+// Node 22.22, so about 674000 B in CI. The total ceiling is that plus 1300 B.
+const CEILING = { main: 125757, total: 675300 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
