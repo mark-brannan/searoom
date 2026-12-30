@@ -297,7 +297,13 @@ const AXES: [FactAxis, (c: Candidate) => unknown][] = [
   ['propulsion', (c) => c.facts['fact:propulsion']],
   ['position', (c) => c.facts['fact:position']],
   ['making_way', (c) => c.facts['fact:making_way']],
-  ['length', (c) => bandOf(c.facts['fact:length_m'])],
+  [
+    'length',
+    (c) =>
+      typeof c.facts['fact:length_m'] === 'number'
+        ? bandOf(c.facts['fact:length_m'])
+        : undefined,
+  ],
 ];
 
 const lookOf = (v: VisibleLight[]): string =>

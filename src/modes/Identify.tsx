@@ -251,7 +251,10 @@ export function Identify() {
         : null;
     }
     if (arrangement === 'horizontal' && lawfulColours)
-      return seen.length >= 2 ? [] : null;
+      return seen.length >= 2 &&
+        identifyCandidates(seen, jurisdiction, 'free').length > 0
+        ? []
+        : null;
     return lawfulColours ? null : explainUnlawful(seen, jurisdiction);
   }, [flow, seen, jurisdiction, arrangement, lawfulColours, candidates]);
 
