@@ -23,6 +23,8 @@ export const INTERVAL_MIN = 3;
 /** The bearing changes by at least this, or does not change, degrees. */
 export const MIN_DRIFT_DEG = 8;
 const MAX_DRIFT_DEG = 30;
+/** Draws tried for one pair before giving up, so an unsatisfiable pool throws. */
+const ATTEMPTS = 400;
 /** Both looks are this far off the bow, degrees: ahead of the beam, and clear
  * of the bow, where a bearing drawing ahead would cross to the other side. */
 export const OFF_BOW: readonly [number, number] = [10, 85];
@@ -131,9 +133,10 @@ export function bearingPairs(
     rng,
   );
   return wanted.map((want) => {
-    for (;;) {
+    for (let i = 0; i < ATTEMPTS; i++) {
       const p = samplePair(rng, pool, want);
       if (p) return p;
     }
+    throw new Error(`could not draw a ${want} pair from seed ${seed} under ${jurisdiction}`);
   });
 }
