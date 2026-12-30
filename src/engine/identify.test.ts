@@ -2,9 +2,18 @@
 // all-round, and the matcher reads the same visible lights as the reverse quiz.
 
 import { describe, expect, it } from 'vitest';
-import { ambiguities, identifyByAnswers, identifyCandidates } from './identify';
+import {
+  ambiguities,
+  candidatePool,
+  identifyByAnswers,
+  identifyCandidates,
+  matchesAnswers,
+  matchesSeen,
+} from './identify';
 import type { Answers, Candidate, SeenLight } from './identify';
-import { makeReverse, visibleLights } from './quiz';
+import { evaluateSignalsIn } from './evaluate';
+import { makeReverse, placedVisibility, visibleLights } from './quiz';
+import type { VisibleLight } from './quiz';
 import { isLawfulView } from './unlawful';
 import { BASE_JURISDICTION } from '../data/jurisdictions';
 
@@ -217,6 +226,78 @@ describe("identify: the what's-at-the-masthead questions", () => {
     expect(
       cs.some((c) => JSON.stringify(c.display).includes('light:sidelights')),
     ).toBe(true);
+  });
+
+  it('the whole foremast line finds a vessel whose aft masthead light stands among it in height', () => {
+    // on the beam of a 60 m vessel the aft masthead light is between the
+    // foremast's lights in height, but on another mast
+    const diving = ask({
+      masthead: [w, r, w, r],
+      sidelights: 'green',
+      others: [w, r, g, r, g],
+    });
+    expect(diving.has('activity:diving')).toBe(true);
+    const mines = ask({
+      masthead: [w, g],
+      sidelights: 'green',
+      others: [w, g, g],
+    });
+    expect(mines.has('activity:mine')).toBe(true);
+  });
+
+  it('a stern light under a mast further forward is not at the masthead', () => {
+    // a fishing vessel from abaft the beam: red over white, and a stern light
+    const fishing = (a: Partial<Answers>) => ask(a).has('activity:fishing');
+    expect(fishing({ masthead: [r, w], others: [w] })).toBe(true);
+    expect(fishing({ masthead: [w], others: [r, w] })).toBe(false);
+  });
+
+  it('every vessel is reached by the whole line on any of her masts', () => {
+    const asSeen = (v: VisibleLight): SeenLight => ({
+      color: v.color as SeenLight['color'],
+      flashing: v.flashing,
+    });
+    const lost: string[] = [];
+    let asked = 0;
+    for (const facts of candidatePool(BASE_JURISDICTION)) {
+      for (const display of evaluateSignalsIn(BASE_JURISDICTION, facts)
+        .displays) {
+        const visibleAt = placedVisibility(facts, display);
+        // off the bow, abeam and off the quarter, where the masts stand apart
+        for (const theta of [45, 90, 135, 225, 270, 315]) {
+          const visible = visibleAt(theta);
+          const isSide = (v: VisibleLight) =>
+            v.lightId.startsWith('light:sidelight');
+          const side = visible.filter(isSide).map((v) => v.color);
+          const sidelights =
+            side.length === 2 ? 'both' : ((side[0] ?? 'none') as 'red');
+          const rest = visible.filter((v) => !isSide(v));
+          const atMast = rest.filter(
+            (v) =>
+              v.centreline &&
+              !['light:sternlight', 'light:towing'].includes(v.lightId),
+          );
+          for (const along of new Set(atMast.map((v) => v.along))) {
+            const line = atMast
+              .filter((v) => v.along === along)
+              .sort((a, b) => b.z - a.z);
+            const answers: Answers = {
+              masthead: line.map(asSeen),
+              sidelights,
+              others: rest.filter((v) => !line.includes(v)).map(asSeen),
+            };
+            asked++;
+            if (
+              !matchesAnswers(answers, visible) ||
+              !matchesSeen(answers.masthead, visible, 'vertical')
+            )
+              lost.push(`${JSON.stringify(facts)} from ${theta}`);
+          }
+        }
+      }
+    }
+    expect(asked).toBeGreaterThan(0);
+    expect(lost).toEqual([]);
   });
 
   it('nothing answered yet is no candidates', () => {

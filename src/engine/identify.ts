@@ -157,11 +157,6 @@ function pairsAll(
  */
 export const IN_LINE = 0.04;
 
-const inOneLine = (run: VisibleLight[]): boolean => {
-  const xs = run.map((v) => v.across);
-  return Math.max(...xs) - Math.min(...xs) <= IN_LINE;
-};
-
 /** Do the seen lights explain exactly the visible ones, in this arrangement? */
 export function matchesSeen(
   seen: SeenLight[],
@@ -169,7 +164,8 @@ export function matchesSeen(
   arrangement: Arrangement,
   theta = 0,
 ): boolean {
-  if (arrangement === 'vertical') return runAt(seen, stackOf(visible)) !== null;
+  if (arrangement === 'vertical')
+    return linesOf(visible).some((line) => startsWith(line, seen));
   if (arrangement === 'horizontal')
     return pairsAll(
       seen,
@@ -181,22 +177,34 @@ export function matchesSeen(
   return pairsAll(seen, visible);
 }
 
-const stackOf = (visible: VisibleLight[]): VisibleLight[] =>
-  visible.filter((v) => v.centreline).sort((a, b) => b.z - a.z);
+/**
+ * The vertical lines on her centreline as seen from the bearing: from each
+ * light down, the lights standing in line under it, highest first. Lights on
+ * another mast are left out, however their heights fall between these.
+ */
+const linesOf = (visible: VisibleLight[]): VisibleLight[][] => {
+  const stack = visible.filter((v) => v.centreline).sort((a, b) => b.z - a.z);
+  return stack.map((head, i) => stack.slice(i).filter((v) => inLine(head, v)));
+};
 
-/** Where in the stack the seen lights run as one line, or null; `only` pins the start. */
-function runAt(
-  seen: SeenLight[],
-  stack: VisibleLight[],
-  only?: number,
-): number | null {
-  for (let i = only ?? 0; i + seen.length <= stack.length; i++) {
-    const run = stack.slice(i, i + seen.length);
-    if (inOneLine(run) && seen.every((s, j) => fits(s, run[j]))) return i;
-    if (only !== undefined) break;
-  }
-  return null;
-}
+const inLine = (a: VisibleLight, b: VisibleLight): boolean =>
+  Math.abs(a.across - b.across) <= IN_LINE;
+
+const startsWith = (line: VisibleLight[], seen: SeenLight[]): boolean =>
+  seen.length <= line.length && seen.every((s, i) => fits(s, line[i]));
+
+/** Carried low at the stern, so they top a mast only when nothing is higher. */
+const AT_STERN = ['light:sternlight', 'light:towing'];
+
+/** Her lines that start at the top of a mast, whichever mast it is. */
+const mastsOf = (visible: VisibleLight[]): VisibleLight[][] => {
+  const lines = linesOf(visible);
+  return lines.filter(([head], i) => {
+    const higher = lines.slice(0, i).map(([h]) => h);
+    if (AT_STERN.includes(head.lightId)) return higher.length === 0;
+    return !higher.some((h) => inLine(h, head));
+  });
+};
 
 const SIDELIGHT_COLORS = {
   none: [],
@@ -207,7 +215,8 @@ const SIDELIGHT_COLORS = {
 
 /**
  * Do the answers account for every visible light: the masthead line as the
- * top of her centreline stack, the sidelights as said, the rest as listed?
+ * top of one mast, the sidelights as said, the rest (another mast's lights
+ * among them) as listed?
  */
 export function matchesAnswers(a: Answers, visible: VisibleLight[]): boolean {
   const isSide = (v: VisibleLight) => v.lightId.startsWith('light:sidelight');
@@ -217,14 +226,15 @@ export function matchesAnswers(a: Answers, visible: VisibleLight[]): boolean {
     .sort();
   if (sides.join() !== SIDELIGHT_COLORS[a.sidelights].join()) return false;
   const rest = visible.filter((v) => !isSide(v));
-  let left = rest;
-  if (a.masthead.length > 0) {
-    const stack = stackOf(rest);
-    if (runAt(a.masthead, stack, 0) === null) return false;
-    const taken = new Set(stack.slice(0, a.masthead.length));
-    left = rest.filter((v) => !taken.has(v));
-  }
-  return pairsAll(a.others, left);
+  if (a.masthead.length === 0) return pairsAll(a.others, rest);
+  return mastsOf(rest).some((line) => {
+    if (!startsWith(line, a.masthead)) return false;
+    const taken = new Set(line.slice(0, a.masthead.length));
+    return pairsAll(
+      a.others,
+      rest.filter((v) => !taken.has(v)),
+    );
+  });
 }
 
 export const answered = (a: Answers): boolean =>
@@ -321,7 +331,10 @@ export function ambiguities(candidates: Candidate[]): Ambiguity[] {
     const differ = AXES.filter(
       ([, get]) =>
         new Set(
-          members.map(get).filter((v) => v !== undefined).map(String),
+          members
+            .map(get)
+            .filter((v) => v !== undefined)
+            .map(String),
         ).size > 1,
     ).map(([axis]) => axis);
     const looks = members.map((m) => placedVisibility(m.facts, m.display));
