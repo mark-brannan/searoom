@@ -200,6 +200,8 @@ jobs:
         env:
           PREVIEWS: ${{ needs.plan.outputs.previews }}
           BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      # Names this build, for publish-check to know it on the live site.
+      - run: echo "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" > site/build-id.txt
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
@@ -262,6 +264,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@v8
+        continue-on-error: true # kept a day; the next step copes without it
         with:
           name: github-pages
           path: pages
@@ -270,10 +273,28 @@ jobs:
         with:
           name: live-check
           path: result
-      - name: Put the result on the site
+      # Re-running an old run's failed jobs brings this job back with that run's
+      # build, which a newer run may have replaced since. So publish only over
+      # the same build. The pages concurrency group keeps another run from
+      # deploying between this read and the deploy below.
+      - name: Is this build still the live one?
+        id: current
         run: |
           mkdir site
-          tar -xf pages/artifact.tar -C site
+          if ! tar -xf pages/artifact.tar -C site; then
+            echo "::warning::this run's site could not be unpacked; not publishing the check"
+          elif ! live=$(curl -fsS --retry 3 "${PAGE_URL%/}/build-id.txt?$(date +%s)"); then
+            echo "::warning::could not read which build is live; not publishing the check"
+          elif [ "$live" != "$(cat site/build-id.txt)" ]; then
+            echo "::warning::the live site is another build ($live); not publishing over it"
+          else
+            echo "live=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+      - name: Put the result on the site
+        if: steps.current.outputs.live == 'true'
+        run: |
           if ! cp result/live-check.json site/; then
             echo "::warning::verify-live left no result; publishing that it did not finish"
             jq -n --arg run "$RUN_URL" \
@@ -284,10 +305,12 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       # A name of its own: deploy-pages refuses two artifacts of one name.
       - uses: actions/upload-pages-artifact@v5
+        if: steps.current.outputs.live == 'true'
         with:
           name: github-pages-checked-${{ github.run_attempt }}
           path: site
       - id: deployment
+        if: steps.current.outputs.live == 'true'
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-checked-${{ github.run_attempt }}
