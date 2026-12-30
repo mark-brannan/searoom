@@ -225,6 +225,14 @@ if ((await dial.count()) > 0) {
   await page.keyboard.press('PageUp');
   check('theta dial moves by keyboard (PageUp, 45 -> 60)', await settles(() => location.hash.includes('th=60')));
 } else check('theta dial is focusable', false);
+// the arcs' rose turns the same sightline: one degree an arrow, ten with Shift
+const rose = page.locator('.arcs-panel .plan-rose');
+await page.goto(`${base}#/sandbox?p=power&a=none&pos=underway&len=30&th=120`, { waitUntil: 'networkidle' });
+await rose.focus({ timeout: 5000 }).catch(() => {});
+await page.keyboard.press('ArrowRight');
+const roseStep = await settles(() => location.hash.includes('th=121'));
+await page.keyboard.press('Shift+ArrowRight');
+check('the arcs rose turns by keyboard (120 -> 121 -> 131)', roseStep && (await settles(() => location.hash.includes('th=131'))));
 // with the arcs beside the scene the 3D view stands alone; hide them for a second tab
 await page.locator('.arcs-panel .arcs-toggle').click();
 const tabsEl = page.locator('.view-tabs [role=tab]');
