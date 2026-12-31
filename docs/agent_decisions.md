@@ -276,3 +276,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261231t112550z
 - searoom#372: brand-images and fi-review-pack keep their own browser setup, since sharing it would change what they render ([#372](https://github.com/mark-brannan/searoom/pull/372))
+
+### 20261231t112553z
+- searoom#373: test-only helpers live in src/test/ ([#373](https://github.com/mark-brannan/searoom/pull/373))
