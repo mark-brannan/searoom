@@ -69,6 +69,12 @@ describe('Sandbox views', () => {
     'range',
     'sky',
     'sea',
+    'reflection',
+    'waves',
+    'horizon',
+    'bloom',
+    'hullLight',
+    'moon',
     'mesh',
   ];
 
@@ -101,13 +107,18 @@ describe('Sandbox views', () => {
     });
   });
 
+  it('the waves wait for a reflection to break up', () => {
+    expect(disabled(render('model'), 'waves')).toBe(true);
+    expect(disabled(render('model', { reflection: 35 }), 'waves')).toBe(false);
+  });
+
   it('lights only is off at first, parks the sea controls and keeps the rest', () => {
     const checked = (html: string) =>
       /id="lights-only"[^>]*checked=""/.test(html);
     expect(checked(render('model'))).toBe(false);
     const exam = render('model', { lightsOnly: true });
     expect(checked(exam)).toBe(true);
-    for (const id of ['hull-hint', 'range', 'sky', 'sea'])
+    for (const id of ['hull-hint', 'range', 'sky', 'sea', 'reflection', 'horizon', 'bloom', 'hullLight', 'moon'])
       expect(disabled(exam, id), id).toBe(true);
     for (const id of ['tilt', 'mesh', 'lights-only'])
       expect(disabled(exam, id), id).toBe(false);
