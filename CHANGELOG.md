@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.1.4](https://github.com/mark-brannan/searoom/compare/v0.1.3...v0.1.4) (2026-12-31)
+
+
+### Added
+
+* **aspect:** an aspect trainer, ten timed glimpses scored by angular error ([#290](https://github.com/mark-brannan/searoom/issues/290)) ([c3bb616](https://github.com/mark-brannan/searoom/commit/c3bb61695e1a4a2bbeeed06a31259695631b1fa0))
+* **bearing:** 3D view gets a lit-sea setting and a lights-only toggle ([#93](https://github.com/mark-brannan/searoom/issues/93)) ([#294](https://github.com/mark-brannan/searoom/issues/294)) ([9f4ad8f](https://github.com/mark-brannan/searoom/commit/9f4ad8f0187a69e97ff72110bb6f2583601a7b99))
+* bump nav-wright to main; Annex I heights, cited in the rules panel ([#313](https://github.com/mark-brannan/searoom/issues/313)) ([6b37808](https://github.com/mark-brannan/searoom/commit/6b378083491d69225f2061bc0d671e20b97bbdbf))
+* **encounters:** channels and traffic separation schemes, with their Rule 9 and 10 lines ([#132](https://github.com/mark-brannan/searoom/issues/132)) ([#338](https://github.com/mark-brannan/searoom/issues/338)) ([2ab4254](https://github.com/mark-brannan/searoom/commit/2ab4254cdad75338eb94f6d4a71e8cfadefa076a))
+* **encounters:** play the encounter out, with a helm on own ship ([#96](https://github.com/mark-brannan/searoom/issues/96) items 1-2) ([#339](https://github.com/mark-brannan/searoom/issues/339)) ([799891c](https://github.com/mark-brannan/searoom/commit/799891c5ccd8606976cd11d7164332ab1af5bdba))
+* **encounters:** replay a recorded run and mark the phases of Rules 13(d) and 17 ([#96](https://github.com/mark-brannan/searoom/issues/96) items 3-4) ([#355](https://github.com/mark-brannan/searoom/issues/355)) ([207a780](https://github.com/mark-brannan/searoom/commit/207a780501ca127fbdd54e2134edae6c388c1767))
+* **encounters:** restricted visibility, Rule 19 on a radar picture ([#131](https://github.com/mark-brannan/searoom/issues/131)) ([#353](https://github.com/mark-brannan/searoom/issues/353)) ([6b52c9f](https://github.com/mark-brannan/searoom/commit/6b52c9fa2f74961adea8ab276f1ea8fa49025566))
+* **encounters:** the manoeuvre the Rules ask for and the one they bar ([#129](https://github.com/mark-brannan/searoom/issues/129)) ([#352](https://github.com/mark-brannan/searoom/issues/352)) ([4b5292f](https://github.com/mark-brannan/searoom/commit/4b5292fd7449cc37c9d9ddd79c6ce8f5f0c5bb2f))
+* **i18n:** long-text test language and Finnish coverage check ([#114](https://github.com/mark-brannan/searoom/issues/114)) ([#287](https://github.com/mark-brannan/searoom/issues/287)) ([cba9734](https://github.com/mark-brannan/searoom/commit/cba9734a940eb412ccdc631a07c712ef88e56b11))
+* **identify:** horizontal pair, masthead questions, why it stays ambiguous ([#118](https://github.com/mark-brannan/searoom/issues/118)) ([#297](https://github.com/mark-brannan/searoom/issues/297)) ([028822b](https://github.com/mark-brannan/searoom/commit/028822b256e6488e8233ad1b346189f81174b69a))
+* **quiz:** encounter questions answered by the engine ([#130](https://github.com/mark-brannan/searoom/issues/130)) ([#354](https://github.com/mark-brannan/searoom/issues/354)) ([c058ed0](https://github.com/mark-brannan/searoom/commit/c058ed0d8e74c6ffa4096b1cb2357743af99e94c))
+* **quiz:** the aspect trainer's second step, what her bearing did ([#120](https://github.com/mark-brannan/searoom/issues/120)) ([#365](https://github.com/mark-brannan/searoom/issues/365)) ([fb7b740](https://github.com/mark-brannan/searoom/commit/fb7b740a43923c3eb83d6d3d3d67cd079036df31))
+* **sandbox:** reflection, glare, horizon and own-light sliders in the 3D view ([#99](https://github.com/mark-brannan/searoom/issues/99)) ([#366](https://github.com/mark-brannan/searoom/issues/366)) ([d749dd0](https://github.com/mark-brannan/searoom/commit/d749dd0864981090d6df89d85f4795a1f82346c4))
+* **sandbox:** the same vessel under two jurisdictions, side by side ([#127](https://github.com/mark-brannan/searoom/issues/127)) ([#336](https://github.com/mark-brannan/searoom/issues/336)) ([77e63ca](https://github.com/mark-brannan/searoom/commit/77e63cac3a1803548ec4b33eb232941715233702))
+
+
+### Fixed
+
+* **css:** show the fold-out triangle at phone width ([#351](https://github.com/mark-brannan/searoom/issues/351)) ([3772354](https://github.com/mark-brannan/searoom/commit/3772354310189fad56cedc45f7f5c69e18c7bbe1))
+* **deploy:** deploy again when there is no hold/* branch ([#357](https://github.com/mark-brannan/searoom/issues/357)) ([28f2571](https://github.com/mark-brannan/searoom/commit/28f2571546f3574ce082ccd66d1b9d0ba0501e0c))
+
 ## [0.1.3](https://github.com/mark-brannan/searoom/compare/v0.1.2...v0.1.3) (2026-12-20)
 
 
