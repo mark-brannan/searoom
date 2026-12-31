@@ -24,7 +24,7 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "colregs": "^0.3.14",
+    "colregs": "^0.3.15",
     "colregs-engine": "^0.1.14",
     "nav-wright": "github:mark-brannan/nav-wright#dcd6cd56306d57a3d161489da850554a3de3638d",
     "react": "~19.3.1",
