@@ -1,0 +1,9 @@
+{
+  "$comment": "Rules for the shared prose-budget engine. Only decision_verbs is on; what it refuses is defined in bin/prose-budget (mark-brannan/claude).",
+  "sections": false,
+  "delta": false,
+  "narration": false,
+  "voice": false,
+  "land_alone": false,
+  "decision_verbs": {}
+}
