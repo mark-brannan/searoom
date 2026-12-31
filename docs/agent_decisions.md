@@ -279,3 +279,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261231t112553z
 - searoom#373: test-only helpers live in src/test/ ([#373](https://github.com/mark-brannan/searoom/pull/373))
+
+### 20261231t112558z
+- searoom#374: wrapDegrees lives in engine/situation.ts, not a new module ([#374](https://github.com/mark-brannan/searoom/pull/374))
