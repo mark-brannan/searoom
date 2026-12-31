@@ -28,11 +28,13 @@ function sandboxScene(extra: Partial<SandboxView> = {}) {
   bearingProps.length = 0;
   const { facts, jurisdiction } = DEFAULT_STATE;
   const display = evaluateSignalsIn(jurisdiction, facts).displays[0]!;
-  renderIntl(<Scene
-        facts={facts}
-        lights={display.lights}
-        settings={{ ...DEFAULT_STATE.sandbox, ...extra }}
-      />);
+  renderIntl(
+    <Scene
+      facts={facts}
+      lights={display.lights}
+      settings={{ ...DEFAULT_STATE.sandbox, ...extra }}
+    />,
+  );
   expect(bearingProps).toHaveLength(1);
   return bearingProps[0]!;
 }
