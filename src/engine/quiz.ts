@@ -518,12 +518,7 @@ function forwardAt(
       if (distractors.length >= maxDistractors) break;
     }
     if (distractors.length < 2) continue;
-    const options = [{ display: correct, facts: fixture.facts }, ...distractors];
-    // Fisher-Yates with the seeded rng
-    for (let i = options.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [options[i], options[j]] = [options[j], options[i]];
-    }
+    const options = shuffle([{ display: correct, facts: fixture.facts }, ...distractors], rng);
     const answerIndex = options.findIndex((o) => o.display === correct);
     return {
       kind: 'forward',

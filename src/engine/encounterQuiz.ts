@@ -23,7 +23,7 @@ import { evaluateSignalsIn } from './evaluate';
 import { guidanceFor } from './manoeuvre';
 import type { Guidance } from './manoeuvre';
 import { mulberry32, shuffle, visibleSignature } from './quiz';
-import { sightingOf, withRestricted } from './situation';
+import { sightingOf, withRestricted, wrapDegrees } from './situation';
 import type { Situation } from './situation';
 import type { Display, FactRecord } from './types';
 
@@ -36,8 +36,6 @@ const OPTIONS = 4;
 const J = BASE_JURISDICTION;
 const NM = 1852;
 const RAD = Math.PI / 180;
-const wrap = (d: number) => ((d % 360) + 360) % 360;
-
 // --- the verdict -----------------------------------------------------------
 
 /** What the encounter is, by the Rule that decides it. */
@@ -169,7 +167,7 @@ function situationOf(p: Pair): Situation {
     own: factsOf(p.own, p.ownLength),
     target: factsOf(p.other, p.otherLength),
     ownHeading: p.ownHeading,
-    targetHeading: wrap(p.ownHeading + p.bearing + 180 - p.aspect),
+    targetHeading: wrapDegrees(p.ownHeading + p.bearing + 180 - p.aspect),
     relativeBearing: p.bearing,
     rangeM: Math.round(p.rangeNm * NM),
     ownSog: p.ownSog,
@@ -226,12 +224,12 @@ const OTHERS: Partial<Record<VesselClass, VesselClass[]>> = {
  * matters which is to windward and the two lie nearly across the wind. */
 function windOf(p: Pair, from: number, unknown: boolean): Wind | null {
   const tack = (heading: number): Tack | null => {
-    const off = wrap(from - heading);
+    const off = wrapDegrees(from - heading);
     if (off >= 45 && off <= 160) return 'starboard';
     return off >= 200 && off <= 315 ? 'port' : null;
   };
   const own = tack(p.ownHeading);
-  const other = tack(wrap(p.ownHeading + p.bearing + 180 - p.aspect));
+  const other = tack(wrapDegrees(p.ownHeading + p.bearing + 180 - p.aspect));
   // how far the other lies toward the wind from own ship
   const upwind = Math.cos((p.ownHeading + p.bearing - from) * RAD);
   if (!own || !other) return null;
@@ -267,8 +265,8 @@ function samplePair(rng: Rng, meeting: Meeting, toPort: boolean): Pair | null {
     aspect = int(rng, OFF_BOW_DEG, BEFORE);
     if (bearing + aspect < OFF_RECIPROCAL_DEG) return null;
   }
-  aspect = wrap(-aspect);
-  if (toPort) [bearing, aspect] = [wrap(-bearing), wrap(-aspect)];
+  aspect = wrapDegrees(-aspect);
+  if (toPort) [bearing, aspect] = [wrapDegrees(-bearing), wrapDegrees(-aspect)];
   const [slow, fast] = SPEED[own];
   const ownSog = int(rng, own === 'power' ? 6 : slow, own === 'power' ? 16 : fast);
   const steady = shape === 'head-on' ? int(rng, 6, 16) : steadySpeed(bearing, aspect, ownSog);
@@ -333,8 +331,8 @@ function neighbours(p: Pair): { change: EncounterChange; pair: Pair }[] {
     const next = {
       ...p,
       ...q,
-      bearing: starboard ? bearing : wrap(-bearing),
-      aspect: starboard ? wrap(-aspect) : aspect,
+      bearing: starboard ? bearing : wrapDegrees(-bearing),
+      aspect: starboard ? wrapDegrees(-aspect) : aspect,
     };
     const sog = steadySpeed(next.bearing, next.aspect, next.ownSog);
     if (bearing === 0) out.push({ change, pair: next });
@@ -344,7 +342,7 @@ function neighbours(p: Pair): { change: EncounterChange; pair: Pair }[] {
   const [bearing, aspect] = [offBow(p.bearing), offBow(p.aspect)];
   const crossing = bearing <= BEFORE && aspect <= BEFORE && bearing > 0;
   if (bearing > 0)
-    out.push({ change: 'side', pair: { ...p, bearing: wrap(-p.bearing), aspect: wrap(-p.aspect) } });
+    out.push({ change: 'side', pair: { ...p, bearing: wrapDegrees(-p.bearing), aspect: wrapDegrees(-p.aspect) } });
   if (bearing > 0 && p.own === 'power' && p.other === 'power') turned('ahead', 0, 0);
   if (aspect <= BEFORE) turned('overtaking', Math.min(Math.max(bearing, 5), 40), ABAFT + 5);
   if (bearing <= BEFORE) turned('overtaken', ABAFT + 5, Math.min(Math.max(aspect, 5), 40));
@@ -716,7 +714,7 @@ function sightedSpeed(facts: FactRecord, bearing: number, theta: number): number
     if (bearing === 0) return theta === 0 ? OWN_SOG : OWN_SOG / 2;
     return theta === 0 ? OWN_SOG * 1.5 : null;
   }
-  const sog = steadySpeed(wrap(bearing), theta, OWN_SOG);
+  const sog = steadySpeed(wrapDegrees(bearing), theta, OWN_SOG);
   return sog !== null && sog <= OWN_SOG * FASTEST ? sog : null;
 }
 
@@ -738,8 +736,8 @@ export function sightedVerdicts(
         own: factsOf(own, 15),
         target: facts,
         ownHeading: 0,
-        targetHeading: wrap(bearing + 180 - theta),
-        relativeBearing: wrap(bearing),
+        targetHeading: wrapDegrees(bearing + 180 - theta),
+        relativeBearing: wrapDegrees(bearing),
         rangeM: NM,
         ownSog: OWN_SOG,
         targetSog: Math.round(sog * 10) / 10,

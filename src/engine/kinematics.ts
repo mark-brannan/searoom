@@ -8,7 +8,7 @@
 
 import { applicability } from '../data/colregs';
 import { windFrom } from './manoeuvre';
-import { pairScene, withDerived } from './situation';
+import { pairScene, withDerived, wrapDegrees } from './situation';
 import type { Situation } from './situation';
 
 /** One helm order on own ship, given `atS` seconds into the run. */
@@ -27,7 +27,6 @@ export const TURN_RATE_DEG_MIN = 60;
 const KN_TO_MPS = 1852 / 3600;
 const RAD = Math.PI / 180;
 const EARTH_M = 6_371_008.8;
-const wrap = (d: number) => ((d % 360) + 360) % 360;
 /** The shortest turn from `a` to `b`, deg, positive to starboard. */
 const turn = (a: number, b: number) => ((((b - a) % 360) + 540) % 360) - 180;
 const round = (v: number, step: number) => Number((Math.round(v / step) * step).toFixed(6));
@@ -38,7 +37,7 @@ const ASTERN = (
     when: { any_of: [{ 'other:geo:rel_bearing_deg': { gt: number; lt: number } }] };
   }
 ).when.any_of[0]['other:geo:rel_bearing_deg'];
-const astern = (bearing: number) => wrap(bearing) > ASTERN.gt && wrap(bearing) < ASTERN.lt;
+const astern = (bearing: number) => wrapDegrees(bearing) > ASTERN.gt && wrapDegrees(bearing) < ASTERN.lt;
 
 interface EastNorth {
   e: number;
@@ -105,7 +104,7 @@ export function situationAt(
     for (; next < sorted.length && sorted[next]!.atS <= t; next++) {
       const o = sorted[next]!;
       if (o.headingDeg !== undefined) {
-        ordered = wrap(o.headingDeg);
+        ordered = wrapDegrees(o.headingDeg);
         steered = true;
       }
       if (o.sogKn !== undefined) sog = Math.max(0, o.sogKn);
@@ -141,7 +140,7 @@ export function situationAt(
     rel.n += (vt.n - vo.n) * dt;
     ownRun.e += vo.e * dt;
     ownRun.n += vo.n * dt;
-    heading = wrap(heading + swing);
+    heading = wrapDegrees(heading + swing);
     t += dt;
   }
   obey(end);
@@ -175,7 +174,7 @@ export function situationAt(
       geo: {
         ...start.self.geo,
         'geo:rel_bearing_deg':
-          round(wrap(Math.atan2(rel.e, rel.n) / RAD - heading), 0.1) % 360,
+          round(wrapDegrees(Math.atan2(rel.e, rel.n) / RAD - heading), 0.1) % 360,
       },
       act: !steered ? start.self.act : turning ? { ...acts, 'act:alter_course': side } : acts,
     },
@@ -208,7 +207,7 @@ function underWind(s: Situation, start: Situation): Situation {
   const scene = pairScene(s);
   if (from === undefined || !scene || !s.other) return s;
   const side = (heading: number) =>
-    wrap(from - heading) < 180 ? 'wind_side:starboard' : 'wind_side:port';
+    wrapDegrees(from - heading) < 180 ? 'wind_side:starboard' : 'wind_side:port';
   // windFrom answers only when every vessel that states a side is under sail
   const vessel = (v: Situation['self'], heading: number): Situation['self'] => ({
     ...v,

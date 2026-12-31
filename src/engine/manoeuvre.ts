@@ -8,7 +8,7 @@ import type { EffectRole } from 'colregs-engine';
 import { citeOf, strongestRole, swapped } from './encounter';
 import type { Encounter, Seat } from './encounter';
 import { evaluateCircumstancesIn } from './evaluate';
-import { motion, pairScene, sightingOf, withRestricted } from './situation';
+import { motion, pairScene, sightingOf, withRestricted, wrapDegrees } from './situation';
 import type { Situation } from './situation';
 import { BASE_JURISDICTION } from '../data/jurisdictions';
 import { ruleOf } from '../data/cites';
@@ -88,9 +88,8 @@ export interface Guidance {
 export type NoGuidance = { none: 'jurisdiction' | 'duty' | 'geometry' };
 
 const RAD = Math.PI / 180;
-const wrap = (d: number) => ((d % 360) + 360) % 360;
 /** The angle between two directions, 0 to 180. */
-const between = (a: number, b: number) => Math.abs(wrap(a - b + 180) - 180);
+const between = (a: number, b: number) => Math.abs(wrapDegrees(a - b + 180) - 180);
 
 interface Pair {
   heading: number;
@@ -112,21 +111,21 @@ function pairOf(s: Situation): Pair | null {
     sog,
     otherHeading: scene.targetHeading,
     otherSog,
-    bearing: wrap(scene.ownHeading + scene.relativeBearing),
+    bearing: wrapDegrees(scene.ownHeading + scene.relativeBearing),
     rangeM: scene.rangeM,
   };
 }
 
 /** What comes of her altering, the other holding on unless she alters too. */
 function outcome(p: Pair, alterDeg: number, otherAlterDeg = 0) {
-  const heading = wrap(p.heading + alterDeg);
-  const otherHeading = wrap(p.otherHeading + otherAlterDeg);
+  const heading = wrapDegrees(p.heading + alterDeg);
+  const otherHeading = wrapDegrees(p.otherHeading + otherAlterDeg);
   const m = motion({
     ownHeading: heading,
     ownSog: p.sog,
     targetHeading: otherHeading,
     targetSog: p.otherSog,
-    relativeBearing: wrap(p.bearing - heading),
+    relativeBearing: wrapDegrees(p.bearing - heading),
     rangeM: p.rangeM,
   });
   // a closest point already past leaves the present range the closest
@@ -141,7 +140,7 @@ function leaves(p: Pair, o: Outcome): Intent['leaves'] {
     p.rangeM * trig(p.bearing * RAD) +
     k * (p.otherSog * trig(o.otherHeading * RAD) - p.sog * trig(o.heading * RAD));
   const bearing = Math.atan2(at(Math.sin), at(Math.cos)) / RAD;
-  return wrap(bearing - o.heading) < 180 ? 'starboard' : 'port';
+  return wrapDegrees(bearing - o.heading) < 180 ? 'starboard' : 'port';
 }
 
 /** Whether her track crosses the other's ahead of where the other then is. */
@@ -171,15 +170,15 @@ export function windFrom(s: Situation): { fromDeg: number; spreadDeg: number } |
     const side = v?.kin?.['kin:wind_side'];
     const heading = v?.kin?.['kin:heading_deg'];
     if (v?.fact['fact:propulsion'] !== 'propulsion:sail' || heading === undefined) return null;
-    if (side === 'wind_side:port') return wrap(heading - 90);
-    return side === 'wind_side:starboard' ? wrap(heading + 90) : null;
+    if (side === 'wind_side:port') return wrapDegrees(heading - 90);
+    return side === 'wind_side:starboard' ? wrapDegrees(heading + 90) : null;
   });
   if (sides.some((x) => x === null)) return null;
   const middles = sides as number[];
   const scene = pairScene(s);
   if (scene) {
-    const toOther = wrap(scene.ownHeading + scene.relativeBearing);
-    if (s.self.geo?.['geo:windward'] === true) middles.push(wrap(toOther + 180));
+    const toOther = wrapDegrees(scene.ownHeading + scene.relativeBearing);
+    if (s.self.geo?.['geo:windward'] === true) middles.push(wrapDegrees(toOther + 180));
     else if (s.other?.geo?.['geo:windward'] === true) middles.push(toOther);
   }
   // each statement leaves half the compass; what is left is one arc
@@ -189,7 +188,7 @@ export function windFrom(s: Situation): { fromDeg: number; spreadDeg: number } |
   if (open.length === 0) return null;
   const e = open.reduce((n, d) => n + Math.sin(d * RAD), 0);
   const n = open.reduce((t, d) => t + Math.cos(d * RAD), 0);
-  return { fromDeg: wrap(Math.round(Math.atan2(e, n) / RAD)), spreadDeg: open.length / 2 };
+  return { fromDeg: wrapDegrees(Math.round(Math.atan2(e, n) / RAD)), spreadDeg: open.length / 2 };
 }
 
 const passing = (p: Pair) => Math.min(PASSING_DISTANCE_M, p.rangeM / 2);
@@ -303,7 +302,7 @@ function restrictedGuidance(
 ): Guidance | NoGuidance {
   const p = pairOf(s);
   if (!p) return { none: 'geometry' };
-  const rel = wrap(p.bearing - p.heading);
+  const rel = wrapDegrees(p.bearing - p.heading);
   const forward = rel < 90 || rel > 270;
   const overtaking = forward && isOvertaking(jurisdiction, s);
   // the sides 19(d) leaves open: not to port for a vessel forward of the beam,
@@ -453,7 +452,7 @@ export function guidanceFor(
     const other: Course = {
       seat: 'other',
       alterDeg: turn.alterDeg,
-      heading: wrap(p.otherHeading + turn.alterDeg),
+      heading: wrapDegrees(p.otherHeading + turn.alterDeg),
     };
     const cites = ['14(a)'];
     return guidance('situation:head-on', [
@@ -514,7 +513,7 @@ export function guidanceFor(
   if (held.role === 'role:stand-on') {
     // 17(c) is for two power-driven vessels crossing, the other to port
     const barsPort =
-      evaluation.situation === 'situation:crossing' && wrap(p.bearing - p.heading) > 180;
+      evaluation.situation === 'situation:crossing' && wrapDegrees(p.bearing - p.heading) > 180;
     const act = clearing(p, barsPort ? [1] : sides, wind);
     const relief: Line = { id: 'notRelieved', cites: ['17(d)'] };
     const doubt: Line = { id: 'doubt', cites: ['34(d)'] };

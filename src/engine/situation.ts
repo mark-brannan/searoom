@@ -166,7 +166,7 @@ export function withSituationValue(s: Situation, k: SituationKey, v: unknown): S
 }
 
 const KN_TO_MPS = 1852 / 3600;
-const wrap = (d: number) => ((d % 360) + 360) % 360;
+export const wrapDegrees = (d: number) => ((d % 360) + 360) % 360;
 
 /** What the scene draws, read off a situation; null when it lacks the
  * headings, the bearing or the range. */
@@ -232,7 +232,7 @@ export function aspectOf(s: Situation): number | undefined {
   const targetHeading = s.other?.kin?.['kin:heading_deg'];
   if (ownHeading === undefined || rel === undefined || targetHeading === undefined)
     return undefined;
-  return wrap(rel + ownHeading + 180 - targetHeading);
+  return wrapDegrees(rel + ownHeading + 180 - targetHeading);
 }
 
 /** The situation with `other:geo:rel_bearing_deg` made to agree with the
@@ -251,7 +251,7 @@ export function withTargetHeading(s: Situation, heading: number): Situation {
   if (!s.other) return s;
   return withAspect({
     ...s,
-    other: { ...s.other, kin: { ...s.other.kin, 'kin:heading_deg': wrap(Math.round(heading)) } },
+    other: { ...s.other, kin: { ...s.other.kin, 'kin:heading_deg': wrapDegrees(Math.round(heading)) } },
   });
 }
 
@@ -260,7 +260,7 @@ export function targetHeadingFor(s: Situation, theta: number): number | undefine
   const ownHeading = s.self.kin?.['kin:heading_deg'];
   const rel = s.self.geo?.['geo:rel_bearing_deg'];
   if (ownHeading === undefined || rel === undefined) return undefined;
-  return wrap(rel + ownHeading + 180 - theta);
+  return wrapDegrees(rel + ownHeading + 180 - theta);
 }
 
 // Derived geometry (searoom#95). The relative quantities are redundant with
@@ -310,7 +310,7 @@ export function rangeBearing(a: LatLon, b: LatLon): { rangeM: number; bearing: n
   const rangeM = 2 * EARTH_M * Math.asin(Math.min(1, Math.sqrt(h)));
   const y = Math.sin(Δλ) * Math.cos(φ2);
   const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
-  return { rangeM, bearing: wrap(Math.atan2(y, x) / RAD) };
+  return { rangeM, bearing: wrapDegrees(Math.atan2(y, x) / RAD) };
 }
 
 /**
@@ -369,7 +369,7 @@ export function derivedValues(
     const { rangeM, bearing } = rangeBearing(a, b);
     out['pair:geo:range_m'] = tidy(rangeM, 1);
     if (ownHeading !== undefined)
-      out['self:geo:rel_bearing_deg'] = tidy(wrap(bearing - ownHeading), 0.1) % 360;
+      out['self:geo:rel_bearing_deg'] = tidy(wrapDegrees(bearing - ownHeading), 0.1) % 360;
   }
   const from = (id: 'pair:geo:range_m' | 'self:geo:rel_bearing_deg', stated?: number) =>
     direct.includes(id) ? stated : (out[id] ?? stated);

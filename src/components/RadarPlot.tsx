@@ -9,6 +9,7 @@ import { Arrow, SIZE, along } from './ManoeuvreOverlay';
 import type { Point } from './ManoeuvreOverlay';
 import type { Step } from '../engine/manoeuvre';
 import type { PairScene } from '../engine/situation';
+import { wrapDegrees } from '../engine/situation';
 
 const NM = 1852;
 const RAD = Math.PI / 180;
@@ -25,7 +26,6 @@ const TRAIL_MIN = 3;
 export const radarScale = (nm: number) =>
   SCALES.find((s) => s >= nm * 1.1) ?? Math.ceil((nm * 1.1) / RINGS) * RINGS;
 
-const wrap = (d: number) => ((d % 360) + 360) % 360;
 /** East and north of own ship. */
 type Offset = readonly [number, number];
 const offset = (course: number, d: number): Offset => [
@@ -61,7 +61,7 @@ export function RadarPlot({
     CENTRE[0] + (e / scale) * RADIUS,
     CENTRE[1] - (n / scale) * RADIUS,
   ];
-  const bearing = wrap(scene.ownHeading + scene.relativeBearing);
+  const bearing = wrapDegrees(scene.ownHeading + scene.relativeBearing);
   const p = offset(bearing, range);
   const echo = at(p);
   const { ownSpeedMps, targetSpeedMps, cpa } = scene;

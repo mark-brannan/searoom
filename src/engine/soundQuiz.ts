@@ -12,7 +12,7 @@
 
 import { patternSignature } from '../audio/signalPattern';
 import { signalsFor, type SoundSignal } from '../data/soundSignals';
-import { mulberry32 } from './quiz';
+import { mulberry32, shuffle } from './quiz';
 
 export interface SoundQuestion {
   kind: 'sound-forward' | 'sound-reverse';
@@ -54,15 +54,8 @@ function build(
   // take the near neighbours, but shuffle within the tier so a run of
   // questions on the same paragraph does not always offer the same three
   const near = candidates.slice(0, Math.max(OPTIONS - 1, 6));
-  for (let i = near.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [near[i], near[j]] = [near[j], near[i]];
-  }
-  const options = [signal, ...near.slice(0, OPTIONS - 1)];
-  for (let i = options.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [options[i], options[j]] = [options[j], options[i]];
-  }
+  shuffle(near, rng);
+  const options = shuffle([signal, ...near.slice(0, OPTIONS - 1)], rng);
   return {
     kind,
     signal,

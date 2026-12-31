@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { wrapDegrees } from '../engine/situation';
 
 export const PLAY_RATES = [1, 10, 30, 60] as const;
 /** A helm order's step on the course buttons, deg. */
@@ -15,8 +16,6 @@ export function clock(s: number): string {
   const whole = Math.round(Math.abs(s));
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
-
-const wrap = (d: number) => ((d % 360) + 360) % 360;
 
 /** A helm number box. What is typed is a draft; the order is given once, on
  * Enter or on leaving the box, so typing 270 orders 270, never 2 and 27. */
@@ -184,7 +183,7 @@ function HelmControls({ heading, ordered, sog, turning, onHelm }: Helm) {
       <button
         type="button"
         data-helm="port"
-        onClick={() => onHelm({ headingDeg: wrap(ordered - COURSE_STEP) })}
+        onClick={() => onHelm({ headingDeg: wrapDegrees(ordered - COURSE_STEP) })}
       >
         <FormattedMessage id="encounters.helm.port" values={{ step: COURSE_STEP }} />
       </button>
@@ -194,13 +193,13 @@ function HelmControls({ heading, ordered, sog, turning, onHelm }: Helm) {
           id="helm-course"
           max={359}
           value={Math.round(ordered) % 360}
-          onOrder={(v) => onHelm({ headingDeg: wrap(v) })}
+          onOrder={(v) => onHelm({ headingDeg: wrapDegrees(v) })}
         />
       </label>
       <button
         type="button"
         data-helm="starboard"
-        onClick={() => onHelm({ headingDeg: wrap(ordered + COURSE_STEP) })}
+        onClick={() => onHelm({ headingDeg: wrapDegrees(ordered + COURSE_STEP) })}
       >
         <FormattedMessage id="encounters.helm.starboard" values={{ step: COURSE_STEP }} />
       </button>
