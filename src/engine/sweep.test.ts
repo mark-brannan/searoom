@@ -242,8 +242,9 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): Violation[] {
  * Violation classes already reported to colregs, keyed by the normalised
  * message the sweep prints. `covers` scopes each report to the records it is
  * about: a violation of a listed class on any other record is unreported and
- * fails. Each message and issue pair must still cover at least one violation (a
- * stale one fails), so fixing it upstream forces the line out.
+ * fails. Each message and issue pair must still cover at least one violation on
+ * the whole grid (a stale one fails there), so fixing it upstream forces the
+ * line out.
  */
 interface Reported {
   issue: string;
