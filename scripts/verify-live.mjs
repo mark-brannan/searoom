@@ -2,7 +2,7 @@
 // fixture spot-checks from the acceptance bar, run against the real DOM.
 // Usage: node scripts/verify-live.mjs [baseUrl]
 
-import { chromium } from 'playwright';
+import { launch, newContext } from './lib/browser.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173/searoom/';
 let failures = 0;
@@ -18,14 +18,8 @@ const attempt = (promise) =>
     (e) => ({ value: null, error: String(e?.message ?? e).split('\n')[0] }),
   );
 
-const browser = await chromium.launch();
-const context = await browser.newContext({ colorScheme: 'dark' });
-// The first-run intro (#108) would cover the page; mark it seen.
-await context.addInitScript(() => {
-  localStorage.setItem('searoom.introSeen', '1');
-});
-// the opening mesh is random (searoom#174); pin it to the hull's first variant
-await context.addInitScript(() => { Math.random = () => 0; });
+const browser = await launch();
+const context = await newContext(browser);
 const page = await context.newPage();
 
 // 1. the 12 m sloop: exactly three lawful displays
