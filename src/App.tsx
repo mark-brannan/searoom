@@ -21,6 +21,7 @@ import { Header } from './components/Header';
 import { SettingsSheet } from './components/SettingsSheet';
 import { reducesMotion, useSettings } from './state/settings';
 import { FirstRunIntro } from './components/FirstRunIntro';
+import { LiveCheck } from './components/LiveCheck';
 import { OpenSignpost } from './components/SignpostPanel';
 import {
   colregsVersion,
@@ -140,6 +141,7 @@ export function App() {
             </span>
             <a href="https://github.com/mark-brannan/colregs">colregs</a>
             <a href="https://github.com/mark-brannan/searoom">searoom</a>
+            <LiveCheck />
             {mode === 'sandbox' && (
               <span
                 className="layout-switch"

@@ -551,6 +551,30 @@ for (const width of [360, 1280]) {
   }
 }
 
+// The footer's live check (searoom#126): silent on a build never checked, and
+// a failed check is named with a link to its run
+const checkedPage = async (result) => {
+  const p = await context.newPage();
+  p.on('pageerror', (e) => errors.push(String(e)));
+  await p.route('**/live-check.json', (r) => r.fulfill(result ? { json: result } : { status: 404 }));
+  const asked = p.waitForResponse('**/live-check.json');
+  await p.goto(`${base}#/rules`, { waitUntil: 'networkidle' });
+  await asked;
+  const seen = await p.locator('.live-check').evaluateAll((els) =>
+    els.map((el) => [el.dataset.outcome, el.querySelector('a').href, ...[...el.querySelectorAll('li')].map((li) => li.textContent)].join('|')),
+  );
+  await p.close();
+  return seen.join();
+};
+const run = 'https://github.com/mark-brannan/searoom/actions/runs/1';
+const checkedAt = { checked: '2026-12-27T13:48:07Z', run, finished: true };
+check(
+  'footer live check: silent when unchecked, a pass passes, a failure is named',
+  (await checkedPage(null)) === '' &&
+    (await checkedPage({ ...checkedAt, checks: [{ name: 'a', ok: true }] })) === `passed|${run}` &&
+    (await checkedPage({ ...checkedAt, checks: [{ name: 'a', ok: true }, { name: 'b', ok: false }] })) === `failed|${run}|b`,
+);
+
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILURES`);

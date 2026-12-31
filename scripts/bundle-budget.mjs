@@ -68,7 +68,9 @@ import { gzipSync } from 'node:zlib';
 // And the aspect trainer's bearing step (#120: its lazy chunk and strings in
 // both languages): 648587 B on Node 22.22 against main's 645444 B there, so the
 // ceiling rises by that 3143 B: 675300 + 3143.
-const CEILING = { main: 125757, total: 678443 };
+// And the footer's live check (#126, +570 B: its reader and its lines in both
+// languages), added to the ceiling (+600 B).
+const CEILING = { main: 125757, total: 679043 };
 const dir = 'dist/assets';
 const gz = (f) => gzipSync(readFileSync(`${dir}/${f}`)).length;
 const files = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
