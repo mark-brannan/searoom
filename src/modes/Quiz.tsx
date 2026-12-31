@@ -35,7 +35,7 @@ import {
 } from '../engine/quizProgress';
 import type { Progress, QuizWay } from '../engine/quizProgress';
 import { QuizDirections } from '../components/QuizDirections';
-import { QuizModes, useExam } from '../components/QuizExam';
+import { QuizModes, useExam, optionClass } from '../components/QuizExam';
 import { EncounterQuiz } from './EncounterQuiz';
 import { isEncounterKind } from '../engine/encounterQuiz';
 import { RuleParagraphs } from '../components/RuleParagraphs';
@@ -376,21 +376,10 @@ function LightQuiz() {
         )
       : chosenName;
 
-  const optionClass = (i: number, right: boolean = i === question.answerIndex) => {
-    if (picked === null) return 'quiz-option';
-    // an exam keeps the verdict back until the end
-    if (mode === 'exam') return i === picked ? 'quiz-option selected' : 'quiz-option';
-    if (right) return 'quiz-option right';
-    if (i === picked) return 'quiz-option wrong';
-    return 'quiz-option';
-  };
-  const judgeClass = (lawful: boolean) => {
-    if (judgement === null) return 'quiz-option';
-    if (mode === 'exam') return judgement === lawful ? 'quiz-option selected' : 'quiz-option';
-    if (lawful === !unlawful) return 'quiz-option right';
-    if (lawful === judgement) return 'quiz-option wrong';
-    return 'quiz-option';
-  };
+  const answerClass = (i: number, right: boolean = i === question.answerIndex) =>
+    optionClass(i, picked, right, mode === 'exam');
+  const judgeClass = (lawful: boolean) =>
+    optionClass(lawful, judgement, lawful === !unlawful, mode === 'exam');
 
   const wrong = result === false;
   // the meaning was asked and missed: compare the two rules
@@ -494,7 +483,7 @@ function LightQuiz() {
               {question.options.map((o, i) => (
                 <button
                   key={i}
-                  className={optionClass(i)}
+                  className={answerClass(i)}
                   onClick={() => answer(i)}
                   aria-pressed={picked === i}
                 >
@@ -548,7 +537,7 @@ function LightQuiz() {
                     ? question.options.map((o, i) => (
                         <button
                           key={i}
-                          className={optionClass(i, !unlawful && i === question.answerIndex)}
+                          className={answerClass(i, !unlawful && i === question.answerIndex)}
                           onClick={() => answer(i)}
                           aria-pressed={picked === i}
                         >
@@ -566,7 +555,7 @@ function LightQuiz() {
                     : UNLAWFUL_KINDS.map((k, i) => (
                         <button
                           key={k}
-                          className={optionClass(i, !!unlawful?.mends.includes(k))}
+                          className={answerClass(i, !!unlawful?.mends.includes(k))}
                           onClick={() => answer(i)}
                           aria-pressed={picked === i}
                         >

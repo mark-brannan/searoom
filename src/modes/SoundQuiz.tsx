@@ -9,6 +9,7 @@ import { makeSoundForward, makeSoundReverse } from '../engine/soundQuiz';
 import { patternGlyphs } from '../audio/signalPattern';
 import { patternWords } from '../components/signalWords';
 import { usePlayer } from '../audio/usePlayer';
+import { optionClass } from '../components/QuizExam';
 
 export function SoundQuiz({ lengthM }: { lengthM: number }) {
   const intl = useIntl();
@@ -39,12 +40,7 @@ export function SoundQuiz({ lengthM }: { lengthM: number }) {
     setSeed((s) => s + 1);
   };
 
-  const optionClass = (i: number) => {
-    if (picked === null) return 'quiz-option';
-    if (i === question.answerIndex) return 'quiz-option right';
-    if (i === picked) return 'quiz-option wrong';
-    return 'quiz-option';
-  };
+  const answerClass = (i: number) => optionClass(i, picked, i === question.answerIndex);
 
   const situationOf = (id: string) =>
     intl.formatMessage({ id: `signal.${id}.situation` });
@@ -91,7 +87,7 @@ export function SoundQuiz({ lengthM }: { lengthM: number }) {
           <div className="quiz-options">
             {question.options.map((o, i) => (
               <div key={o.id} className="sound-option">
-                <button className={optionClass(i)} onClick={() => answer(i)}>
+                <button className={answerClass(i)} onClick={() => answer(i)}>
                   <span className="signal-glyphs">{patternGlyphs(o.pattern)}</span>
                   <span className="signal-words">{patternWords(intl, o.pattern)}</span>
                 </button>
@@ -146,7 +142,7 @@ export function SoundQuiz({ lengthM }: { lengthM: number }) {
             {question.options.map((o, i) => (
               <button
                 key={o.id}
-                className={optionClass(i)}
+                className={answerClass(i)}
                 onClick={() => answer(i)}
               >
                 <span className="signal-cite">{o.paragraph}</span>{' '}

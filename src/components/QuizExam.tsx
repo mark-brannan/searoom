@@ -45,6 +45,15 @@ export function QuizModes({
   );
 }
 
+/** An answer button's class once `picked` is in; an exam keeps the verdict back
+ * until the end. */
+export function optionClass<T>(choice: T, picked: T | null, right: boolean, exam = false): string {
+  if (picked === null) return 'quiz-option';
+  if (exam) return choice === picked ? 'quiz-option selected' : 'quiz-option';
+  if (right) return 'quiz-option right';
+  return choice === picked ? 'quiz-option wrong' : 'quiz-option';
+}
+
 /** An exam run. It is local, and starts on the button, not on the link.
  * `onStart` clears what the last question left. */
 export function useExam(onStart: () => void) {
