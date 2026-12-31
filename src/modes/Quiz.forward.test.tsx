@@ -6,11 +6,12 @@ import { IntlProvider } from 'react-intl';
 import { ForwardOption } from './Quiz';
 import { catalogs } from '../i18n';
 import { QUIZ_DIFFICULTIES, makeForward } from '../engine/quiz';
+import { FULL_WALK } from '../test/walk';
 
 it("a forward question's options share a frame, and no light is cut off", () => {
   let grown = 0;
   for (const difficulty of QUIZ_DIFFICULTIES)
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= (FULL_WALK ? 40 : 8); seed++) {
       const question = makeForward(seed, 'intl', difficulty);
       const cards = question.options.map((option) =>
         renderToStaticMarkup(

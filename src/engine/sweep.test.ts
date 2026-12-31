@@ -10,6 +10,7 @@ import factsJson from 'colregs/data/facts.json';
 import { applicability, lights as lightCatalog } from '../data/colregs';
 import { evaluateSignalsIn } from './evaluate';
 import type { Display, DisplayEvaluation, Entry, FactRecord } from './types';
+import { FULL_WALK, sample } from '../test/walk';
 
 const facts = factsJson as unknown as {
   axes: Record<string, { values: string[] }>;
@@ -241,8 +242,9 @@ function violationsOf(ev: DisplayEvaluation, f: FactRecord): Violation[] {
  * Violation classes already reported to colregs, keyed by the normalised
  * message the sweep prints. `covers` scopes each report to the records it is
  * about: a violation of a listed class on any other record is unreported and
- * fails. Each message and issue pair must still cover at least one violation (a
- * stale one fails), so fixing it upstream forces the line out.
+ * fails. Each message and issue pair must still cover at least one violation on
+ * the whole grid (a stale one fails there), so fixing it upstream forces the
+ * line out.
  */
 interface Reported {
   issue: string;
@@ -302,7 +304,8 @@ describe('property sweep over the fact space (#123)', () => {
   it('holds every display invariant across the grid', () => {
     const unreported = new Map<string, string>();
     const covered = new Set<string>(); // `message: issue`
-    for (const { jurisdiction, facts: f } of grid()) {
+    // 7 shares no factor with the grid's cycles, so a sample reaches every value
+    for (const { jurisdiction, facts: f } of sample([...grid()], 7)) {
       const ev = evaluateSignalsIn(jurisdiction, f);
       for (const { message, display } of violationsOf(ev, f)) {
         const key = message
@@ -323,7 +326,8 @@ describe('property sweep over the fact space (#123)', () => {
     const stale = Object.entries(REPORTED)
       .flatMap(([key, reports]) => reports.map((r) => `${key}: ${r.issue}`))
       .filter((k) => !covered.has(k));
-    expect(stale, 'reported classes no longer occur; drop them').toEqual([]);
+    // only the whole grid can say a report no longer covers anything
+    if (FULL_WALK) expect(stale, 'reported classes no longer occur; drop them').toEqual([]);
     // inVocabulary's skip is pinned like the reported list: when colregs drops
     // the Rule 28 us/inland omission, the grid must judge cbd there again.
     const rule28 = (applicability.known_omissions ?? []).some(

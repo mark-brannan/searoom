@@ -93,7 +93,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run typecheck
+      # the whole walks (src/test/walk.ts), so a deploy is never a sample
       - run: npm test
+        env:
+          FULL_WALK: '1'
       - run: npm run build
       # Re-render the brand images from the built app so og.png tracks the
       # scene, then drop them into dist (vite copied the committed ones).

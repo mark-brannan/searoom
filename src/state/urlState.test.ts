@@ -12,6 +12,7 @@ import {
   stateWith,
 } from './urlState';
 import type { AppState } from './urlState';
+import { sample } from '../test/walk';
 
 describe('URL state round-trip', () => {
   it('round-trips the default state', () => {
@@ -232,7 +233,7 @@ describe('URL state round-trip', () => {
     const { HULL_SCENES } = await import('../render/hullScenes');
     const { modelVariants, pickMesh } = await import('../render/hullModels');
     expect(serialize(DEFAULT_STATE)).not.toContain('ms=');
-    for (const facts of Object.values(HULL_SCENES)) {
+    for (const facts of sample(Object.values(HULL_SCENES), 5)) {
       for (const v of modelVariants(facts)) {
         const url = serialize(stateWith({ sandbox: { mesh: v.name } }));
         expect(deserialize(url).sandbox.mesh).toBe(v.name);
