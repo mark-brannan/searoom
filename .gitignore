@@ -7,3 +7,6 @@ fi-review-pack/
 goldens-out/
 out/
 .golden-diff-engine/
+
+# Coverage report
+coverage/
