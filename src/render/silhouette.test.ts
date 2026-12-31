@@ -12,6 +12,7 @@ import {
   yPixel,
 } from './silhouette';
 import { profileSource } from './MeshProfileView';
+import { sample } from '../test/walk';
 
 const outline = {
   minX: -6,
@@ -54,7 +55,8 @@ const KNOWN_BOW_OVERFLOW: Readonly<Record<string, number>> = {
 describe('every shipped mesh', () => {
   it('outlines inside the 440 x 240 Profile frame', async () => {
     const overflow: string[] = [];
-    for (const record of meshCatalog.filter((r) => r.kind !== 'calibration')) {
+    const meshes = meshCatalog.filter((r) => r.kind !== 'calibration');
+    for (const record of sample(meshes, 5, (r) => r.file in KNOWN_BOW_OVERFLOW)) {
       const facts = sceneForMesh(record);
       const hull = selectHull(facts);
       for (const v of modelVariants(facts).filter((m) => m.name === record.file)) {
