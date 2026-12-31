@@ -1,0 +1,153 @@
+/* The expert review pack: the app's night theme on screen, black on white
+   on paper with the night views left dark, one entry to a printed page. */
+
+.review {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+
+.review h1 {
+  font-size: 24px;
+  margin: 8px 0 4px;
+}
+
+.review h2 {
+  font-size: 17px;
+  margin: 20px 0 6px;
+}
+
+.review code {
+  font-size: 0.9em;
+}
+
+.review-meta {
+  color: var(--dim);
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+
+.review-nav {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.review-nav span {
+  color: var(--dim);
+}
+
+.review-prose {
+  font-size: 16px;
+}
+
+.review-warn {
+  background: var(--danger-bg);
+  border-left: 3px solid var(--red);
+  padding: 6px 10px;
+}
+
+.review-record {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 12.5px;
+  overflow-x: auto;
+  margin: 6px 0;
+}
+
+.review-views {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.review-view {
+  margin: 0;
+  min-width: 0;
+}
+
+.review-view figcaption {
+  color: var(--dim);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.review-view .scene-svg,
+.review-view .plan-svg {
+  width: 100%;
+  height: auto;
+}
+
+.review-index table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+.review-index th,
+.review-index td {
+  text-align: left;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.review-finding a {
+  font-weight: 600;
+}
+
+.review-url {
+  color: var(--dim);
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+@media (max-width: 760px) {
+  .review-views {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .review {
+    --text: #000;
+    --dim: #333;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .review a {
+    color: #000;
+  }
+  .review-meta,
+  .review-view figcaption,
+  .review-url,
+  .review .corpus-line,
+  .review .elim {
+    color: #333;
+  }
+  .review-record {
+    background: #f4f4f4;
+    border-color: #999;
+    color: #000;
+  }
+  /* the controls are for the screen; the view they set is what prints */
+  .review-nav,
+  .review .scene-main input,
+  .review .scene-main select,
+  .review .scene-main button,
+  .review .scene-main label {
+    display: none;
+  }
+  .review-page {
+    break-after: page;
+  }
+  .review-index tr {
+    break-inside: avoid;
+  }
+}
