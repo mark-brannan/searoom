@@ -2,9 +2,10 @@ name: CI
 
 on:
   pull_request:
-  # hold/* only: deploy.yml builds a preview when this push run finishes.
+  # hold/*: deploy.yml builds a preview when this push run finishes. main: only
+  # for the coverage report the pull requests' total is compared against.
   push:
-    branches: ['hold/**']
+    branches: ['hold/**', main]
 
 permissions:
   contents: read
@@ -19,7 +20,13 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run coverage
+      # On main too: main's report at a PR's merge base is what the total's delta is measured against.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/cobertura-coverage.xml
+          retention-days: 90
       - name: i18n catalogs
         run: npm run i18n:check
       - run: npm run build
@@ -30,6 +37,7 @@ jobs:
   # mode renders and four interactions change the page, at 360 and 1280 px,
   # with loose assertions. A gate: listed in ci-gate's needs (#116).
   e2e:
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -55,6 +63,7 @@ jobs:
   # over screenshots/goldens. The canvas step below can still fail the job, which
   # is not in ci-gate's needs.
   goldens:
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -105,6 +114,7 @@ jobs:
   # the merge base (a stray commit reverted it) merges cleanly and lands
   # nothing. Listed in ci-gate's needs, so it needs no ruleset entry.
   nonempty:
+    if: github.ref != 'refs/heads/main'
     # The reusable workflow checks out the repo to diff against base, so it
     # needs contents: read -- the least it can be granted and still run.
     permissions:
@@ -114,6 +124,7 @@ jobs:
   # The squash title is the commit release-please reads, so it carries a
   # type: `fix(area): ...`, not `area: ...`.
   pr-title:
+    if: github.ref != 'refs/heads/main'
     permissions:
       pull-requests: read
     uses: mark-brannan/.github/.github/workflows/pr-title.yml@main
@@ -121,6 +132,7 @@ jobs:
   # A measurement, not a gate, so it stays out of ci-gate's needs. Writes the
   # sticky PR comment, hence pull-requests: write.
   complexity:
+    if: github.ref != 'refs/heads/main'
     permissions:
       contents: read
       pull-requests: write
@@ -133,6 +145,20 @@ jobs:
       contents: read
     uses: mark-brannan/.github/.github/workflows/prose-budget.yml@main
 
+  # Of the lines a pull request changes, the share the tests hit; the total's
+  # move against main's report at the merge base. A measurement, not a gate,
+  # so it stays out of ci-gate's needs.
+  coverage:
+    needs: check
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    uses: mark-brannan/.github/.github/workflows/coverage.yml@main
+    with:
+      report: cobertura-coverage.xml
+
   # The single required status check, shared across repositories: the
   # `gate` job of mark-brannan/.github's reusable ci-gate workflow, which fails
   # unless every result in `needs` is green. The reported context is
@@ -143,7 +169,7 @@ jobs:
   # pass or fail of its own rather than inheriting the skip.
   ci-gate:
     needs: [check, e2e, nonempty, pr-title, prose-budget]
-    if: always()
+    if: ${{ always() && github.ref != 'refs/heads/main' }}
     # It reads nothing and writes nothing; the results go in as an input.
     permissions: {}
     uses: mark-brannan/.github/.github/workflows/ci-gate.yml@main
