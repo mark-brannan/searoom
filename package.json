@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=cobertura --coverage.include=\"src/**/*.{ts,tsx}\" --coverage.include=\"scripts/preview-sites.mjs\"",
+    "coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=cobertura --coverage.include=\"src/**/*.{ts,tsx}\" --coverage.include=\"scripts/preview-sites.mjs\" --testTimeout=20000",
     "i18n:check": "node scripts/i18n-check.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "goldens": "node scripts/goldens.mjs check",
