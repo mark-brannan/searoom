@@ -282,3 +282,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261231t112558z
 - searoom#374: wrapDegrees lives in engine/situation.ts, not a new module ([#374](https://github.com/mark-brannan/searoom/pull/374))
+
+### 20261231t112601z
+- searoom#375: optionClass lives in components/QuizExam.tsx ([#375](https://github.com/mark-brannan/searoom/pull/375))
