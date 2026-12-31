@@ -29,7 +29,7 @@
     "nav-wright": "github:mark-brannan/nav-wright#dcd6cd56306d57a3d161489da850554a3de3638d",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
-    "react-intl": "^12.2.3",
+    "react-intl": "^13.0.0",
     "three": "^0.187.0",
     "three-stdlib": "^2.36.1",
     "zustand": "^5.1.1"
