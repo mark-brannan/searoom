@@ -1,8 +1,8 @@
 // Mobile layout audit: touch-emulated chromium at 360 and 412 px. Reports
 // horizontal overflow, controls past the viewport edge and tap targets under
 // 44 px, and writes screenshots. Usage: node scripts/mobile-audit.mjs [baseUrl] [outDir]
-import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
+import { launch, newContext } from './lib/browser.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173/searoom/';
 const outDir = process.argv[3] ?? 'screenshots';
@@ -18,20 +18,14 @@ const pages = [
   ['rules', '#/rules/27(a)(i)'],
   ['sound', '#/sound'],
 ];
-const browser = await chromium.launch();
+const browser = await launch();
 for (const w of [360, 412]) {
-  const ctx = await browser.newContext({
-    colorScheme: 'dark',
+  const ctx = await newContext(browser, {
     viewport: { width: w, height: 780 },
     hasTouch: true,
     isMobile: true,
     deviceScaleFactor: 2,
   });
-  await ctx.addInitScript(() => {
-    localStorage.setItem('searoom.introSeen', '1');
-  });
-  // the opening mesh is random (searoom#174); pin it to the hull's first variant
-  await ctx.addInitScript(() => { Math.random = () => 0; });
   const page = await ctx.newPage();
   for (const [name, hash] of pages) {
     await page.goto(base + hash, { waitUntil: 'networkidle' });

@@ -2,8 +2,8 @@
 // standing Playwright rules — the night theme is the app's identity.
 // Usage: node scripts/screenshots.mjs [baseUrl] [outDir]
 
-import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
+import { launch, newContext } from './lib/browser.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173/searoom/';
 const outDir = process.argv[3] ?? 'screenshots';
@@ -43,17 +43,11 @@ const shots = [
   ['sandbox-fi-draft', '#/sandbox?p=sail&a=none&pos=underway&mw=1&len=12&loc=fi'],
 ];
 
-const browser = await chromium.launch();
-const context = await browser.newContext({
-  colorScheme: 'dark',
+const browser = await launch();
+// the intro is shot fresh below
+const context = await newContext(browser, {
   viewport: { width: 1280, height: 900 },
 });
-// The intro (#108) would cover every shot; mark it seen, and shoot it fresh below.
-await context.addInitScript(() => {
-  localStorage.setItem('searoom.introSeen', '1');
-});
-// the opening mesh is random (searoom#174); pin it to the hull's first variant
-await context.addInitScript(() => { Math.random = () => 0; });
 const page = await context.newPage();
 
 for (const [name, hash] of shots) {

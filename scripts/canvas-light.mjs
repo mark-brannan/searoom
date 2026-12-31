@@ -2,7 +2,7 @@
 //   seen   — pixels off the sea by more than SEEN_OFF_SEA either way, black
 //            sky excluded, so the default hull's dark silhouette counts
 //   bright — pixels more than BRIGHT_OVER_SEA above the sea: lights and a lit hull
-// Shared by e2e.mjs and lit-canvas.mjs (searoom#218).
+// Used by e2e.mjs (searoom#218).
 // The pass bar, hard-coded on purpose, never taken from a run (searoom#218).
 // Measured on c17e6d0, 1280x900 swiftshader, two runs each, identical:
 //   hull hint   0: 0.467% seen, 0.102% bright (the masthead light alone)

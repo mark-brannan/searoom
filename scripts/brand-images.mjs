@@ -17,7 +17,7 @@ const base = process.argv[2] ?? 'http://localhost:4173/searoom/';
 const hash =
   '#/sandbox?p=sail&a=none&pos=underway&mw=1&len=12&view=model&th=0&d=1&ms=';
 
-// swiftshader: headless CI has no GPU; e2e.mjs and lit-canvas.mjs use the same flag.
+// swiftshader: headless CI has no GPU; e2e.mjs uses the same flag.
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader'] });
 const context = await browser.newContext({
   colorScheme: 'dark',

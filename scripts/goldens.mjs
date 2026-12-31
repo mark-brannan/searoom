@@ -6,7 +6,6 @@
 // diff images go to goldens-out/ (CI uploads them).
 // Comparison runs in the browser on a canvas, so no image dependency is added.
 
-import { chromium } from 'playwright';
 import {
   mkdirSync,
   readFileSync,
@@ -14,6 +13,7 @@ import {
   appendFileSync,
   existsSync,
 } from 'node:fs';
+import { launch, newContext } from './lib/browser.mjs';
 
 const mode = process.argv[2] ?? 'check';
 const base = process.argv[3] ?? 'http://localhost:4173/searoom/';
@@ -39,19 +39,12 @@ const [width, height] = [360, 740];
 
 mkdirSync(mode === 'update' ? goldenDir : outDir, { recursive: true });
 
-const browser = await chromium.launch();
-const context = await browser.newContext({
-  colorScheme: 'dark',
+const browser = await launch();
+const context = await newContext(browser, {
   reducedMotion: 'reduce',
   deviceScaleFactor: 1,
   viewport: { width, height },
 });
-// The first-run intro (#108) would cover the page; mark it seen.
-await context.addInitScript(() => {
-  localStorage.setItem('searoom.introSeen', '1');
-});
-// the opening mesh is random (searoom#174); pin it to the hull's first variant
-await context.addInitScript(() => { Math.random = () => 0; });
 const page = await context.newPage();
 const cmp = await context.newPage();
 

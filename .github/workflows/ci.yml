@@ -52,8 +52,7 @@ jobs:
   # Screenshot goldens (scripts/goldens.mjs): one shot per screen, dark, at
   # 360 px. The comparison writes the run summary and never fails the job; a
   # deliberate change copies the renders from goldens-out/ (uploaded either way)
-  # over screenshots/goldens. The canvas step below can still fail the job, which
-  # is not in ci-gate's needs.
+  # over screenshots/goldens. The job is not in ci-gate's needs.
   goldens:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -73,12 +72,6 @@ jobs:
             sleep 1
           done
           node scripts/goldens.mjs check
-      # Never re-baselined: the default Sandbox must draw a WebGL canvas
-      # whose vessel is seen and dim (searoom#218). Its own step, so its
-      # seconds show on the run; runs even when the step above breaks.
-      - name: Default Sandbox canvas shows a dim vessel
-        if: always()
-        run: node scripts/lit-canvas.mjs
       - if: always()
         uses: actions/upload-artifact@v7
         with:

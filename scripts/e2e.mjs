@@ -8,10 +8,10 @@
 // theme is the app's identity).
 // Usage: node scripts/e2e.mjs [baseUrl]   (serve the built dist first)
 
-import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { canvasLight, MIN_SEEN_FRACTION, MAX_BRIGHT_FRACTION } from './canvas-light.mjs';
 import { MEASURED, clipping } from './clipping.mjs';
+import { launch, newContext } from './lib/browser.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:4173/searoom/';
 let failures = 0;
@@ -20,20 +20,22 @@ const check = (name, ok) => {
   if (!ok) failures++;
 };
 
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader'] });
-const context = await browser.newContext({ colorScheme: 'dark' });
-// The first-run intro (#108) would cover the page; mark it seen.
-await context.addInitScript(() => {
-  localStorage.setItem('searoom.introSeen', '1');
-});
-// the opening mesh is random (searoom#174); pin it to the hull's first variant
-await context.addInitScript(() => { Math.random = () => 0; });
-const page = await context.newPage();
+const browser = await launch({ gl: true });
 const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-
+const open = async (options, flags) => {
+  const page = await (await newContext(browser, options, flags)).newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return page;
+};
+const axeClean = async (page, include) => {
+  const builder = new AxeBuilder({ page });
+  const axe = await (include ? builder.include(include) : builder).analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  return serious.length === 0;
+};
+const page = await open();
 await page.goto(base, { waitUntil: 'networkidle' });
-const tab = (name) => page.locator('.mode-nav .mode-tab', { hasText: name });
 
 // The 3D vessel is the Sandbox's primary view, dim by default (refs #218):
 // the default page draws a WebGL canvas whose vessel is seen and not bright.
@@ -67,132 +69,134 @@ const MODES = [
   ['Sound', '#/sound', '.panel'],
   ['Encounters', '#/encounters', '.encounters-grid'],
 ];
-const text = (sel) => page.evaluate((s) => document.querySelector(s)?.innerText ?? '', sel);
-// reads fn() once it holds still for half a second, so a lazy chunk landing
-// after networkidle is not mistaken for the interaction's effect
-const settled = async (fn) => {
-  let prev = await fn();
-  for (let i = 0; i < 20; i++) {
-    await page.waitForTimeout(500);
-    const cur = await fn();
-    if (cur === prev) return cur;
-    prev = cur;
-  }
-  return prev;
-};
-// waits for fn() to differ from before; true once it does. A null read is an
-// error (failed screenshot), never a change.
-const changes = async (fn, before) => {
-  for (let i = 0; i < 20; i++) {
-    const now = await fn();
-    if (now !== null && now !== before) return true;
-    await page.waitForTimeout(250);
-  }
-  return false;
-};
-for (const width of [360, 1280]) {
-  await page.setViewportSize({ width, height: 800 });
-  await page.goto(`${base}#/sandbox`, { waitUntil: 'networkidle' });
-  for (const [name, hash, probe] of MODES) {
-    await tab(name).first().click();
-    await page.waitForFunction((h) => location.hash.startsWith(h), hash);
-    await page.locator(probe).first().waitFor({ timeout: 5000 }).catch(() => {});
-    if (width === 1280) {
-      const axe = await new AxeBuilder({ page }).analyze();
-      const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-      check(`${name} axe: zero serious or critical violations`, serious.length === 0);
+// It has a page of its own and runs beside the checks below, so their lines
+// interleave in the log.
+async function sweepModes() {
+  const page = await open();
+  const tab = (name) => page.locator('.mode-nav .mode-tab', { hasText: name });
+  const text = (sel) => page.evaluate((s) => document.querySelector(s)?.innerText ?? '', sel);
+  // reads fn() once it holds still for half a second, so a lazy chunk landing
+  // after networkidle is not mistaken for the interaction's effect
+  const settled = async (fn) => {
+    let prev = await fn();
+    for (let i = 0; i < 20; i++) {
+      await page.waitForTimeout(500);
+      const cur = await fn();
+      if (cur === prev) return cur;
+      prev = cur;
     }
-    check(
-      `${width}px ${name} mode renders`,
-      (await page.locator(probe).count()) > 0 &&
-        (await tab(name).first().getAttribute('class')).includes('active'),
-    );
-  }
-
-  // on a phone every mode is one thumb away (#104): the tabs sit along the
-  // bottom of the screen, each whole and a 44 px target, none scrolled away
-  if (width === 360) {
-    const bar = await page.evaluate(() =>
-      [...document.querySelectorAll('.mode-nav .mode-tab')].map((t) => {
-        const r = t.getBoundingClientRect();
-        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
-      }),
-    );
-    const vh = page.viewportSize().height;
-    check(
-      `360px mode bar: ${bar.length} tabs along the bottom, each whole and 44 px`,
-      bar.length > 0 &&
-        bar.every((b) => b.left >= 0 && b.right <= 360 + 0.5 && b.bottom <= vh + 0.5 && b.top >= vh * 0.85 && b.w >= 43.5 && b.h >= 43.5),
-    );
-    // a vertical swipe on the θ dial scrolls the page rather than fight it
+    return prev;
+  };
+  // waits for fn() to differ from before; true once it does. A null read is an
+  // error (failed screenshot), never a change.
+  const changes = async (fn, before) => {
+    for (let i = 0; i < 20; i++) {
+      const now = await fn();
+      if (now !== null && now !== before) return true;
+      await page.waitForTimeout(250);
+    }
+    return false;
+  };
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
     await page.goto(`${base}#/sandbox`, { waitUntil: 'networkidle' });
-    const dialTouch = await page.locator('.theta-dial').first().evaluate((el) => getComputedStyle(el).touchAction).catch(() => null);
-    check(`360px theta dial lets a vertical swipe scroll (touch-action ${dialTouch})`, dialTouch === 'pan-y');
-  }
+    for (const [name, hash, probe] of MODES) {
+      await tab(name).first().click();
+      await page.waitForFunction((h) => location.hash.startsWith(h), hash);
+      await page.locator(probe).first().waitFor({ timeout: 5000 }).catch(() => {});
+      if (width === 1280) {
+        const clean = await axeClean(page);
+        check(`${name} axe: zero serious or critical violations`, clean);
+      }
+      check(
+        `${width}px ${name} mode renders`,
+        (await page.locator(probe).count()) > 0 &&
+          (await tab(name).first().getAttribute('class')).includes('active'),
+      );
+    }
 
-  // the length slider across 50 m changes the lawful displays shown
-  await page.goto(`${base}#/sandbox?p=power&a=none&pos=underway&mw=1&len=49`, { waitUntil: 'networkidle' });
-  // the chips panel renders in every Sandbox layout
-  await page.locator('.chips').first().waitFor({ timeout: 5000 }).catch(() => {});
-  const displays = () => text('.chips');
-  const beforeLen = await settled(displays);
-  await page.locator('#length').fill('55');
-  check(`${width}px length slider across 50 m changes the displays`, beforeLen !== '' && (await changes(displays, beforeLen)));
+    // on a phone every mode is one thumb away (#104): the tabs sit along the
+    // bottom of the screen, each whole and a 44 px target, none scrolled away
+    if (width === 360) {
+      const bar = await page.evaluate(() =>
+        [...document.querySelectorAll('.mode-nav .mode-tab')].map((t) => {
+          const r = t.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+        }),
+      );
+      const vh = page.viewportSize().height;
+      check(
+        `360px mode bar: ${bar.length} tabs along the bottom, each whole and 44 px`,
+        bar.length > 0 &&
+          bar.every((b) => b.left >= 0 && b.right <= 360 + 0.5 && b.bottom <= vh + 0.5 && b.top >= vh * 0.85 && b.w >= 43.5 && b.h >= 43.5),
+      );
+      // a vertical swipe on the θ dial scrolls the page rather than fight it
+      await page.goto(`${base}#/sandbox`, { waitUntil: 'networkidle' });
+      const dialTouch = await page.locator('.theta-dial').first().evaluate((el) => getComputedStyle(el).touchAction).catch(() => null);
+      check(`360px theta dial lets a vertical swipe scroll (touch-action ${dialTouch})`, dialTouch === 'pan-y');
+    }
 
-  // picking another display chip changes what the 3D scene draws
-  await page.goto(`${base}#/sandbox?p=sail&a=none&pos=underway&len=10`, { waitUntil: 'networkidle' });
-  const chip = page.locator('.chips [role=radio][aria-checked=false]').first();
-  const hasChip = await chip.waitFor({ timeout: 5000 }).then(() => true, () => false);
-  const scene = page.locator('.scene-main canvas').first();
-  const pixels = () => scene.screenshot().then((b) => b.toString('base64'), () => null);
-  const beforeChip = await settled(pixels);
-  if (hasChip) await chip.click();
-  check(`${width}px display chip changes the scene`, hasChip && beforeChip !== null && (await changes(pixels, beforeChip)));
+    // the length slider across 50 m changes the lawful displays shown
+    await page.goto(`${base}#/sandbox?p=power&a=none&pos=underway&mw=1&len=49`, { waitUntil: 'networkidle' });
+    // the chips panel renders in every Sandbox layout
+    await page.locator('.chips').first().waitFor({ timeout: 5000 }).catch(() => {});
+    const displays = () => text('.chips');
+    const beforeLen = await settled(displays);
+    await page.locator('#length').fill('55');
+    check(`${width}px length slider across 50 m changes the displays`, beforeLen !== '' && (await changes(displays, beforeLen)));
 
-  // adding a seen light in Identify changes the page
-  await page.goto(`${base}#/identify`, { waitUntil: 'networkidle' });
-  const colour = page.locator('.color-btn').first();
-  const hasColour = await colour.waitFor({ timeout: 5000 }).then(() => true, () => false);
-  const beforeSeen = await settled(() => text('#root'));
-  if (hasColour) await colour.click();
-  check(`${width}px identify light changes the page`, hasColour && (await changes(() => text('#root'), beforeSeen)));
+    // picking another display chip changes what the 3D scene draws
+    await page.goto(`${base}#/sandbox?p=sail&a=none&pos=underway&len=10`, { waitUntil: 'networkidle' });
+    const chip = page.locator('.chips [role=radio][aria-checked=false]').first();
+    const hasChip = await chip.waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const scene = page.locator('.scene-main canvas').first();
+    const pixels = () => scene.screenshot().then((b) => b.toString('base64'), () => null);
+    const beforeChip = await settled(pixels);
+    if (hasChip) await chip.click();
+    check(`${width}px display chip changes the scene`, hasChip && beforeChip !== null && (await changes(pixels, beforeChip)));
 
-  // answering a quiz question changes the page
-  await page.goto(`${base}#/quiz`, { waitUntil: 'networkidle' });
-  const option = page.locator('.quiz-option').first();
-  const hasOption = await option.waitFor({ timeout: 5000 }).then(() => true, () => false);
-  const beforeAnswer = await settled(() => text('#root'));
-  if (hasOption) await option.click();
-  check(`${width}px quiz answer changes the page`, hasOption && (await changes(() => text('#root'), beforeAnswer)));
+    // adding a seen light in Identify changes the page
+    await page.goto(`${base}#/identify`, { waitUntil: 'networkidle' });
+    const colour = page.locator('.color-btn').first();
+    const hasColour = await colour.waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const beforeSeen = await settled(() => text('#root'));
+    if (hasColour) await colour.click();
+    check(`${width}px identify light changes the page`, hasColour && (await changes(() => text('#root'), beforeSeen)));
 
-  // Identify's third step: where she bears turns each candidate into a verdict
-  await page.goto(`${base}#/identify`, { waitUntil: 'networkidle' });
-  await page.locator('.color-btn').nth(1).click();
-  await page.locator('[data-step="bearing"]').selectOption('starboard-bow');
-  check(
-    `${width}px identify names own ship's part on a steady bearing`,
-    await page.locator('[data-verdict="give-way"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false),
-  );
+    // answering a quiz question changes the page
+    await page.goto(`${base}#/quiz`, { waitUntil: 'networkidle' });
+    const option = page.locator('.quiz-option').first();
+    const hasOption = await option.waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const beforeAnswer = await settled(() => text('#root'));
+    if (hasOption) await option.click();
+    check(`${width}px quiz answer changes the page`, hasOption && (await changes(() => text('#root'), beforeAnswer)));
 
-  // each kind of encounter question takes an answer and cites its Rule (#130)
-  for (const kind of ['verdict', 'sighting', 'action']) {
-    await page.goto(`${base}#/quiz/1/1?dir=${kind}`, { waitUntil: 'networkidle' });
-    const options = page.locator('.quiz-option');
-    await options.first().waitFor({ timeout: 5000 }).catch(() => {});
-    await options.first().click();
-    const answered = await page.locator('.quiz-option.right').count() === 1;
-    const says = await page.locator('.quiz-feedback').first().innerText().catch(() => '');
-    check(`${width}px ${kind} question answers, citing its Rule`, answered && /\d+\(/.test(says));
-    if (width === 1280) {
-      const axe = await new AxeBuilder({ page }).analyze();
-      const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-      check(`${kind} question axe: zero serious or critical violations`, serious.length === 0);
+    // Identify's third step: where she bears turns each candidate into a verdict
+    await page.goto(`${base}#/identify`, { waitUntil: 'networkidle' });
+    await page.locator('.color-btn').nth(1).click();
+    await page.locator('[data-step="bearing"]').selectOption('starboard-bow');
+    check(
+      `${width}px identify names own ship's part on a steady bearing`,
+      await page.locator('[data-verdict="give-way"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false),
+    );
+
+    // each kind of encounter question takes an answer and cites its Rule (#130)
+    for (const kind of ['verdict', 'sighting', 'action']) {
+      await page.goto(`${base}#/quiz/1/1?dir=${kind}`, { waitUntil: 'networkidle' });
+      const options = page.locator('.quiz-option');
+      await options.first().waitFor({ timeout: 5000 }).catch(() => {});
+      await options.first().click();
+      const answered = await page.locator('.quiz-option.right').count() === 1;
+      const says = await page.locator('.quiz-feedback').first().innerText().catch(() => '');
+      check(`${width}px ${kind} question answers, citing its Rule`, answered && /\d+\(/.test(says));
+      if (width === 1280) {
+        const clean = await axeClean(page);
+        check(`${kind} question axe: zero serious or critical violations`, clean);
+      }
     }
   }
 }
-await page.setViewportSize({ width: 1280, height: 720 });
+const sweep = sweepModes();
 
 // an exam keeps every verdict back, then gives the score (#130)
 for (const kind of ['forward', 'verdict', 'sighting', 'action']) {
@@ -212,10 +216,8 @@ for (const kind of ['forward', 'verdict', 'sighting', 'action']) {
 // every Sandbox view: axe, then the theta dial and the display chips by keyboard
 for (const view of ['model', 'plan']) {
   await page.goto(`${base}#/sandbox?p=power&a=none&pos=underway&len=30&view=${view}`, { waitUntil: 'networkidle' });
-  const axe = await new AxeBuilder({ page }).analyze();
-  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-  check(`Sandbox ${view} view axe: zero serious or critical violations`, serious.length === 0);
+  const clean = await axeClean(page);
+  check(`Sandbox ${view} view axe: zero serious or critical violations`, clean);
 }
 await page.goto(`${base}#/sandbox?p=power&a=none&pos=underway&len=30&th=45`, { waitUntil: 'networkidle' });
 const settles = (fn) => page.waitForFunction(fn, null, { timeout: 5000 }).then(() => true, () => false);
@@ -287,10 +289,8 @@ if ((await comparePick.waitFor({ timeout: 5000 }).then(() => true, () => false))
   const compared =
     (await settles(() => location.hash.includes('cmp=us%2Finland'))) &&
     (await page.locator('.compare-side svg').count()) === 2;
-  const axe = await new AxeBuilder({ page }).include('.compare-panel').analyze();
-  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-  check('Sandbox compares two jurisdictions side by side, axe clean', compared && serious.length === 0);
+  const clean = await axeClean(page, '.compare-panel');
+  check('Sandbox compares two jurisdictions side by side, axe clean', compared && clean);
 } else check('Sandbox comparison picker renders', false);
 
 // Encounters: the bearing view's dial turns the target, so she leaves the
@@ -384,9 +384,7 @@ if ((await recordings.waitFor({ timeout: 5000 }).then(() => true, () => false)))
     buffer: Buffer.from('{"samples":[]}'),
   });
   const refused = await settles(() => document.querySelector('.recordings-problem') !== null);
-  const axe = await new AxeBuilder({ page }).include('.encounters').analyze();
-  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  const clean = await axeClean(page, '.encounters');
   check(
     `Encounters recordings: scripted phases (${scripted}), a saved run replays with its own (${live} -> ${again}), a bad file refused, axe clean`,
     scripted === '17(a)(i) 17(a)(ii) 17(a)(i) 16' &&
@@ -395,7 +393,7 @@ if ((await recordings.waitFor({ timeout: 5000 }).then(() => true, () => false)))
       steered === 0 &&
       again === live &&
       refused &&
-      serious.length === 0,
+      clean,
   );
 } else check('Encounters recordings render', false);
 
@@ -425,10 +423,7 @@ if ((await verdict.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
 } else check('Encounters roles panel renders', false);
 // A stranger's first minute (#108), in a context that has never seen the app:
 // the intro greets them once, and each mode opens on something to do.
-const fresh = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1280, height: 800 } });
-await fresh.addInitScript(() => { Math.random = () => 0; }); // the opening mesh is random (searoom#174), as above
-const first = await fresh.newPage();
-first.on('pageerror', (e) => errors.push(String(e)));
+const first = await open({ viewport: { width: 1280, height: 800 } }, { introSeen: false });
 await first.goto(base, { waitUntil: 'networkidle' });
 const intro = first.locator('.intro-card');
 // a hash change lands before the mode's lazy chunk: wait for what it draws
@@ -445,7 +440,7 @@ await first.goto(`${base}#/quiz`, { waitUntil: 'networkidle' });
 check('first visit: Quiz opens straight on a question', await shows('.quiz-option'));
 await first.goto(`${base}#/rules`, { waitUntil: 'networkidle' });
 check('first visit: Rules opens on a browse tree', await shows('nav details summary'));
-await fresh.close();
+await first.context().close();
 
 // Encounters in a channel (searoom#132): the sailing vessel's 9(b) with the
 // channel drawn; take the channel away and plain Rule 18 is what is left
@@ -508,14 +503,12 @@ if ((await fogChip.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
       document.querySelector('.encounter-presets [aria-checked="true"]')?.dataset.preset ===
         'crossing-starboard',
   );
-  const axe = await new AxeBuilder({ page }).include('.encounters').analyze();
-  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  for (const v of serious) console.log(`     axe ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  const clean = await axeClean(page, '.encounters');
   await page.locator('[data-visibility="in-sight"]').click();
   check(
     'Encounters in fog: Rule 15 gives way to Rule 19 on radar, and back, axe clean',
     fogged &&
-      serious.length === 0 &&
+      clean &&
       (await settles(
         () =>
           /^#\/encounters\/crossing-starboard(\?|$)/.test(location.hash) &&
@@ -526,12 +519,7 @@ if ((await fogChip.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
 
 // No text cut off under the pseudo-locale, at phone and desktop width. A page
 // of its own, so what these visits store reaches no check above.
-const long = await (await browser.newContext({ colorScheme: 'dark' })).newPage();
-long.on('pageerror', (e) => errors.push(String(e)));
-await long.addInitScript(() => {
-  localStorage.setItem('searoom.introSeen', '1');
-  Math.random = () => 0;
-});
+const long = await open();
 for (const width of [360, 1280]) {
   await long.setViewportSize({ width, height: 800 });
   for (const { name, hash, select } of MEASURED) {
@@ -551,6 +539,7 @@ for (const width of [360, 1280]) {
   }
 }
 
+await sweep;
 check('no uncaught page errors', errors.length === 0);
 await browser.close();
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILURES`);
