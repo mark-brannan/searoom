@@ -11,7 +11,7 @@ import { SceneView } from 'nav-wright';
 import { aspectText } from '../components/aspectText';
 import { describeFacts } from '../components/factLabel';
 import { QuizDirections } from '../components/QuizDirections';
-import { QuizModes, useExam } from '../components/QuizExam';
+import { QuizModes, useExam, optionClass } from '../components/QuizExam';
 import { RadarPlot } from '../components/RadarPlot';
 import { RuleParagraphs } from '../components/RuleParagraphs';
 import { Scene, useSceneLabels } from '../components/Scene';
@@ -224,13 +224,6 @@ export function EncounterQuiz({ kind }: { kind: EncounterKind }) {
     exam.record(i === answerIndex);
     setScore((s) => ({ right: s.right + (i === answerIndex ? 1 : 0), total: s.total + 1 }));
   };
-  const optionClass = (i: number) => {
-    if (picked === null) return 'quiz-option';
-    // an exam keeps the verdict back until the end
-    if (inExam) return i === picked ? 'quiz-option selected' : 'quiz-option';
-    if (i === answerIndex) return 'quiz-option right';
-    return i === picked ? 'quiz-option wrong' : 'quiz-option';
-  };
   const wrong = picked !== null && picked !== answerIndex;
   const cites = citesOf(question);
   const others = wrong ? pickedCites(question, picked).filter((c) => !cites.includes(c)) : [];
@@ -310,7 +303,7 @@ export function EncounterQuiz({ kind }: { kind: EncounterKind }) {
             {question.options.map((_, i) => (
               <button
                 key={i}
-                className={optionClass(i)}
+                className={optionClass(i, picked, i === answerIndex, inExam)}
                 onClick={() => answer(i)}
                 aria-pressed={picked === i}
                 data-option={optionId(question, i)}
