@@ -2,17 +2,15 @@
 // bearing at her range, her track through the closest point, and the arrows
 // of the manoeuvre from own ship.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { RadarPlot, radarScale } from './RadarPlot';
 import { SIZE } from './ManoeuvreOverlay';
-import { catalogs } from '../i18n';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import { encounterIn } from '../engine/encounter';
 import { guidanceFor } from '../engine/manoeuvre';
 import type { Guidance } from '../engine/manoeuvre';
 import { pairScene, withDerived, withRestricted } from '../engine/situation';
 import type { Situation } from '../engine/situation';
+import { renderIntl } from '../test/renderIntl';
 
 const NM = 1852;
 const J = 'intl';
@@ -20,11 +18,7 @@ const J = 'intl';
 function render(situation: Situation): string {
   const s = withRestricted(situation, true);
   const g = guidanceFor(J, s, encounterIn(J, s)!) as Guidance;
-  return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      <RadarPlot scene={pairScene(s)!} step={g.steps[0]} />
-    </IntlProvider>,
-  );
+  return renderIntl(<RadarPlot scene={pairScene(s)!} step={g.steps[0]} />);
 }
 
 const nums = (tag: string, names: string[]) =>

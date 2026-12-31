@@ -1,28 +1,20 @@
 // Fixtures for the shared mode components: each renders from a real
 // evaluation of a fixture fact record, the contract every mode feeds.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
-import type { ReactNode } from 'react';
 import { Scene } from './Scene';
 import { DisplayChips } from './DisplayChips';
 import { RulesPanel } from './RulesPanel';
 import { DataDrawer, displayRecords } from './DataDrawer';
-import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { DEFAULT_STATE } from '../state/urlState';
 import { PRESETS } from '../data/presets';
 import type { FactRecord } from '../engine/types';
+import { renderIntl } from '../test/renderIntl';
 
 const { facts, jurisdiction } = DEFAULT_STATE;
 const evaln = evaluateSignalsIn(jurisdiction, facts);
 const lights = evaln.displays[0]!.lights;
-const html = (n: ReactNode) =>
-  renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      {n}
-    </IntlProvider>,
-  );
+const html = renderIntl;
 
 describe('mode components', () => {
   it('Scene draws the view tabs, or a tab-less mini card', () => {

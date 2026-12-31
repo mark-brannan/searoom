@@ -2,16 +2,14 @@
 // with her own display, the tow length against the data's threshold, and
 // the fact controls carry the group. Server rendering, as the views test.
 import { describe, expect, it, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import type { PlacedLight } from 'nav-wright';
 import { Sandbox } from './Sandbox';
 import { FactControls } from '../components/FactControls';
-import { catalogs } from '../i18n';
 import { bargeFor } from '../engine/group';
 import { stateWith } from '../state/urlState';
 import { useApp } from '../state/store';
 import type { AppState } from '../state/urlState';
+import { renderIntl } from '../test/renderIntl';
 
 // what the Sandbox hands the 3D view, which draws client-side only
 const bearingProps = vi.hoisted(
@@ -36,11 +34,7 @@ const tug: AppState['facts'] = {
 
 function render(state: AppState, el = <Sandbox />): string {
   Object.assign(useApp.getInitialState(), { state });
-  return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      {el}
-    </IntlProvider>,
-  );
+  return renderIntl(el);
 }
 
 describe('the Sandbox over a tow', () => {

@@ -5,15 +5,14 @@
 // hull away.
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { bearingHullOpacity } from 'nav-wright/model';
 import { Scene } from '../components/Scene';
-import { catalogs } from '../i18n';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { identifyCandidates } from '../engine/identify';
 import { EXAMPLE } from './Identify';
 import { DEFAULT_STATE, RANGE_MAX_NM, RANGE_MIN_NM } from '../state/urlState';
 import type { SandboxView } from '../state/urlState';
+import { renderIntl } from '../test/renderIntl';
 
 // what the Sandbox's scene hands the 3D view, which draws client-side only
 const bearingProps = vi.hoisted(() => [] as Record<string, unknown>[]);
@@ -29,14 +28,12 @@ function sandboxScene(extra: Partial<SandboxView> = {}) {
   bearingProps.length = 0;
   const { facts, jurisdiction } = DEFAULT_STATE;
   const display = evaluateSignalsIn(jurisdiction, facts).displays[0]!;
-  renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      <Scene
-        facts={facts}
-        lights={display.lights}
-        settings={{ ...DEFAULT_STATE.sandbox, ...extra }}
-      />
-    </IntlProvider>,
+  renderIntl(
+    <Scene
+      facts={facts}
+      lights={display.lights}
+      settings={{ ...DEFAULT_STATE.sandbox, ...extra }}
+    />,
   );
   expect(bearingProps).toHaveLength(1);
   return bearingProps[0]!;
@@ -134,15 +131,13 @@ describe('seascape', () => {
     const { facts, jurisdiction } = DEFAULT_STATE;
     const display = evaluateSignalsIn(jurisdiction, facts).displays[0]!;
     // the exam view says its lights in words, so it needs the catalog
-    const html = renderToStaticMarkup(
-      <IntlProvider locale="en" messages={catalogs.en}>
-        <Scene
-          presentation="mini"
-          facts={facts}
-          lights={display.lights}
-          settings={{ view: 'model', theta: 0 }}
-        />
-      </IntlProvider>,
+    const html = renderIntl(
+      <Scene
+        presentation="mini"
+        facts={facts}
+        lights={display.lights}
+        settings={{ view: 'model', theta: 0 }}
+      />,
     );
     expect(html).toContain('scene-svg-black');
     expect(html).not.toContain('bearing-sea');

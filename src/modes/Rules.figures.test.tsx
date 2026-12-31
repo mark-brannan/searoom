@@ -1,23 +1,17 @@
 // The day-shape figures in the Rules reference (#85 item 4).
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { Rules } from './Rules';
-import { catalogs } from '../i18n';
 import { applicability, images } from '../data/colregs';
 import { shapeFiguresByParagraph } from '../data/shapeFigures';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { deserialize } from '../state/urlState';
 import { useApp } from '../state/store';
+import { renderIntl } from '../test/renderIntl';
 
 function render(): string {
   // server rendering reads the store's initial snapshot, not its live one
   Object.assign(useApp.getInitialState(), { state: deserialize('#/rules') });
-  return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      <Rules />
-    </IntlProvider>,
-  );
+  return renderIntl(<Rules />);
 }
 
 /** The markup from one paragraph's row up to the next paragraph's. */

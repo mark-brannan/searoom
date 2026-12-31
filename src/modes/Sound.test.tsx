@@ -2,18 +2,13 @@
 // the data carries is a row, and Rule 36's paragraph is quoted from the
 // corpus, since it is the one paragraph with no pattern to play.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { Sound } from './Sound';
 import { catalogs } from '../i18n';
 import { signals } from '../data/soundSignals';
 import { resolveParagraph, DEFAULT_CORPUS_ID } from '../data/corpusText';
+import { renderIntl } from '../test/renderIntl';
 
-const html = renderToStaticMarkup(
-  <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-    <Sound />
-  </IntlProvider>,
-);
+const html = renderIntl(<Sound />);
 const decoded = html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"');
 
 describe('the Sound mode', () => {

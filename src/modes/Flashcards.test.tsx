@@ -2,17 +2,12 @@
 // controls a learner filters by, and the sector a light definition draws.
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { Flashcards } from './Flashcards';
 import { LightArc, sectorPath } from '../components/LightArc';
-import { catalogs } from '../i18n';
 import { JURISDICTIONS } from '../data/jurisdictions';
+import { renderIntl } from '../test/renderIntl';
 
-const html = renderToStaticMarkup(
-  <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-    <Flashcards />
-  </IntlProvider>,
-);
+const html = renderIntl(<Flashcards />);
 
 describe('the Flashcards mode', () => {
   it('filters by jurisdiction, rule and vessel, offering every jurisdiction the data carries', () => {

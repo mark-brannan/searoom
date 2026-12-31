@@ -2,8 +2,6 @@
 // with the right roles and the deciding paragraph, and switching the sloop
 // to power flips a sail verdict to crossing with the reason visible.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import fixturesJson from 'colregs/fixtures/situation-fixtures.json' with { type: 'json' };
 import { RolesPanel, keyLabel } from './RolesPanel';
 import { catalogs } from '../i18n';
@@ -15,6 +13,7 @@ import { ENCOUNTER_RULES, citeOf, encounterIn, verdictOf } from '../engine/encou
 import { sightingOf, withVesselFacts } from '../engine/situation';
 import type { Situation } from '../engine/situation';
 import type { FactRecord } from '../engine/types';
+import { renderIntl } from '../test/renderIntl';
 
 const fixtures = fixturesJson as unknown as {
   jurisdiction: string;
@@ -25,11 +24,7 @@ const en = catalogs.en;
 
 function render(s: Situation): string {
   const encounter = encounterIn(J, s)!;
-  return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={en} defaultLocale="en">
-      <RolesPanel situation={s} encounter={encounter} jurisdiction={J} />
-    </IntlProvider>,
-  );
+  return renderIntl(<RolesPanel situation={s} encounter={encounter} jurisdiction={J} />);
 }
 
 /** The role badge shown in a seat, by its class. */

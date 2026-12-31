@@ -5,9 +5,7 @@
 // the right and from ahead her starboard light is on the left; the profile
 // draws her bow to the right from starboard and mirrors from port.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider, createIntl } from 'react-intl';
-import type { ReactNode } from 'react';
+import { createIntl } from 'react-intl';
 import { selectHull } from 'nav-wright';
 import { Scene } from './Scene';
 import { columnsText, profileColumns, seenColumns } from './sceneText';
@@ -21,6 +19,7 @@ import { Sandbox } from '../modes/Sandbox';
 import { useApp } from '../state/store';
 import { stateWith } from '../state/urlState';
 import type { FactRecord } from '../engine/types';
+import { renderIntl } from '../test/renderIntl';
 
 const { jurisdiction } = DEFAULT_STATE;
 const factsOf = (id: string) => PRESETS.find((p) => p.id === id)!.facts;
@@ -37,12 +36,7 @@ const seen = (id: string, theta: number, display = 0, intl = en) =>
   columnsText(intl, seenColumns(at(id, display).placed, theta));
 const profile = (id: string, theta: number, display = 0) =>
   columnsText(en, profileColumns(at(id, display).placed, theta));
-const html = (n: ReactNode) =>
-  renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      {n}
-    </IntlProvider>,
-  );
+const html = renderIntl;
 
 describe('scene text equivalent: the bearing view', () => {
   it('stacks lights one over the other, top first', () => {
