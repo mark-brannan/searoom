@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --only-shell chromium
       - run: npm run build
       - name: Serve dist and run the click-through
         run: |
@@ -63,7 +63,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --only-shell chromium
       - run: npm run build
       - name: Serve dist and report against the goldens
         run: |
