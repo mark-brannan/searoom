@@ -270,3 +270,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261227t221136z
 - The colregs fixture count is a floor of 160, not exactly 160 Undo: toBe(160) in src/engine/fixtures.test.ts ([#361](https://github.com/mark-brannan/searoom/pull/361))
+
+### 20261231t104239z
+- searoom#371: deploy.yml keeps the full --with-deps browser install, since it renders og.png unchecked by a PR ([#371](https://github.com/mark-brannan/searoom/pull/371))
