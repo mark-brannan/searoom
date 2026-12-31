@@ -273,3 +273,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261231t104239z
 - searoom#371: deploy.yml keeps the full --with-deps browser install, since it renders og.png unchecked by a PR ([#371](https://github.com/mark-brannan/searoom/pull/371))
+
+### 20261231t112550z
+- searoom#372: brand-images and fi-review-pack keep their own browser setup, since sharing it would change what they render ([#372](https://github.com/mark-brannan/searoom/pull/372))
