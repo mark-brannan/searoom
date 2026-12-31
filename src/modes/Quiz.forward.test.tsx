@@ -1,11 +1,9 @@
 // "What must she show?": only the lights tell the options apart, so every
 // option's card has the one hull at the one scale (searoom#313).
 import { expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { ForwardOption } from './Quiz';
-import { catalogs } from '../i18n';
 import { QUIZ_DIFFICULTIES, makeForward } from '../engine/quiz';
+import { renderIntl } from '../test/renderIntl';
 
 it("a forward question's options share a frame, and no light is cut off", () => {
   let grown = 0;
@@ -13,11 +11,7 @@ it("a forward question's options share a frame, and no light is cut off", () => 
     for (let seed = 1; seed <= 40; seed++) {
       const question = makeForward(seed, 'intl', difficulty);
       const cards = question.options.map((option) =>
-        renderToStaticMarkup(
-          <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-            <ForwardOption question={question} option={option} />
-          </IntlProvider>,
-        ),
+        renderIntl(<ForwardOption question={question} option={option} />),
       );
       const frames = new Set(cards.map((c) => /viewBox="(.*?)"/.exec(c)![1]!));
       expect([...frames], `${difficulty} ${seed}`).toHaveLength(1);

@@ -1,8 +1,5 @@
 // The presets gallery and the fact record's progressive disclosure (#103).
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
-import type { ReactNode } from 'react';
 import { PresetThumb } from './PresetThumb';
 import { Presets } from './Presets';
 import { FactControls } from './FactControls';
@@ -13,13 +10,9 @@ import { selectHull } from 'nav-wright';
 import { placeLights } from '../render/navWright';
 import { lights } from '../data/colregs';
 import { useApp } from '../state/store';
+import { renderIntl } from '../test/renderIntl';
 
-const html = (n: ReactNode) =>
-  renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      {n}
-    </IntlProvider>,
-  );
+const html = renderIntl;
 
 // each Glow has one white core; the hull drawings use no pure white
 const glows = (markup: string) =>

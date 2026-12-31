@@ -1,24 +1,18 @@
 // The overlay works out where SceneView puts the vessels; this holds the two
 // to each other, and checks that every preset draws both manoeuvres.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { Encounters } from '../modes/Encounters';
-import { catalogs } from '../i18n';
 import { ENCOUNTER_PRESETS } from '../data/encounterPresets';
 import type { Situation } from '../engine/situation';
 import { useApp } from '../state/store';
 import { stateWith } from '../state/urlState';
+import { renderIntl } from '../test/renderIntl';
 
 function render(situation: Situation): string {
   Object.assign(useApp.getInitialState(), {
     state: stateWith({ mode: 'encounters', encounters: { situation } }),
   });
-  return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      <Encounters />
-    </IntlProvider>,
-  );
+  return renderIntl(<Encounters />);
 }
 
 const points = (tag: string) =>

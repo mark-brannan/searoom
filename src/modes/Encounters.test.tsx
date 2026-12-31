@@ -2,8 +2,6 @@
 // with the correct aspect in the bearing view and the correct arcs in plan,
 // and the situation round-trips through the URL.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { bearingLabel, bearingTheta, lightsInView, selectHull } from 'nav-wright';
 import type { Aspect } from 'nav-wright';
 import { Encounters } from './Encounters';
@@ -27,6 +25,7 @@ import { placeLights } from '../render/navWright';
 import { useApp } from '../state/store';
 import { BASE_JURISDICTION } from '../data/jurisdictions';
 import { deserialize, serialize, stateWith } from '../state/urlState';
+import { renderIntl } from '../test/renderIntl';
 
 const preset = (id: string): Situation =>
   ENCOUNTER_PRESETS.find((p) => p.id === id)!.situation;
@@ -63,11 +62,7 @@ function render(situation: Situation): string {
   Object.assign(useApp.getInitialState(), {
     state: stateWith({ mode: 'encounters', encounters: { situation } }),
   });
-  return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      <Encounters />
-    </IntlProvider>,
-  );
+  return renderIntl(<Encounters />);
 }
 
 describe('Encounters presets: what own ship sees of her', () => {

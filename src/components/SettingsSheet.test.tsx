@@ -3,21 +3,15 @@
 // one opens its panel rather than selecting a jurisdiction with no data. The
 // header keeps only the mark, the tabs and the settings button.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { SettingsSheet, pickJurisdiction } from './SettingsSheet';
 import { Header } from './Header';
 import { catalogs } from '../i18n';
 import { JURISDICTIONS } from '../data/jurisdictions';
 import { jurisdictions as signposted } from '../data/signposts';
+import { renderIntl } from '../test/renderIntl';
 
 const pending = signposted.filter((s) => s.status !== 'live');
-const en = (node: React.ReactNode) =>
-  renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      {node}
-    </IntlProvider>,
-  );
+const en = renderIntl;
 
 describe('settings sheet', () => {
   const html = en(<SettingsSheet onClose={() => undefined} />);

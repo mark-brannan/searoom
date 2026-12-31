@@ -3,12 +3,9 @@
 // scene draws her shapes on the daylight ground in place of her lights
 // (ruling card 179218534932c5ced2's default: lights hidden by day).
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { selectHull } from 'nav-wright';
 import { Sandbox } from './Sandbox';
 import { FactControls } from '../components/FactControls';
-import { catalogs } from '../i18n';
 import { applicability } from '../data/colregs';
 import { evaluateSignalsIn } from '../engine/evaluate';
 import { placeShapes } from '../render/navWright';
@@ -16,17 +13,14 @@ import { deserialize, serialize } from '../state/urlState';
 import type { View } from '../state/urlState';
 import { useApp } from '../state/store';
 import type { FactRecord } from '../engine/types';
+import { renderIntl } from '../test/renderIntl';
 
 function render(hash: string, view: View = 'model'): string {
   const state = deserialize(hash);
   state.sandbox.view = view;
   // server rendering reads the store's initial snapshot, not its live one
   Object.assign(useApp.getInitialState(), { state });
-  return renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      <Sandbox />
-    </IntlProvider>,
-  );
+  return renderIntl(<Sandbox />);
 }
 
 /** Her first display's shapes as placed on her hull, top to bottom. */
@@ -187,11 +181,7 @@ describe('every day shape colregs ships', () => {
   it('has its gating facts among the controls', () => {
     const controls = (hash: string) => {
       Object.assign(useApp.getInitialState(), { state: deserialize(hash) });
-      return renderToStaticMarkup(
-        <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-          <FactControls />
-        </IntlProvider>,
-      );
+      return renderIntl(<FactControls />);
     };
     expect(controls('#/sandbox')).toContain('value="time:day"');
     expect(controls('#/sandbox?p=power&pos=underway&mw=1')).toContain('id="msl"');

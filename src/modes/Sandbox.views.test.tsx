@@ -3,17 +3,15 @@
 // rendering, so no DOM library is needed; the 3D canvas draws client-side
 // only, so for it we assert its controls render.
 import { describe, expect, it, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { IntlProvider } from 'react-intl';
 import { Sandbox } from './Sandbox';
 import { defaultSceneLabels, skyColor } from 'nav-wright';
 import { useSceneLabels } from '../components/Scene';
 import { lights as lightCatalog } from '../data/colregs';
 import { PRESETS } from '../data/presets';
-import { catalogs } from '../i18n';
 import { DEFAULT_STATE, stateWith } from '../state/urlState';
 import { useApp } from '../state/store';
 import type { AppState, SandboxView, View } from '../state/urlState';
+import { renderIntl } from '../test/renderIntl';
 
 function render(
   view: View,
@@ -25,15 +23,7 @@ function render(
   Object.assign(useApp.getInitialState(), {
     state: stateWith({ facts, sandbox: { view, ...extra } }),
   });
-  return renderToStaticMarkup(
-    <IntlProvider
-      locale={locale}
-      messages={catalogs[locale]}
-      defaultLocale="en"
-    >
-      <Sandbox />
-    </IntlProvider>,
-  );
+  return renderIntl(<Sandbox />, locale);
 }
 
 function withArcsHidden(fn: () => void) {
@@ -234,11 +224,7 @@ describe('Sandbox views', () => {
       labels = useSceneLabels();
       return null;
     };
-    renderToStaticMarkup(
-      <IntlProvider locale="fi" messages={catalogs.fi} defaultLocale="en">
-        <Probe />
-      </IntlProvider>,
-    );
+    renderIntl(<Probe />, 'fi');
     const plan = Object.keys(defaultSceneLabels).filter((k) =>
       k.startsWith('plan'),
     );
@@ -279,11 +265,7 @@ describe('Sandbox views', () => {
         sandbox: { compare: 'us/inland' },
       }),
     });
-    const html = renderToStaticMarkup(
-      <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-        <Sandbox />
-      </IntlProvider>,
-    );
+    const html = renderIntl(<Sandbox />);
     return html.match(/<section class="panel compare-panel"[\s\S]*?<\/section>/)?.[0] ?? '';
   }
 

@@ -13,6 +13,7 @@ import type { EncounterKind } from '../engine/encounterQuiz';
 import { useApp } from '../state/store';
 import { stateWith } from '../state/urlState';
 import { Quiz } from './Quiz';
+import { renderIntl } from '../test/renderIntl';
 
 function render(direction: EncounterKind, seed: number, locale: 'en' | 'fi'): string {
   // server rendering reads the store's initial snapshot, not its live one
@@ -60,11 +61,7 @@ it.each(ENCOUNTER_KINDS)('an exam of %s questions waits for its start button', (
   Object.assign(useApp.getInitialState(), {
     state: stateWith({ mode: 'quiz', quiz: { direction, mode: 'exam' } }),
   });
-  const html = renderToStaticMarkup(
-    <IntlProvider locale="en" messages={catalogs.en} defaultLocale="en">
-      <Quiz />
-    </IntlProvider>,
-  );
+  const html = renderIntl(<Quiz />);
   expect(html).toContain(catalogs.en['quiz.exam.start']);
   expect(html).not.toContain('data-option');
 });
