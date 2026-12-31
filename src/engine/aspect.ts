@@ -11,6 +11,7 @@ import { lights as lightCatalog } from '../data/colregs';
 import { evaluateSignalsIn } from './evaluate';
 import { mulberry32, scenarioPoolFor } from './quiz';
 import type { DisplayLight, FactRecord } from './types';
+import { wrapDegrees } from './situation';
 
 export const ASPECT_SCENES = 10;
 /** How long her lights show before the question, ms. */
@@ -33,16 +34,14 @@ const SIDELIGHTS = new Set([
   'light:sidelight_port',
 ]);
 
-const wrap = (deg: number) => ((deg % 360) + 360) % 360;
-
 /** Her heading on the dial, seen from θ. */
 export function headingSeenFrom(theta: number): number {
-  return wrap(180 - theta);
+  return wrapDegrees(180 - theta);
 }
 
 /** Smallest angle between two dial readings, 0..180. */
 export function angularError(a: number, b: number): number {
-  const d = Math.abs(wrap(a) - wrap(b));
+  const d = Math.abs(wrapDegrees(a) - wrapDegrees(b));
   return Math.min(d, 360 - d);
 }
 
@@ -71,7 +70,7 @@ export function sceneError(pick: number | null, theta: number): number {
   if (pick === null) return 180;
   if (!inSternSector(theta)) return angularError(pick, headingSeenFrom(theta));
   const { from, to } = STERN_HEADINGS;
-  if (wrap(pick - from) <= wrap(to - from)) return 0;
+  if (wrapDegrees(pick - from) <= wrapDegrees(to - from)) return 0;
   return Math.min(angularError(pick, from), angularError(pick, to));
 }
 

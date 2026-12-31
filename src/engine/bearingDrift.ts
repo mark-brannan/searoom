@@ -11,6 +11,7 @@ import { steadySpeed } from './encounterQuiz';
 import { situationAt } from './kinematics';
 import { mulberry32, shuffle } from './quiz';
 import type { FactRecord } from './types';
+import { wrapDegrees } from './situation';
 
 /** Two looks each, so ten scenes in a drill, as in the first step. */
 export const BEARING_PAIRS = 5;
@@ -47,8 +48,7 @@ export interface BearingPair extends Omit<AspectScene, 'theta'> {
 }
 
 const NM = 1852;
-const wrap = (d: number) => ((d % 360) + 360) % 360;
-const signed = (d: number) => ((wrap(d) + 180) % 360) - 180;
+const signed = (d: number) => ((wrapDegrees(d) + 180) % 360) - 180;
 
 /** What the bearing did between two looks, or null where it is too small a
  * change to ask about, or too large a one to be a question. */
@@ -88,16 +88,16 @@ function samplePair(
   const ownSog = Math.round(between(5, 14));
   const [slowest, fastest] = speedsOf(vessel.facts);
   const sog =
-    want === 'steady' ? steadySpeed(wrap(bearing), theta, ownSog) : between(slowest, fastest);
+    want === 'steady' ? steadySpeed(wrapDegrees(bearing), theta, ownSog) : between(slowest, fastest);
   if (sog === null || sog < slowest || sog > fastest) return null;
-  const targetHeading = wrap(bearing + 180 - theta);
+  const targetHeading = wrapDegrees(bearing + 180 - theta);
   const rangeM = Math.round(between(1, 2) * NM);
   const start = pair({
     own: ship(15),
     target: vessel.facts,
     ownHeading: 0,
     targetHeading,
-    relativeBearing: wrap(bearing),
+    relativeBearing: wrapDegrees(bearing),
     rangeM,
     ownSog,
     targetSog: sog,
@@ -114,7 +114,7 @@ function samplePair(
     drift: want,
     looks: [
       { bearing, theta, rangeM },
-      { bearing: later, theta: wrap(later + 180 - targetHeading), rangeM: laterRange },
+      { bearing: later, theta: wrapDegrees(later + 180 - targetHeading), rangeM: laterRange },
     ],
   };
 }
